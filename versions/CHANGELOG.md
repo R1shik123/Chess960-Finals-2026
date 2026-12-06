@@ -44,3 +44,6 @@ paused (not shelved) FastBoard standalone (p1/fastboard 51865e5, USE_FASTBOARD=1
 
 p2-loop r2A: 12,000 games / 116,267 positions, relabel 8000 nodes, K=0.00586021, holdout 0.03400533 -> 0.03400533, vs-result 0.11314190 -> 0.11314190, offline gate failed, dropped.
 p2-loop r2B: 12,000 games / 116,267 positions, relabel 8000 nodes, K=0.00586021, holdout 0.01395467 -> 0.01392339, vs-result 0.11314190 -> 0.11301273. Actions ts2 st=0.25 [0, 20]: H1, Elo +58.8 +/- 18.5, 1116 games, LLR +10.08, 0 time losses. Bench 127912 nodes (depth 5), merged.
+
+p2-loop r3A: 12,000 games / 116,337 positions, relabel 8000 nodes, K=0.00592399, holdout 0.03504111 -> 0.03504111, vs-result 0.11790049 -> 0.11790049, offline gate failed, dropped.
+p2-loop r3B: 12,000 games / 116,337 positions, relabel 8000 nodes, K=0.00592399, holdout 0.01404329 -> 0.01404329, vs-result 0.11790049 -> 0.11790049, offline gate failed, dropped.

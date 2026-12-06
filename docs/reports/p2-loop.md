@@ -15,3 +15,9 @@
 - B (lambda .25, K=.00586021): holdout .01395467 -> .01392339, vs result .11314190 -> .11301273, max non-material 125 cp. Largest changes (cp): PST_EG[Q][c5] +44, PST_EG[Q][f5] +44, PST_EG[K][a6] +44, PST_MG[K][h3] -42, PST_MG[K][b4] -39.
 - B vs main, timed Actions ts2 st=0.25 [0, 20]: H1, Elo +58.8 +/- 18.5, 1,116 games, LLR +10.08, zero time losses. [Run](https://github.com/R1shik123/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/47679816645)
 - Merged B weights. Parity 2000/2000, check_bot 0 FAIL, depth-5 bench 127,912 nodes.
+
+## Round 3
+- r2 + r3: 12,000 games, 58,280 + 58,057 quiet positions (0 duplicates in r3), 116,337 relabelled at 8,000 nodes, 77,201 rows/hour.
+- A (lambda .5, K=.00592399): holdout .03504111 -> .03504111, vs result .11790049 -> .11790049, max non-material 125 cp, all changes 0 cp. Dropped at offline gate.
+- B (lambda .25, K=.00592399): holdout .01404329 -> .01404329, vs result .11790049 -> .11790049, max non-material 125 cp, all changes 0 cp. Dropped at offline gate.
+- No SPRTs dispatched. Main passed 2000/2000 parity. First consecutive round without H1. Round 4 keeps the two-generation window.
