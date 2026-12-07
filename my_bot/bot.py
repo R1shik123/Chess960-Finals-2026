@@ -1,23 +1,10 @@
 """
-YSL TWIZZY: Chessbot League 2026 bot (v3 + p1-08 fixes).
+YSL TWIZZY: Chessbot League 2026 bot.
 
-STATUS (each switch is an UPPERCASE flag; ON only after a timed SPRT accepted it):
-  Search, ON: iterative deepening fail-soft alpha-beta, quiescence (captures, queen
-    promotions, all evasions in check, delta pruning), transposition table (2^18 entries,
-    int moves, kept for the game), ordering (TT move, MVV-LVA, 2 killers, history),
-    check extension, mate-distance pruning, repetition / 50-move / 200-ply draws with
-    contempt, null move (USE_NMP), reverse futility (USE_RFP), futility (USE_FUT).
-    v3 = v2 + those three: +12.8 +/- 7.9 Elo at 0.25 s (5952 games).
-  Search, OFF: late move pruning (USE_LMP: collapses, it prunes real quiet refutations at
-    our depth 4-6); PVS (USE_PVS: -13.8 +/- 10.6 Elo); LMR + IIR, SEE, aspiration windows
-    (USE_LMR, USE_IIR, USE_SEE, USE_ASP: in the timed test queue).
-  Evaluation, ON: tapered material + piece-square tables built from formulas at import,
-    tempo. OFF: pawn structure, mobility and king attack, king shelter, bishop pair / rook
-    files / development, endgame rules: mop-up and "can't win" scaling (USE_EVAL_A4..A8:
-    rejected in tests the harness audit voided; being re-tested).
-  Safety: stop at limit - 0.076 s (p1-16: one absolute margin, measured in the Docker arena emulation); root draw guard (don't throw a
-    win away with a move that draws at once); forced moves search the reply instead;
-    generic rules mode (board.outcome() at every node) when the board isn't standard.
+Every UPPERCASE switch is ON only after a timed SPRT accepted it; versions/CHANGELOG.md has each
+decision and its numbers, docs/ENGINE.md explains the parts. Switches still OFF here are untested
+ideas waiting for their test (LMP, USE_TT_KEEP, capture and correction history); rejected features
+are deleted, not kept behind a switch.
 
 What this file must respect (problem statement + starter kit):
   * get_move(board, time_limit) returns a chess.Move from board.legal_moves.
@@ -61,10 +48,7 @@ HARD_STOP = 1.0    # share of the limit the search may use; 1.0 since p1-16 (the
 SOFT_STOP = 0.45   # unused since Phase 1 (time can't be banked, so we search up to HARD_STOP); name kept
 WARM_UP = 0.15     # seconds of throwaway search at import (p1-16): the arena times import separately (5 s),
                    # so the first real move no longer pays for cold code paths
-HARD_MARGIN = 0.060  # seconds the search stops before time_limit. The time outside the bot is a fixed number of
-                     # ms, not a share of the limit. 0.060 (night 1, 6 Dec): 4,416 Docker games, ~590k moves at
-                     # 0.25 / 0.5 / 1.0 s incl. 4 games per container, 0 time losses, worst move 13 ms over T
-                     # (referee tolerance 50 ms). 0.190 / 0.440 / 0.940 s at 0.25 / 0.5 / 1.0 s.
+HARD_MARGIN = 0.060  # seconds the search stops before time_limit (docs/ENGINE.md, "HARD_MARGIN")
 
 MATE = 100_000     # mate in `ply` plies scores MATE - ply
 DRAW = 0           # neutral draw score (the search uses draw_score(ply), which adds contempt)
@@ -104,15 +88,8 @@ FUT_MARGIN = 120
 DELTA_MARGIN = 200   # quiescence: skip a capture that can't lift the score to alpha even with this bonus
 ASP_WINDOW = 81
 IIR_DEPTH = 4
-# p1-11: margins calibrated on our own search (A1, ProbCut method: spread of deep minus static eval
-# over 174 positions from our games, recalibrated on the A4-A8 evaluation). Per depth, because
-# that spread barely grows with depth.
-RFP_M1, RFP_M2, RFP_M3, RFP_M4, RFP_M5, RFP_M6 = 90, 120, 130, 140, 150, 160
-FUT_M1, FUT_M2, FUT_M3 = 220, 300, 310
-RAZOR_M1, RAZOR_M2 = 220, 300
 
 # Phase 2 feature flags: each bundle sets its flag to True when its SPRT accepts it (A/B via UCI).
-USE_PVS = False
 USE_ASP = True
 USE_NMP = True
 USE_LMR = True
@@ -131,12 +108,6 @@ USE_RFP = True
 USE_FUT = True
 USE_SEE = True
 USE_IIR = True
-USE_CM = False      # countermove heuristic (p1-07)
-USE_RFP_TABLE = False     # p1-11: RFP margin from RFP_M1..6, no "improving" term
-USE_FUT_TABLE = False     # p1-11: futility margin from FUT_M1..3
-USE_RAZOR = False         # p1-11: razoring at depth 1-2
-USE_THREAT_ORDER = False  # p1-11: quiet moves onto squares a cheaper enemy piece attacks go last
-USE_CONT_HIST = False     # p1-11: 1-ply continuation history in quiet ordering
 DEBUG_TT_EVAL = False     # tools only (D1-057): check every static eval reused from the TT against evaluate()
 USE_QS_CHECKS = True      # p1-14: quiet checking moves in the first ply of quiescence (standard chess only)
 QS_CHECK_SEE = True       # ... skipping checks whose piece is simply lost (SEE < 0)
@@ -1406,24 +1377,17 @@ HISTORY = [[[0] * 64 for _ in range(64)] for _ in (0, 1)]        # [turn][from][
 CAPT_HIST = [0] * (2 * 6 * 64 * 6)  # [turn][attacker][to][victim], flat, +/-16384 like HISTORY (USE_CAPT_HIST)
 CORR = [[0] * (1 << CORR_BITS) for _ in (0, 1)]  # [turn][pawn key] mean (search - eval) x CORR_GRAIN (USE_CORR)
 CORR_MASK = (1 << CORR_BITS) - 1
-COUNTER = [[0] * 64 for _ in range(64)]   # [prev from][prev to] -> the quiet move (enc) that refuted it
 REP = set()                  # keys of earlier game positions that can still repeat
 PATH = []                    # keys of the positions on the current search path (root first)
 ROOT_SCORES = {}             # root move -> score in the last finished iteration (draw guard)
 TT_EVAL_CHECKED = [0]        # DEBUG_TT_EVAL: how many reused evals were checked
 STATIC = [0] * (MAX_PLY + 1)  # static eval of each node on the path ("improving" compares ply - 2)
 LMR = []                     # late-move reduction table, built by on_options_changed()
-RFP_M = FUT_M = RAZOR_M = ()  # per-depth margins (index = depth), built by on_options_changed()
-# Continuation history (p1-11): CONT[(prev piece, prev to) x (piece, to)], flat, +/-16384 like HISTORY.
-CONT = [0] * (6 * 64 * 6 * 64)
 
 
 def on_options_changed():
     """Rebuild everything derived from the UPPERCASE tunables (tools/uci_bot.py calls this)."""
-    global LMR, TT_SIZE, TT_MASK, TT, RFP_M, FUT_M, RAZOR_M
-    RFP_M = (0, RFP_M1, RFP_M2, RFP_M3, RFP_M4, RFP_M5, RFP_M6)
-    FUT_M = (0, FUT_M1, FUT_M2, FUT_M3)
-    RAZOR_M = (0, RAZOR_M1, RAZOR_M2)
+    global LMR, TT_SIZE, TT_MASK, TT
     # LMR[d][m]: reduce late moves more at higher depth and later in the move list.
     LMR = [[int(LMR_BASE + math.log(d) * math.log(m) / LMR_DIV) if d and m else 0
             for m in range(64)] for d in range(64)]
@@ -1437,12 +1401,7 @@ on_options_changed()
 
 
 def _key_std(b):
-    """Position key for standard boards: the same fields as python-chess's
-    _transposition_key(), but "no en passant" is 64 instead of None, because on Python 3.11
-    hash(None) depends on the memory address and would make bench node counts vary by run.
-    Python hashes an int modulo 2^61 - 1, so bits 61-63 of a bitboard (f8, g8, h8) would hash
-    like bits 0-2 (a1, b1, c1): a rook on h8 and one on c1 gave the same key. The top three
-    bits of every bitboard therefore go in as one extra number (black's pieces are implied)."""
+    """Position key for standard boards (docs/ENGINE.md, "_key_std": en passant 64, top bits)."""
     p, n, bi, r, q, k, w = b.pawns, b.knights, b.bishops, b.rooks, b.queens, b.kings, b.occupied_co[chess.WHITE]
     top = (p >> 61 | (n >> 61) << 3 | (bi >> 61) << 6 | (r >> 61) << 9 | (q >> 61) << 12
            | (k >> 61) << 15 | (w >> 61) << 18)
@@ -1490,11 +1449,7 @@ def draw_score(ply):
 
 
 def terminal_score(board, ply):
-    """Score of a position with no legal moves, under whatever rules this board has.
-
-    Asks python-chess for the outcome instead of assuming "mated if in check,
-    else stalemate": in antichess running out of moves wins, and in atomic or
-    king of the hill the loser has no moves without being in check."""
+    """Score of a position with no legal moves, from board.outcome() (any rules)."""
     outcome = board.outcome()
     if outcome is None or outcome.winner is None:
         return draw_score(ply)
@@ -1537,10 +1492,7 @@ def _ch_term(i):
 
 
 def see(board, m):
-    """Static exchange evaluation: the material result of the capture sequence on m's target
-    square, each side recapturing with its least valuable attacker and free to stop when
-    continuing would lose. Sliders hidden behind a capturing piece join in (x-rays), because
-    the attackers are recomputed with that piece removed from the occupancy."""
+    """Static exchange evaluation of capture m, with x-rays (docs/ENGINE.md, "see")."""
     to = m.to_square
     occ = board.occupied ^ chess.BB_SQUARES[m.from_square]
     if board.is_en_passant(m):
@@ -1568,24 +1520,6 @@ def see(board, m):
     return gain[0]
 
 
-def _cont_base(board):
-    """Offset of the opponent's last move (piece, destination) in CONT, or -1 (no move, null move)."""
-    if not board.move_stack:
-        return -1
-    prev = board.move_stack[-1]
-    if not prev:
-        return -1
-    pt = board.piece_type_at(prev.to_square)
-    return ((pt - 1) * 64 + prev.to_square) * 384 if pt else -1
-
-
-def _cont_add(base, board, m, bonus):
-    """Continuation-history update with the same gravity as _hist_add."""
-    i = base + ((m.drop or board.piece_type_at(m.from_square)) - 1) * 64 + m.to_square
-    h = CONT[i]
-    CONT[i] = h + bonus - h * abs(bonus) // 16384
-
-
 def check_info(board):
     """What gives_check() needs about the enemy king, computed once per node: its square, the
     squares each of our piece types would check it from, and our discovered-check blockers
@@ -1611,10 +1545,7 @@ def check_info(board):
 
 
 def gives_check(board, m, info):
-    """board.gives_check(m) without pushing the move (standard rules; m must be legal).
-    A move checks if its piece lands on a check square for its type, or if it was a
-    discovered-check blocker and leaves the line. Castling, en passant and promotions
-    (rare) ask python-chess."""
+    """board.gives_check(m) without pushing the move (standard rules; m must be legal)."""
     ksq, squares, blockers = info
     frm, to = m.from_square, m.to_square
     pt = board.piece_type_at(frm)
@@ -1627,24 +1558,10 @@ def gives_check(board, m, info):
 
 def order_moves(board, moves, ply):
     """Most promising first: captures by MVV-LVA (most valuable victim, least valuable
-    attacker), queen promotions, the two killer moves of this ply, the countermove of the
-    opponent's last move (USE_CM), then quiets by history."""
+    attacker), queen promotions, the two killer moves of this ply, then quiets by history."""
     k1, k2 = KILLERS[ply]
     hist = HISTORY[board.turn]
-    counter = 0
-    if USE_CM and board.move_stack:
-        prev = board.move_stack[-1]
-        if prev:                       # not after a null move
-            counter = COUNTER[prev.from_square][prev.to_square]
     piece_type_at = board.piece_type_at
-    cont = _cont_base(board) if USE_CONT_HIST else -1
-    threats = USE_THREAT_ORDER and STANDARD
-    if threats:
-        them = board.occupied_co[not board.turn]
-        pawns = board.pawns & them
-        minors = pawns | ((board.knights | board.bishops) & them)
-        # cheaper[pt]: enemy pieces worth less than a piece of type pt
-        cheaper = (0, 0, pawns, pawns, minors, minors | (board.rooks & them), 0)
     is_capture = board.is_capture
     scored = []
     for m in moves:
@@ -1668,28 +1585,15 @@ def order_moves(board, moves, ply):
                 s = 1_000_000
             elif e == k2:
                 s = 990_000
-            elif e == counter:
-                s = 980_000
             else:
                 s = hist[m.from_square][m.to_square]
-                if cont >= 0 or threats:
-                    pt = m.drop or piece_type_at(m.from_square)
-                    if cont >= 0:
-                        s += CONT[cont + (pt - 1) * 64 + m.to_square]
-                    # A quiet move onto a square a cheaper enemy piece attacks usually just loses
-                    # the piece: try it after every other quiet move (one bitboard test, no SEE).
-                    if threats and cheaper[pt] and board.attackers_mask(not board.turn, m.to_square) & cheaper[pt]:
-                        s -= 100_000
         scored.append((s, m))
     scored.sort(key=itemgetter(0), reverse=True)
     return [m for _, m in scored]
 
 
 def qsearch(board, alpha, beta, ply, qply=0):
-    """Quiescence search: only captures and queen promotions, so the static evaluation
-    is never taken in the middle of an exchange. In check, every evasion is searched.
-    qply counts plies inside quiescence; with USE_QS_CHECKS its first ply also tries quiet
-    checking moves, so a short check-then-capture tactic at the horizon isn't missed."""
+    """Quiescence: captures, queen promotions, all evasions in check, quiet checks at qply 0."""
     global NODES
     NODES += 1
     if NODES >= _CAP or _clock() > HARD:
@@ -1859,9 +1763,7 @@ def negamax(board, depth, alpha, beta, ply, pv):
     if USE_IIR and not pv and not tt_move and depth >= IIR_DEPTH:
         depth -= 1
 
-    # The static eval is kept in the TT entry and reused on a revisit. evaluate() depends on the
-    # position alone while the halfmove clock is <= 20 (above that the 50-move fade joins in),
-    # so it is stored and reused only then: the reused value is exactly what evaluate() returns.
+    # Static eval cached in the TT, reused only while the halfmove clock is <= 20 (docs/ENGINE.md).
     clock_ok = board.halfmove_clock <= 20
     if in_check:
         static = -INF
@@ -1892,19 +1794,10 @@ def negamax(board, depth, alpha, beta, ply, pv):
         # Reverse futility pruning: near the leaves, if the static eval beats beta by a margin
         # that grows with depth, assume the opponent can't recover and cut.
         if USE_RFP and depth <= RFP_DEPTH:
-            margin = (RFP_M[depth] if USE_RFP_TABLE else
-                      RFP_MARGIN * depth - (RFP_IMPROVING if improving else 0))
+            margin = RFP_MARGIN * depth - (RFP_IMPROVING if improving else 0)
             if static - margin >= beta:
                 return static
-        # Razoring: far below alpha near the leaves, only captures can save us; if quiescence
-        # confirms the fail low, trust it.
-        if USE_RAZOR and depth <= 2 and static + RAZOR_M[depth] <= alpha:
-            s = qsearch(board, alpha, beta, ply)
-            if s <= alpha:
-                return s
-        # Null-move pruning: let the opponent move twice. If a reduced search still fails high,
-        # our real move would too, so cut. Skipped right after a null move and with pawns only
-        # (zugzwang, where passing would be an advantage, is common there).
+        # Null-move pruning: not after a null move, not with pawns only (zugzwang).
         stack = board.move_stack
         if (USE_NMP and depth >= NMP_MIN_DEPTH and static >= beta and stack and stack[-1]
                 and (board.knights | board.bishops | board.rooks | board.queens)
@@ -1944,10 +1837,7 @@ def negamax(board, depth, alpha, beta, ply, pv):
         while True:
             for m in batch:
                 quiet = not m.promotion and not is_capture(m)
-                # Late move pruning: near the leaves, after enough quiet moves have failed to
-                # raise alpha, the remaining (worse-ordered) quiet moves are skipped.
-                # Whether the move gives check is decided before it is played (check_info once per
-                # node), so a pruned move costs no push/pop.
+                # Late move pruning (USE_LMP): skip late quiet moves near the leaves, never checks.
                 checks = None
                 # A checking move is never pruned; the check test runs last, only for a move LMP would prune.
                 if (USE_LMP and prune_ok and quiet and best > -MATE_BOUND and depth <= LMP_DEPTH
@@ -1964,17 +1854,13 @@ def negamax(board, depth, alpha, beta, ply, pv):
                 # Futility pruning: a quiet move that doesn't give check can't lift a static
                 # eval this far below alpha within the remaining depth.
                 if (USE_FUT and prune_ok and quiet and depth <= FUT_DEPTH and best > -MATE_BOUND
-                        and static + (FUT_M[depth] if USE_FUT_TABLE else FUT_MARGIN * depth) <= alpha):
+                        and static + FUT_MARGIN * depth <= alpha):
                     if cinfo is None:
                         cinfo = check_info(board)
                     checks = gives_check(board, m, cinfo)
                     if not checks:
                         continue
-                # Late move reductions: quiet moves late in the ordering are searched less
-                # deeply first; a fail high is re-searched at full depth.
-                # Conservative (p1-07): quiet moves only, from the 4th move at PV nodes and the
-                # 3rd elsewhere, never killers or checking moves, at most one ply below depth
-                # LMR_SHALLOW.
+                # Late move reductions (p1-07): late quiet non-check, non-killer moves; fail high re-searches.
                 r = 0
                 if (USE_LMR and quiet and depth >= LMR_MIN_DEPTH and searched >= (3 if pv else 2)
                         and enc(m) not in killers):
@@ -1992,14 +1878,6 @@ def negamax(board, depth, alpha, beta, ply, pv):
                 try:
                     if searched == 0:
                         s = -negamax(board, depth - 1, -beta, -alpha, ply + 1, pv)
-                    elif USE_PVS:
-                        # Principal variation search: after the first move, only prove that a
-                        # move is no better than alpha (null window); re-search if it is.
-                        s = -negamax(board, depth - 1 - r, -alpha - 1, -alpha, ply + 1, False)
-                        if s > alpha and r > 0:
-                            s = -negamax(board, depth - 1, -alpha - 1, -alpha, ply + 1, False)
-                        if pv and alpha < s < beta:
-                            s = -negamax(board, depth - 1, -beta, -alpha, ply + 1, True)
                     elif r > 0:
                         s = -negamax(board, depth - 1 - r, -alpha - 1, -alpha, ply + 1, False)
                         if s > alpha:
@@ -2026,16 +1904,6 @@ def negamax(board, depth, alpha, beta, ply, pv):
                                 _hist_add(hist, m, bonus)
                                 for q in quiets:
                                     _hist_add(hist, q, -bonus)
-                                if USE_CONT_HIST:
-                                    cb = _cont_base(board)
-                                    if cb >= 0:
-                                        _cont_add(cb, board, m, bonus)
-                                        for q in quiets:
-                                            _cont_add(cb, board, q, -bonus)
-                                if USE_CM and board.move_stack:
-                                    prev = board.move_stack[-1]
-                                    if prev:
-                                        COUNTER[prev.from_square][prev.to_square] = best_move
                                 for c in captures:         # tried first, failed: USE_CAPT_HIST
                                     _ch_add(c, -bonus)
                             elif USE_CAPT_HIST and is_capture(m):
@@ -2099,10 +1967,6 @@ def _root(board, root_moves, depth, alpha, beta, result, scores):
         try:
             if best_move is None:
                 s = -negamax(board, depth - 1, -beta, -alpha, 1, True)
-            elif USE_PVS:
-                s = -negamax(board, depth - 1, -alpha - 1, -alpha, 1, False)
-                if alpha < s < beta:
-                    s = -negamax(board, depth - 1, -beta, -alpha, 1, True)
             else:
                 s = -negamax(board, depth - 1, -beta, -alpha, 1, False)
         finally:
@@ -2178,13 +2042,7 @@ def _iterate(board, root_moves, result, max_depth):
 
 
 def search(board, root_moves, result, hard_deadline, soft_deadline):
-    """Find the best move, keeping result["move"] up to date as you go.
-
-    Contract with get_move(): result["move"] always holds the best legal root move found
-    so far, so stopping at any moment still leaves a good answer. Raises OutOfTime once
-    time.perf_counter() passes hard_deadline (or NODES reaches NODE_LIMIT). Puts "depth",
-    "nodes" and "score" in result for the tools. soft_deadline is unused: time can't be
-    banked between moves, so every move searches until the hard deadline."""
+    """Find the best move; result["move"] always holds the best legal root move so far."""
     global GEN, NODES, HARD, _CAP
     GEN += 1
     NODES = 0
@@ -2214,9 +2072,6 @@ def bench_search(board, depth):
     for side in HISTORY:
         for row in side:
             row[:] = [0] * 64
-    for row in COUNTER:
-        row[:] = [0] * 64
-    CONT[:] = [0] * len(CONT)
     _build_rep(board)
     result = {}
     _iterate(board, list(board.legal_moves), result, depth)
@@ -2238,10 +2093,7 @@ def _draws_at_once(board, m):
 
 
 def _draw_guard(board, move, score):
-    """Root draw guard (BUILD_SPEC 4a): when clearly winning, never throw it away with a move
-    that draws at once; take the best other move from the last finished iteration that
-    scored within GUARD_LOSS of the best and doesn't draw. (Non-best root scores are fail-soft
-    bounds, good enough to rank the alternatives.)"""
+    """Root draw guard: when winning, avoid a move that draws at once (docs/ENGINE.md)."""
     if not _draws_at_once(board, move):
         return move
     for m, s in sorted(ROOT_SCORES.items(), key=itemgetter(1), reverse=True):
@@ -2294,10 +2146,7 @@ def get_move(board: chess.Board, time_limit: float) -> chess.Move:
 
 
 def _warm_up():
-    """p1-16: one short search at import time on a fixed middlegame position, so Python's first
-    run through the search and evaluation code (and anything built lazily) happens outside a
-    timed move. Every table the search touched is then reset to its import-time state, so the
-    real game starts exactly as without it (bench node counts don't change)."""
+    """p1-16: one short search at import, then every table reset (docs/ENGINE.md, "_warm_up")."""
     global GEN
     if WARM_UP <= 0:
         return
@@ -2310,9 +2159,6 @@ def _warm_up():
     for side in HISTORY:
         for row in side:
             row[:] = [0] * 64
-    for row in COUNTER:
-        row[:] = [0] * 64
-    CONT[:] = [0] * len(CONT)
     STATIC[:] = [0] * len(STATIC)
     ROOT_SCORES.clear()
     LAST_INFO.clear()
