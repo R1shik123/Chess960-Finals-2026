@@ -30,3 +30,10 @@
 - B, timed Actions ts2 st=0.25 [0, 20]: H1, Elo +16.5 +/- 12.0, 2,480 games, LLR +3.62, 0 time losses. [Final wave](https://github.com/R1shik123/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/47839742724)
 - Initial farm launches were cancelled after a run-ID collision. The scored trials used separate refs. All 2,976 scored PGNs parsed without illegal moves or forfeits.
 - Merged B weights. Parity 2000/2000, check_bot 0 FAIL, depth-5 bench 128,796 nodes.
+
+## Round 5
+- r4 + r5: 12,000 games, 58,166 + 58,186 quiet positions. Relabelled 116,352 at 8,000 nodes, 39,821 rows/hour.
+- A (lambda .5, K=.00607425): holdout .03565026 -> .03565026, vs result .11807567 -> .11807567, max non-material 130 cp, all changes 0 cp. Dropped at offline gate.
+- B (lambda .25, K=.00607425, cap 60): holdout .01467882 -> .01459084, vs result .11807567 -> .11769949, max non-material 153 cp. Five largest (cp): PST_MG[N][d8] +60, PST_MG[N][e8] +60, PST_MG[B][b8] -60, PST_MG[B][c8] -60, PST_MG[B][d8] -60.
+- B, timed Actions ts2 st=0.25 [0, 20]: H1, Elo +13.4 +/- 9.5, 3,968 games, LLR +3.44, 0 time losses. [Wave 1](https://github.com/R1shik123/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/47882407954) · [Wave 2](https://github.com/R1shik123/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/47887956862)
+- Merged B weights. Parity 2000/2000, check_bot 0 FAIL, depth-5 bench 126,577 nodes. All scored PGNs parsed without illegal moves or forfeits.

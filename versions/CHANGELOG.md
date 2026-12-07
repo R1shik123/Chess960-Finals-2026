@@ -55,3 +55,6 @@ deleted capture history (USE_CAPT_HIST, CH_DIV) and pawn correction history (USE
 
 p2-loop r4A: 12,000 games / 116,223 positions, relabel 8000 nodes, K=0.00592316, holdout 0.03381914 -> 0.03374411, vs-result 0.11292917 -> 0.11276323. Actions ts2 st=0.25 [0, 20]: H0, Elo -31.6 +/- 26.3, 496 games, LLR -3.79, 0 time losses, dropped.
 p2-loop r4B: 12,000 games / 116,223 positions, relabel 8000 nodes, K=0.00592316, holdout 0.01360393 -> 0.01356859, vs-result 0.11292917 -> 0.11272002. Actions ts2 st=0.25 [0, 20]: H1, Elo +16.5 +/- 12.0, 2480 games, LLR +3.62, 0 time losses. Bench 128796 nodes (depth 5), merged.
+
+p2-loop r5A: 12,000 games / 116,352 positions, relabel 8000 nodes, K=0.00607425, holdout 0.03565026 -> 0.03565026, vs-result 0.11807567 -> 0.11807567, offline gate failed, dropped.
+p2-loop r5B: 12,000 games / 116,352 positions, relabel 8000 nodes, K=0.00607425, holdout 0.01467882 -> 0.01459084, vs-result 0.11807567 -> 0.11769949. Actions ts2 st=0.25 [0, 20]: H1, Elo +13.4 +/- 9.5, 3968 games, LLR +3.44, 0 time losses. Bench 126577 nodes (depth 5), merged.
