@@ -422,6 +422,8 @@ class Night:
             ever = [s for s in self.cfg["lanes"][lane].get("evergreen", [])
                     if (s.get("repeat") or s["id"] not in ls["ever_used"]) and self.eligible(s)]
             if not ever:
+                if not self.cfg.get("fallback"):
+                    return None                     # "fallback": null -> the lane idles (no filler games)
                 ever = [self.cfg["fallback"]]
             template = ever[ls["ever"] % len(ever)]
             ls["ever"] += 1
@@ -441,6 +443,9 @@ class Night:
                 return
             try:
                 step = self.next_step(lane)
+                if step is None:                    # idle lane: wait for a triggered step, never play filler
+                    self.wait(120)
+                    continue
                 with LOCK:
                     self.state["lanes"][lane]["current"] = step
                 self.save()
@@ -648,7 +653,7 @@ def main():
     ap.add_argument("--fresh", action="store_true", help="ignore runs/night/state.json (start a new night)")
     args = ap.parse_args()
     cfg = json.loads(Path(args.config).read_text())
-    missing = [k for k in ("ref", "lanes", "fallback") if k not in cfg] + \
+    missing = [k for k in ("ref", "lanes") if k not in cfg] + \
               ([] if args.dry_run or args.minutes or cfg.get("until") else ["until"])
     if missing:
         raise SystemExit(f"config misses {missing}")
@@ -657,7 +662,7 @@ def main():
     unfilled = [k for k, v in required.items() if "FILL" in str(v) and not (k == "until" and args.minutes)]
     if unfilled and not args.dry_run:
         raise SystemExit(f"fill these config fields first: {unfilled}")
-    if not cfg["fallback"].get("repeat"):
+    if cfg.get("fallback") and not cfg["fallback"].get("repeat"):
         raise SystemExit("fallback must have \"repeat\": true (a new run name per chunk)")
     Night(cfg, args).run()
 
