@@ -1,0 +1,5 @@
+core_parity: FastBoard, full gate
+  OK perft depth 4: 300 positions, 56213659 nodes equal (106s)
+  OK perft depth 3: 2000 positions, 60215603 nodes equal (96s)
+  OK playouts: 3500 games, 945440 plies, every legal set / flag / push / pop equal (287s)
+PASS

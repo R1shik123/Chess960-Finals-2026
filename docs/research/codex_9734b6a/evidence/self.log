@@ -1,0 +1,13 @@
+  OK    mate on the 200th ply: played a8a1, want a8a1
+  OK    mate on the 100th quiet half-move: played a1a8, want a1a8
+  OK    draw guard, mate on the 100th half-move is a win, not a draw: False, want False
+  OK    draw guard, the 200th ply is a draw: True, want True
+  OK    SEE rook takes an undefended pawn: 100, want 100
+  OK    SEE rook takes a pawn defended by a pawn: -400, want -400
+  OK    SEE x-ray: a second rook behind recaptures: 100, want 100
+  OK    SEE pawn takes a knight defended by a pawn: 220, want 220
+  OK    SEE pawn takes a bishop defended by a pawn: 230, want 230
+  OK    SEE RxR RxR QxR, nothing left to recapture: 500, want 500
+  OK    SEE RxR RxR, queen would then fall to the king: 0, want 0
+  OK    SEE en passant, undefended: 100, want 100
+selftest: 12/12 passed

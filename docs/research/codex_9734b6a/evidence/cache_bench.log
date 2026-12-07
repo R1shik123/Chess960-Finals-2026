@@ -1,0 +1,4 @@
+Bounded army-score cache ablation; otherwise identical candidate. Depth-5 best moves, scores and node counts matched on every position.
+uncached summed process CPU seconds per run: 1.7463 1.6919 1.7002
+cached summed process CPU seconds per run: 1.6553 1.6672 1.6854
+Median CPU speed ratio for isolated cache: 1.02

@@ -1,0 +1,40 @@
+Checking /Users/rishik/Documents/Codex/2026-12-06/go/work/r973/final/bot.py at 0.25 s per move
+
+[1] Code scan (the kit's static check)
+   OK    only allowed imports and calls, size within the limit
+
+[2] Import
+   OK    imported in 0.14 s (limit 5 s, including Python start-up)
+
+[3] Edge cases
+   OK    one legal move (in check): Kxb2 in 0.001 s
+   OK    promotion: e8=Q in 0.174 s
+   OK    en passant available: Ke2 in 0.174 s
+   OK    Chess960 castling available: a4 in 0.174 s
+   OK    check with two evasions: Kxd2 in 0.174 s
+   OK    halfmove clock at 99: Kd4 in 0.006 s
+   OK    190-ply history, near the 200-ply cap: Rxd1 in 0.174 s
+
+[4] Tactics (strength probes)
+   OK    mate in one (White): Ra8#
+   OK    mate in one (Black): Ra1#
+   OK    take the free queen: exd5
+   OK    mate, not stalemate: Qf8#
+   OK    refuse the poisoned pawn: Qh5+
+   OK    knight fork of king and queen: Nd6+
+
+[5] Rule variants (ten moves each, the bot playing both sides)
+   OK    standard: 10 legal moves, slowest 0.174 s
+   OK    3check: 10 legal moves, slowest 0.174 s
+   OK    antichess: 10 legal moves, slowest 0.174 s
+   OK    atomic: 10 legal moves, slowest 0.174 s
+   OK    crazyhouse: 10 legal moves, slowest 0.174 s
+   OK    giveaway: 10 legal moves, slowest 0.174 s
+   OK    kingofthehill: 10 legal moves, slowest 0.174 s
+   OK    suicide: 10 legal moves, slowest 0.174 s
+   OK    example-nocastling: 10 legal moves, slowest 0.174 s
+
+[6] Evaluation symmetry
+   OK    evaluate() has the right sign and scores 54 positions exactly like their mirror images
+
+0 FAIL, 0 WARN, 25 OK

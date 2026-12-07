@@ -1,0 +1,98 @@
+YSL Twizzy | Overnight build and tuning plan
+Starting point: 9734b6a TT_KEEP, Chess960, 0.25 s and 0.50 s per move
+
+DECISION TO MAKE
+
+Choose one engine file for both rounds. A clock-specific policy earns its place only after it beats the shared policy at that clock on fresh openings. Prioritise avoiding forfeits and improving the score against stronger opponents. In round one the top three levels account for 60 of 84 points; in round two every opponent contributes equally. The strongest house levels are private. Stockfish practice ratings are a secondary yardstick.
+
+The attached team's log reports a successful r2B evaluation fit, a later unsuccessful refit, and approximately flat results for FastBoard alone over 4,464 games. Treat those as engineering priors. The candidate combines a board, caching and a different root search. A faster benchmark justifies testing that combination. A timed match decides deployment.
+
+NIGHT ONE | Measure before tuning
+
+1. Freeze identities and the unit of comparison.
+   Extract the supplied 9734b6a bot and this candidate to separate directories. Save the source hashes, Python/chess versions, enabled switches, host CPU, start seed, book and clock in a run manifest. A single experimental observation is the result of BOTH colours on one opening. Keep every game, including time losses. Store PGNs, the reason for termination, and the referee's elapsed time. Reserve a separate chronology of genuinely new games for the final check.
+
+2. Calibrate local capacity with an A/A test.
+   Run two copies of the supplied build, first one worker, then two. On the same starts compare p50/p99/max time, average completed depth and moves per second. A time loss or a drop in depth signals that the extra worker is changing the experiment. Reduce concurrency. Run on mains power with sleep disabled for the run. Use the existing local Python environment. All commands below run from the team's kit with BASE and CAND set to absolute paths to bot.py.
+
+   python tools/bench.py --bot "$BASE" --depth 5
+   python tools/bench.py --bot "$CAND" --depth 5
+   python tools/check_bot.py --bot "$CAND"
+   python tools/match.py --a "$CAND" --b "$BASE" --time 0.25 --games 24 --workers 1 --seed 973410 --log calibration025.jsonl --pgn calibration025.pgn
+
+   Estimate capacity from elapsed seconds per completed colour pair. For example, 120 plies at 0.18 s per ply plus 1 s of launch overhead is about 23 s/game at the short clock. At 0.42 s per ply it is about 51 s/game. A single eight-hour worker then has capacity for roughly 1,250 short games OR 560 long games under those assumptions. Allocate from measured throughput. A 10-Elo hypothesis can remain undecided after a night.
+
+3. Confirm playing strength at the actual clocks.
+   Use local fastchess if already installed or available as a free local binary. Use the kit referee for a fixed-length match otherwise. Use a development opening pool for changes; keep the confirmation pool locked until the candidate is frozen. Previously reused team holdouts are regression sets. Reserve new independently seeded starts or starting trajectories for the next unseen check. For league relevance include actual Chess960 starting boards.
+
+   python tools/sprt.py --a "$CAND" --b "$BASE" --st 0.25 --book tools/books/chess960_holdout.epd --seed 973425 --elo0 0 --elo1 10 --alpha .05 --beta .05 --concurrency 1 --games 4000
+   python tools/sprt.py --a "$CAND" --b "$BASE" --st 0.50 --book tools/books/chess960_holdout.epd --seed 973450 --elo0 0 --elo1 10 --alpha .05 --beta .05 --concurrency 1 --games 4000
+
+   Score the two clocks independently. Use fastchess's paired pentanomial likelihood and its declared stopping boundaries. For a fixed game count, bootstrap entire opening pairs and report the score interval before translating to Elo. A cap or deadline can leave a test inconclusive. Keep development sweeps and their losing candidates in the ledger; reusing the winner's screening score as confirmation overstates the gain. Confirm a winner against both the original build and a different opponent style.
+
+HIGHEST-PRIORITY BUILD | Find which root decisions actually win
+
+Instrument development builds only. At each completed root iteration record depth, previous principal move, root rank, score bound, subtree nodes per move, reduced probe result, full-depth verification result and time remaining. On a timeout record the last completely evaluated move and the recommendation from the previous completed depth. Buffer counters in memory and flush outside the timed call via the local harness.
+
+Start by ablating (a) shallow root probes; (b) subtree-size ordering; (c) piece-square quiet ordering; (d) capture-search bound caching. Keep the fast representation and evaluation fixed. For each ablation compare the same 300 development positions at both real clocks. Record move agreement, mean labelled move loss, the frequency of severe errors, effective depth and milliseconds spent re-searching. Equal-node tests diagnose tree changes; timed tests determine whether saved CPU is useful. A paired position loss is max(labelled move value) minus value(chosen move). Split by source game where available. Do not count neighbouring positions from one loss as independent evidence.
+
+For the best-performing root policy, expose only two initial knobs: first reducible quiet move (5, 8 or 12) and first eligible depth (3 or 4). Keep the reduction at one ply. Always exempt checks, check evasions, promotions and castling; verify apparent new leaders at full depth. Freeze the grid before looking at results. Compare the six settings with the shared policy and the no-root-reduction control. Advance at most one setting per clock. If the long clock consistently pays for more verification, select the long policy on the incoming referee time limit, before subtracting overhead. Test the selector at exactly 0.25 and 0.50 and confirm the resulting single file at both.
+
+SECOND BUILD | Find tactical errors worth spending a ply on
+
+Sample at most two decisive drops per lost or drawn game. Use local Stockfish to compare the move played with alternatives at the same depth and then at a deeper budget. Replay the original move history. Label whether the miss came from move ordering, reduction, a quiet defensive move, quiescence pruning, repetition scoring or static evaluation. A shallow oracle disagreement by itself is insufficient. Re-run the failing engine at successively larger node budgets and log the first depth that finds the defence.
+
+Try one narrowly scoped threat extension only if the traces show a recurring class: when an already-computed null-move probe reveals a forced mate threat, re-search a promising quiet defence at unreduced depth. Budget one extension per path and exclude broad check extensions already performed by the engine. Count how often it fires, extra nodes and corrected decisions. Reject it if it rescues the examples but increases independent tactical loss or loses timed games. Avoid re-running the team's rejected blanket PVS, late-move pruning and correction-history switches unchanged.
+
+THIRD BUILD | Improve the evaluation's information content
+
+Keep the new Texel weights as the prior. The team's repeated fits sometimes stopped improving even on large datasets. Start with a new signal that explains errors with the existing model. Two candidates:
+  • Pawn threats against minors. Count attacked own knights and bishops, distinguishing pawn-defended targets and those with a safe retreat. Reuse attack masks already computed for mobility. Taper the term by phase.
+  • Advanced passed pawns. Distinguish blocked and unobstructed front squares, pawn support and king support in the endgame. Cache pawn-only terms by pawn structure, but include king/occupancy information when caching the other terms.
+
+Add one feature family at a time. Verify exact colour-mirror symmetry and the equivalence of the offline trace to evaluate(). Sample quiet positions from actual 0.25 and 0.50 s games. Stratify by phase, side and opening family. Deduplicate exact positions and cap positions per game. Put entire games and mirrored duplicates into the same split. Use a development set for features, a validation set for regularisation, and a locked test split. Preserve drawn positions and side-to-move balance. Keep an untuned copy of r2B.
+
+Fit a regularised logistic/Texel model centred on r2B. Start with all legacy parameters frozen and fit only the new weights. Compare against a refit with the feature coefficients constrained to zero. Then optionally relax correlated mobility weights with a penalty for displacement from r2B. Track error against game outcomes and independent local analysis labels separately, including opening and endgame subgroups. Quantise the candidate weights to their actual integer values before scoring. Emit only original general-purpose coefficients into the bot. A new fit advances only on an independent score improvement AND a timed match. Estimated Elo gains from related features cannot simply be added.
+
+FOURTH BUILD | Conversion and draws near the 200-ply cap
+
+Record the material, static score and best available move at plies 140, 160, 180 and 190 for capped games. Establish whether a win was still reachable in the remaining plies before blaming conversion. Group cases into reversible shuffling, a late promotion, perpetual check and genuinely drawn material. Distinguish a second occurrence inherited from game history from a repeated position on the active search path. The current search uses earlier repetition as a draw heuristic.
+
+Prototype exact history counts for root alternatives and retain cheap cycle detection deeper in the tree. Compare with the current heuristic on positions with identical diagrams but different histories. Verify threefold, 50-move and 200-ply boundaries, especially mate on the last allowed ply. Try a small progress bonus only in endgames with a verified material advantage and little time left before the cap. Count lost wins AND losses incurred by declining a valid draw. Test against at least one stronger opponent. Handle path-dependent draw outcomes before consulting cached scores.
+
+FIFTH BUILD | Spend optimisation effort where the clock goes
+
+Use profiles of the final code on representative long games. Measure cache hit rate, bucket occupancy, eviction time, allocation rate, maximum process RSS and cost per evaluation miss. This build adds a bounded cache of each army's piece-square totals. An isolated depth-5 test already compared this cache with the previous bit loop on the exact same candidate: identical best moves, scores and nodes on every position; median CPU speed ratio 1.020x across three runs per arm. Most of the larger whole-build speedup therefore lies elsewhere. Replicate the small cache effect across longer games and on the target CPU before investing in incremental accounting. If misses remain expensive, implement incremental middlegame and endgame sums in push/pop. Capture the victim square for en passant, both piece relocations for castling and the replacement piece for promotions. Null moves preserve the sums. Restore scores through the existing undo record; rebuilding a board from referee history must initialise the same values.
+
+Require exact eval equality after both push and pop, including copy and history replay. Run full parity and fixed-depth move/score equivalence. Profile before raising any cache size. If fewer allocations primarily improve the slowest moves, test reclaiming a modest amount of search time as a separate experiment with the arena's real overhead. Begin at the delivered reserves, compare one alternative reserve at a time, and monitor every forfeit. Move latency at p99 is insufficient to establish a safe cutoff.
+
+DELIVERY GATES AND A PRACTICAL QUEUE
+
+First evening: hash the builds, calibrate clocks, capture development traces, and run the current candidate against the frozen baseline. If only one worker is safe, split the night into prespecified clock blocks and checkpoint the match logs. Next morning: inspect failures and pair-level intervals. Keep an undecided candidate provisional. Second evening: run the single ablation most likely to explain the gain, or fix a reproduced timeout before tuning search. Subsequent nights: test one independent evaluation or tactical feature at a time; confirm the combined winner on fresh starts.
+
+Release the exact bytes that were tested. Verify bot.py size, built-in source scan, legal root verification, standard/variant routing, import time and peak RSS. Repeat both validators on the competition ZIP. Use a fresh single-core, 256 MB local container if available; monitor warm and cold processes and games near 200 plies. Exercise force-move, promotion, en passant, castling and fallback paths. Log every fallback and time loss. The overnight targets are positive real-clock evidence, clean reliability results and a reproducible source hash. The experiment can end without a promotion.
+
+ADDITIONAL RESEARCH RECIPES | Use after the first confirmation
+
+A. Learn a cheap root ordering prior. The objective is to bring a good challenger to the front before an iteration times out. On training games, take at most one root per opening/middlegame/endgame phase. Label moves with a deeper search that is independent of the ordering under test. For each root, compare the best few moves with sampled alternatives. Use scale-free inputs available before the move: previous-depth score gap, whether that score was an upper/lower/exact bound, log(1 + previous subtree nodes), capture category, previous principal move, and whether it gives check. Fit a regularised pairwise logistic model on move-feature differences. Weight games equally and cap the contribution of near-forced positions. Measure rank of the labelled best move in the first five candidates, top-choice regret and wall-clock cost. Distil the result into a small set of integer ordering weights. Keep the principal move first. Verify that reductions never promote a new leader on a shallow score alone. Drop the model if the feature extraction consumes the time it saves.
+
+B. Calibrate aspiration where re-search is expensive. Collect the change from depth d-1 to depth d at the root, fail direction, number of window retries, and whether the move changed after a retry. Use completed iterations and separately count censored last iterations. Bin by depth, score volatility and clock. Compare the current 81-centipawn half-window with one bounded asymmetric policy using the 80th–90th percentile of observed positive and negative changes on development games. At a fail, widen the side that failed. Keep a wide fallback after repeated misses. The question is whether more moves receive a complete comparison before timeout. A lower raw fail rate alone rewards needlessly wide windows. Measure both retries and total root nodes; promote on real-clock games.
+
+C. Tune the evaluator with explicit controls for noisy labels. Let y be a game outcome in {0, 0.5, 1} or a separately calibrated teacher win probability. Predict p = sigmoid(K * eval). Fit K on development games only, and hold it fixed when comparing two candidate weight sets. Minimise mean (p-y)^2 plus lambda times squared displacement from r2B, with each game contributing comparable total weight. Start with teacher and outcome targets as separate experiments; the bundle's historical results-only fit lost its match. For knight outposts, for example, code three interpretable indicators: advanced square, supported by own pawn, and opponent pawn capable of challenging it. First fit just the interaction of all three in each phase. Compare its held-out residuals with the free-knight-mobility and PST terms before admitting more coefficients. Use integer coefficients and the same taper, orientation and rounding as bot.py during the final offline score. Check the existing byte budget before adding features.
+
+D. Check opponent robustness. On local Stockfish 1500 and 2100 practice settings, pair candidate and reference on the same held-out positions and both colours. Match the kit's one-thread, half-time practice settings and record the exact engine version. Compare improvement relative to the same reference within each opponent pool. Also use one older team bot with a different search style. Do not pool raw scores across differently rated opponents. If the self-play gain disappears against all other styles, inspect whether it was driven by a repetition quirk or a single weak opening family. Level 7 is unpublished, so even a strong practice result cannot identify the qualifier score.
+
+Suggested run ledger fields
+run ID | source hashes | clock | host / Python / chess | worker count | opponent | seed and book hash | game pair | colour | result / termination | elapsed per move | last completed depth | peak RSS | fallback count | PGN path | stopped by boundary, cap or deadline. Record tuning trials that lose; future builders need the controls as much as the winners.
+
+Two reproducible investigations from this candidate's quarter-second games
+
+The local depth-12 Stockfish review inspected moves through full move 32 in the first four candidate losses. These are hypotheses to reproduce at higher depth. They are excluded from future accuracy holdouts.
+
+• Start 743, candidate White, move 21. Candidate Ra1; local review preferred g4. The review scored the best move at -195 cp and Ra1 at -559 cp from White's perspective.
+  6r1/1bk4p/3ppb1q/2p2pp1/8/1PPNNPPP/r3P2Q/2R2RK1 w - - 1 21
+
+• Start 488, candidate Black, move 25. Candidate Bb4; local review preferred Nd6. The review scored the best move at -97 cp and Bb4 at -474 cp from Black's perspective.
+  4b1k1/pq2b2p/5rp1/P3Np2/2N1nP2/4Q2P/2B3PK/3R4 b - - 2 25
+
+Replay these from the bundled round-one PGNs. Compare the last completed iteration and the interrupted iteration. First suppress only root reductions; next keep reductions and suppress only the subtree-size reordering. If the preferred move remains invisible even with full root depth, inspect the first interior search cutoff in its principal variation. Only then decide whether this is an ordering, pruning or evaluation experiment. The largest shallow score swing need not be the move that decided the game.

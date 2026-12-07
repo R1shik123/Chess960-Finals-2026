@@ -1,0 +1,50 @@
+Test report for YSL Twizzy 9734b6a challenger
+
+Tested on a local arm64 Mac using CPython 3.11.9 and chess 1.11.2.
+Baseline bot.py SHA-256: d3100a2e9ec71893532ffb283aed8995ed8c01a23669954a7e40c660707d798f
+Candidate bot.py SHA-256: a786bec6f8aeb5b73a14e60dc179e1a92aca760804433866f86fc8666ea5a068
+Competition ZIP SHA-256: f8a0256410bac9b5d8d692e9764f3dca6c96956dd4e327f73c396f7ad4ba4974
+
+Head-to-head against the supplied 9734b6a TT_KEEP bot
+Chess960 standard rules, seed 732604, eight starts per clock, both colours, one worker per clock. The two matches overlapped on this machine.
+Intervals below are descriptive 95% percentile bootstraps resampling complete opening pairs. With just eight starts they are approximate.
+0.25 s: 8 wins, 4 draws, 4 losses. Score 62.5%, pair interval 40.6% to 78.1%. Slowest candidate move 0.208 s.
+0.50 s: 5 wins, 4 draws, 7 losses. Score 43.8%, pair interval 25.0% to 62.5%. Slowest candidate move 0.535 s.
+
+CPU search benchmark | kit depth-5 bench positions, fresh module per position, four alternating repetitions, total nodes divided by median summed process CPU seconds.
+base: 128,369 nodes in 2.763 CPU s, 46,457 nodes/s.
+final: 116,663 nodes in 1.691 CPU s, 68,986 nodes/s.
+Throughput ratio: 1.485x. The candidate also searches a different tree; this comparison measures the entire build.
+
+Oracle position screen | 128 positions, independent of an earlier 96-position screen, fixed seed 973407, fresh module per probe and randomised evaluation order. Loss is the estimated win-percentage-point gap between the selected move and the best labelled move. Smaller is better.
+0.25 s base: mean move loss 3.453 points, mean completed depth 6.078.
+0.25 s final: mean move loss 3.243 points, mean completed depth 6.492.
+0.50 s base: mean move loss 3.052 points, mean completed depth 7.461.
+0.50 s final: mean move loss 2.875 points, mean completed depth 7.953.
+
+Controlled cache ablation
+Bounded army-score cache ablation; otherwise identical candidate. Depth-5 best moves, scores and node counts matched on every position.
+uncached summed process CPU seconds per run: 1.7463 1.6919 1.7002
+cached summed process CPU seconds per run: 1.6553 1.6672 1.6854
+Median CPU speed ratio for isolated cache: 1.02
+
+Engineering gates
+core_parity: FastBoard, full gate
+  OK perft depth 4: 300 positions, 56213659 nodes equal (106s)
+  OK perft depth 3: 2000 positions, 60215603 nodes equal (96s)
+  OK playouts: 3500 games, 945440 plies, every legal set / flag / push / pop equal (287s)
+PASS
+core_parity: FastBoard, quick gate
+  OK perft depth 3: 40 positions, 336958 nodes equal (1s)
+  OK perft depth 2: 150 positions, 139676 nodes equal (0s)
+  OK playouts: 120 games, 32070 plies, every legal set / flag / push / pop equal (10s)
+PASS
+50000 identical static evaluations
+tools/check_bot.py: 25 OK, 0 WARN, 0 FAIL. Validator passed both rounds. Peak RSS 71 MB (R1) and 86 MB (R2).
+Both validators won both games against house level 1. The higher private house levels are unavailable locally.
+
+Local Round 1 Stockfish practice | 2800 UCI target, two Chess960 starts, both colours. Values below give position ID, candidate White (True/False), result from White’s perspective, termination and plies. Candidate used the referee deadline; the practice engine received the kit UCI budget with additional IPC grace.
+816 True 0-1 checkmate 82 
+816 False 1-0 checkmate 79 
+425 True 0-1 checkmate 80 
+425 False 1-0 checkmate 99

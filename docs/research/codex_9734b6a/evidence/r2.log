@@ -1,0 +1,27 @@
+final vs base: 16 games at 0.5 s/move (standard), seed 732604, 1 at a time
+log: ../work/r973/r2.jsonl
+
+game    1/16  =  200-ply limit              pos 414, final White  running 50.0%
+game    2/16  +  checkmate                  pos 414, final Black  running 75.0%
+game    3/16  =  200-ply limit              pos 743, final White  running 66.7%
+game    4/16  +  checkmate                  pos 743, final Black  running 75.0%
+game    5/16  =  200-ply limit              pos 488, final White  running 70.0%
+game    6/16  =  200-ply limit              pos 488, final Black  running 66.7%
+game    7/16  +  checkmate                  pos 588, final White  running 71.4%
+game    8/16  -  checkmate                  pos 588, final Black  running 62.5%
+game    9/16  -  checkmate                  pos 937, final White  running 55.6%
+game   10/16  -  checkmate                  pos 937, final Black  running 50.0%
+game   11/16  +  checkmate                  pos 714, final White  running 54.5%
+game   12/16  -  checkmate                  pos 714, final Black  running 50.0%
+game   13/16  +  checkmate                  pos 667, final White  running 53.8%
+game   14/16  -  checkmate                  pos 667, final Black  running 50.0%
+game   15/16  -  checkmate                  pos 294, final White  running 46.7%
+game   16/16  -  checkmate                  pos 294, final Black  running 43.8%
+========================================================================
+ final vs base: 16 games at 0.5 s/move (standard)
+   final: +5 =4 -7   score 43.8%   Elo -44  (95%: -212 .. +106)   LOS 28.2%
+   games final lost by failure: none
+   games base lost by failure: none
+   endings: checkmate 12, 200-ply limit 4
+   final slowest move (referee's clock): 0.535 s = 107% of the limit; games with a move over 85%: 7
+========================================================================
