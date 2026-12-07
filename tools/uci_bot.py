@@ -132,6 +132,7 @@ def main():
             send(f"id name {name}")
             send("id author YSL TWIZZY")
             send("option name UCI_Chess960 type check default true")
+            send("option name TIME_X type string default 1.0")   # B1: time odds, read by this wrapper only
             for name, value in tunables(bot).items():
                 send(f"option name {name} type string default {value}")
             send("uciok")
@@ -166,6 +167,7 @@ def main():
                 limit = 10.0                       # node-limited: the bot stops on NODE_LIMIT
             elif "movetime" in args:
                 limit = int(args["movetime"]) / 1000
+                limit *= float(options.get("TIME_X", 1.0))   # e.g. 1.2: this side gets 0.30 s when st is 0.25
             elif "wtime" in args:                  # a game clock (lichess): play the arena's fixed per-move time
                 left = int(args["wtime" if board.turn == chess.WHITE else "btime"]) / 1000
                 fixed = float(os.environ.get("UCI_FIXED_TIME", "0.25"))
