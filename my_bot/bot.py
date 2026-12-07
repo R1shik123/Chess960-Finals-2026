@@ -3,7 +3,7 @@ YSL TWIZZY: Chessbot League 2026 bot.
 
 Every UPPERCASE switch is ON only after a timed SPRT accepted it; versions/CHANGELOG.md has each
 decision and its numbers, docs/ENGINE.md explains the parts. Switches still OFF here are untested
-ideas waiting for their test (LMP, USE_TT_KEEP, capture and correction history); rejected features
+ideas waiting for their test (capture and correction history); rejected features
 are deleted, not kept behind a switch.
 
 What this file must respect (problem statement + starter kit):
@@ -81,8 +81,6 @@ LMR_MIN_DEPTH = 3
 LMR_BASE = 0.75
 LMR_DIV = 2.25
 LMR_SHALLOW = 6     # below this depth a late move is reduced by at most one ply (p1-07)
-LMP_DEPTH = 4
-LMP_BASE = 3
 FUT_DEPTH = 3
 FUT_MARGIN = 120
 DELTA_MARGIN = 200   # quiescence: skip a capture that can't lift the score to alpha even with this bonus
@@ -93,7 +91,6 @@ IIR_DEPTH = 4
 USE_ASP = True
 USE_NMP = True
 USE_LMR = True
-USE_LMP = False
 USE_TT_KEEP = False  # an UPPER-bound store keeps the slot's old move for the same position (D1, night 2)
 USE_CAPT_HIST = False  # p3-02: capture history orders captures inside the SEE groups
 CH_DIV = 16            # ... its weight: table entry / CH_DIV is added to the MVV-LVA score
@@ -1837,20 +1834,7 @@ def negamax(board, depth, alpha, beta, ply, pv):
         while True:
             for m in batch:
                 quiet = not m.promotion and not is_capture(m)
-                # Late move pruning (USE_LMP): skip late quiet moves near the leaves, never checks.
                 checks = None
-                # A checking move is never pruned; the check test runs last, only for a move LMP would prune.
-                if (USE_LMP and prune_ok and quiet and best > -MATE_BOUND and depth <= LMP_DEPTH
-                        and len(quiets) >= (LMP_BASE + depth * depth if improving
-                                            else (LMP_BASE + depth * depth) // 2)):
-                    if STANDARD:
-                        if cinfo is None:
-                            cinfo = check_info(board)
-                        checks = gives_check(board, m, cinfo)
-                    else:
-                        checks = board.gives_check(m)
-                    if not checks:
-                        continue
                 # Futility pruning: a quiet move that doesn't give check can't lift a static
                 # eval this far below alpha within the remaining depth.
                 if (USE_FUT and prune_ok and quiet and depth <= FUT_DEPTH and best > -MATE_BOUND
