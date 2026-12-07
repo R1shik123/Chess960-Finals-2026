@@ -1,7 +1,7 @@
 {
- "_doc": "Night 3 (A1 megaprompt, 7 Dec): ref = merged main (trim + TT_KEEP on + LMP deleted, r2B weights; bench 128369) + uci_bot TIME_X. No fallback. T 8: capture history SPRT (CH_DIV 33), TT_KEEP at 0.5 s [-10, 0], then the Round 2 ladder. U 8: complete Codex build at 0.5 s ts1 (base 162ae42 + TT_KEEP), then the Round 1 ladder (its Docker step is skipped: 0.25 s was H0 -20.6). S 10: Round 2 SPSA at 0.5 s (timed: spsa.py --farm refuses --nodes). V 6: speed calibration (TIME_X 1.2 = 0.30 vs 0.25 s, 2000), total gain vs f6f5a05 (1000 at 0.25, 600 at 0.5). F 8: Docker timing 600 at 0.25 + 300 at 0.5, then CONTEMPT 0/10/25 vs SF2100 (400 each). Ladders moved to T and U so V fits in 6 h.",
- "until": "2026-12-07T08:37:14+00:00",
- "ref": "8ccb6ee1023cecc02251fe69ceebf9017b395737",
+ "_doc": "Night 3 final (A1 FINAL megaprompt, 7 Dec). ref = main (trim + TT_KEEP on + LMP deleted, r2B weights; bench 128369). No fallback. T 6: capture history SPRT (CH_DIV 33), TT_KEEP at 0.5 s [-10, 0], then the Round 2 ladder (moved from V so V fits in 6 h). U 8: challenger versions/codex_9734b6a.py vs main at 0.25 s ts1, cap 8000. W 8: same at 0.5 s ts1, cap 5000 (its Docker run is added by hand if 0.25 or 0.5 ends H1/positive). S 8: Round 2 SPSA at 0.5 s (timed; spsa.py --farm refuses --nodes). V 6: speed calibration (TIME_X 1.2), total gain vs f6f5a05 at 0.25 / 0.5, Round 1 ladder. F 4: Docker timing 600 @ 0.25 + 300 @ 0.5, then CONTEMPT 0/10/25 vs SF2100.",
+ "until": "2026-12-07T08:48:46+00:00",
+ "ref": "8cdf2389ada2a1042ca040594611a0c1ba215e85",
  "nps_ref": null,
  "hours": 6,
  "stop_launch_min": 10,
@@ -10,7 +10,7 @@
  "accepted": {},
  "lanes": {
   "T": {
-   "shards": 8,
+   "shards": 6,
    "steps": [
     {
      "id": "ch-sprt",
@@ -40,8 +40,8 @@
      "id": "night3-r2-ladder",
      "kind": "cmd",
      "name": "night3-r2-ladder",
-     "est_min": 120,
-     "cmd": "for e in 1800 2100 2400; do f=runs/farm-{name}-$e.json; if [ -f $f ]; then {py} tools/farm/farm.py resume $f --only ''; else {py} tools/farm/farm.py run --name {name}-$e --a my_bot --b stockfish$e --st 0.5 --ts 2 --nps-ref {nps} --ref {ref} --actions --only '' --actions-shards 4 --actions-pairs 19 --no-sprt --max-games 152 --starts holdout --save-pgn; fi || exit 1; done"
+     "est_min": 100,
+     "cmd": "for e in 1800 2100 2400; do f=runs/farm-{name}-$e.json; if [ -f $f ]; then {py} tools/farm/farm.py resume $f --only ''; else {py} tools/farm/farm.py run --name {name}-$e --a my_bot --b stockfish$e --st 0.5 --ts 2 --nps-ref {nps} --ref {ref} --actions --only '' --actions-shards 6 --actions-pairs 13 --no-sprt --max-games 156 --starts holdout --save-pgn; fi || exit 1; done"
     }
    ],
    "evergreen": []
@@ -50,27 +50,42 @@
    "shards": 8,
    "steps": [
     {
-     "id": "codex-complete-05",
+     "id": "chal-025",
      "kind": "sprt",
-     "name": "night3-codex-complete-05",
-     "a": "versions/codex_complete_1206.py",
+     "name": "night3-chal-025",
+     "a": "versions/codex_9734b6a.py",
      "b": "my_bot",
-     "b_opts": {
-      "USE_TT_KEEP": 1
-     },
-     "ref": "162ae422c808d20e94ff5c5e725199b4163ae145",
+     "st": 0.25,
+     "ts": 1,
+     "elo0": 0,
+     "elo1": 10,
+     "starts": "holdout",
+     "extra": [
+      "--max-games",
+      "8000"
+     ]
+    }
+   ],
+   "evergreen": []
+  },
+  "W": {
+   "shards": 8,
+   "steps": [
+    {
+     "id": "chal-05",
+     "kind": "sprt",
+     "name": "night3-chal-05",
+     "a": "versions/codex_9734b6a.py",
+     "b": "my_bot",
      "st": 0.5,
      "ts": 1,
      "elo0": 0,
      "elo1": 10,
-     "starts": "holdout"
-    },
-    {
-     "id": "night3-r1-ladder",
-     "kind": "cmd",
-     "name": "night3-r1-ladder",
-     "est_min": 120,
-     "cmd": "for e in 1500 1800 2100 2400 2800; do f=runs/farm-{name}-$e.json; if [ -f $f ]; then {py} tools/farm/farm.py resume $f --only ''; else {py} tools/farm/farm.py run --name {name}-$e --a my_bot --b stockfish$e --st 0.25 --ts 2 --nps-ref {nps} --ref {ref} --actions --only '' --actions-shards 4 --actions-pairs 19 --no-sprt --max-games 152 --starts holdout --save-pgn; fi || exit 1; done"
+     "starts": "holdout",
+     "extra": [
+      "--max-games",
+      "5000"
+     ]
     }
    ],
    "evergreen": []
@@ -83,7 +98,7 @@
      "params": "runs/spsa_params_r2.json",
      "st": 0.5,
      "iterations": 60000,
-     "groups": 10,
+     "groups": 8,
      "shards_per_group": 1,
      "pairs": 8,
      "pool": "stockfish1800,stockfish2100,stockfish2400",
@@ -121,12 +136,19 @@
      "st": 0.5,
      "max_games": 600,
      "starts": "holdout"
+    },
+    {
+     "id": "night3-r1-ladder",
+     "kind": "cmd",
+     "name": "night3-r1-ladder",
+     "est_min": 100,
+     "cmd": "for e in 1500 1800 2100 2400 2800; do f=runs/farm-{name}-$e.json; if [ -f $f ]; then {py} tools/farm/farm.py resume $f --only ''; else {py} tools/farm/farm.py run --name {name}-$e --a my_bot --b stockfish$e --st 0.25 --ts 2 --nps-ref {nps} --ref {ref} --actions --only '' --actions-shards 6 --actions-pairs 13 --no-sprt --max-games 156 --starts holdout --save-pgn; fi || exit 1; done"
     }
    ],
    "evergreen": []
   },
   "F": {
-   "shards": 8,
+   "shards": 4,
    "steps": [
     {
      "id": "dock-025",
