@@ -14,6 +14,7 @@ from types import SimpleNamespace
 
 import tune
 from _common import KIT, resolve_bot
+from core.config import MAX_SUBMISSION_BYTES
 
 
 def combine(paths, destination):
@@ -84,7 +85,12 @@ def fit(labelled, baseline, original, round_no, label, lam, step, logs, suffix="
         candidate.write_text(replace_weights(original, weights=output.read_text(encoding="ascii").partition("=")[2].strip()),
                              encoding="utf-8", newline="\n")
         checked(["tools/tune.py", "--check", str(candidate)], logs / f"{label}-parity.log", "2000/2000 positions")
-        checked(["tools/check_bot.py", "--bot", str(candidate)], logs / f"{label}-check.log", "0 FAIL")
+        check_target = candidate
+        if candidate.stat().st_size > MAX_SUBMISSION_BYTES:
+            check_target = logs / f"{label}-release.py"
+            checked(["-X", "utf8", "tools/release_build.py", "--src", str(candidate), "--out", str(check_target)],
+                    logs / f"{label}-release.log")
+        checked(["tools/check_bot.py", "--bot", str(check_target)], logs / f"{label}-check.log", "0 FAIL")
         summary["candidate"] = str(candidate)
     return summary
 
