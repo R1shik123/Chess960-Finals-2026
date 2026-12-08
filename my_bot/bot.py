@@ -2058,6 +2058,17 @@ class Core:
             occ[c ^ 1] |= _SQ[cs]
             box[cs] = cap
 
+    def any_legal(self):
+        """Is there at least one legal move? (stops at the first)"""
+        c = self.side
+        for m in self.gen():
+            self.make(m)
+            ok = not self.attacked(self.bb[c][6].bit_length() - 1, c ^ 1)
+            self.unmake()
+            if ok:
+                return True
+        return False
+
     def legal(self):
         """Legal moves (pseudo-legal moves that don't leave our king attacked)."""
         out = []
@@ -3013,6 +3024,12 @@ def _c_qs(c, alpha, beta, ply, qply, info, ttm, chk):
     ks = c.bb[side][6].bit_length() - 1
     if chk is None:
         chk = c.attacked(ks, o)
+    # C2: the game limits are draws here too (a mate on the move that reaches them still counts); a king (+ pawns)
+    # with no legal move and not in check is stalemate, not its static eval
+    if c.half >= 100 or ROOT_PLY + ply >= 200:
+        return ply - MATE if chk and not c.any_legal() else draw_score(ply)
+    if not chk and not c.occ[side] & ~(c.t[1] | c.t[6]) and not c.any_legal():
+        return draw_score(ply)
     if chk:
         best = -INF
         for m in _c_order(c, c.gen(), ply, ttm):
@@ -3155,7 +3172,8 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
     tt_move = 0
     if entry is not None and entry[0] == key:
         tt_move = entry[4]
-        if not pv and entry[1] >= depth:
+        # C2: no score cutoff where the game limits (200 plies, 50 moves) fall inside the stored search's horizon
+        if not pv and entry[1] >= depth and ROOT_PLY + ply + depth < 200 and c.half + depth < 100:
             s = from_tt(entry[3], ply)
             flag = entry[2]
             if flag == EXACT or (flag == LOWER and s >= beta) or (flag == UPPER and s <= alpha):
@@ -3444,7 +3462,12 @@ def _choose_move(board, time_limit, start=None, core=False):
                 board.push(root_moves[0])
                 replies = list(board.legal_moves)
             if replies:
-                search(None if core else board, replies, {}, hard_deadline, soft_deadline)
+                global ROOT_PLY
+                ROOT_PLY += 1                  # C2: the reply is one game ply later (200-ply rule)
+                try:
+                    search(None if core else board, replies, {}, hard_deadline, soft_deadline)
+                finally:
+                    ROOT_PLY -= 1
     except OutOfTime:
         pass
     except Exception as exc:            # a bug in the search must never cost the game
