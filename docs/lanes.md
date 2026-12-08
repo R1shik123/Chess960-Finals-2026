@@ -10,8 +10,8 @@ Actions runners. The farm tools take the repository from `FARM_REPO` (default: R
 |---|------|-------|--------|
 | 1 | Margin: HARD_MARGIN 0.005 + USE_TIME_GUARD (merged 0b5662e); confirming SPRT 0.005 vs 0.060 at both clocks (pinned Docker) | B1 | running |
 | 2 | DELTA ladder (pinned, fresh container per game): 0.005 passed (1,024 g at 0.25 s + 512 at 0.5 s, 0 TL, slowest 263 / 505 ms) | B1 | done |
-| 3 | Scoreboard on the current main: stockfish2100 at 0.20 / 0.25 / 0.5 s (+ stockfish2300), Ishan's fork | Ishan | running |
-| 4 | Texel loop on the current main: every W merge needs H1 [0, 10] at 0.25 s AND [-10, 0] at 0.5 s (R2d), stockfish2400 at both clocks not worse than 1 SE, release-build gates | Ishan | running 16,000-node Core relabel; both-clock and SF2400 gates on the public fork |
+| 3 | Scoreboard on the current main: stockfish2100 at 0.20 / 0.25 / 0.5 s (+ stockfish2300), Ishan's fork | Ishan | f6065e8 complete; 1130e73 running, first row posted in p2-scoreboard.md |
+| 4 | Texel loop on the current main: every W merge needs H1 [0, 10] at 0.25 s AND [-10, 0] at 0.5 s (R2d), stockfish2400 at both clocks not worse than 1 SE, release-build gates | Ishan | round 6 relabel complete (116,273 rows at 16,000 nodes); A passed offline and release, 0.25 s gate running |
 | 5 | Search-tweak SPRTs: Q9 `USE_MTEXT=1`, Q7 `USE_WINCONT=1` on f6065e8 (margin 0.010); B1 does the R9 re-check on the current main before any merge | Ishan | running |
 | 6 | S4 lazy evaluation: timed CLOP of LAZY_MARGIN (150-600) at both clocks, then SPRT (branch p1/lazy3) | B1 | running |
 | 7 | E4 incremental king-relative tables: SPRT (branch p1/e4inc2) | B1 | running |

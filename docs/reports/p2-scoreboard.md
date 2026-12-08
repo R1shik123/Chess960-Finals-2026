@@ -17,4 +17,8 @@ All 2,400 reported games had zero time losses. The original 0.25 s Stockfish 230
 
 ## Main 1130e73, 8 Dec 2026
 
-The next scoreboard started after the arena fixes merged. [First wave](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48125154376)
+The next scoreboard started after the arena fixes merged. All clocks use the same protocol as above.
+
+| Clock (s) | Opponent | W / D / L | Win | Score | Bot ms median / p95 / max | Opponent ms median / p95 / max | Actions |
+|---:|---|---:|---:|---:|---:|---:|---|
+| 0.20 | Stockfish 2100 | 174 / 54 / 172 | 43.5% | 50.2% | 138 / 191 / 200 | 88 / 97 / 98 | [48125154376](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48125154376) |
