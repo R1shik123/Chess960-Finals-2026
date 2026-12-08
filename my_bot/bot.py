@@ -49,7 +49,7 @@ SOFT_STOP = 0.45   # unused since Phase 1 (time can't be banked, so we search up
 WARM_UP = 0.15     # seconds of throwaway search at import (p1-16): the arena times import separately (5 s),
                    # so the first real move no longer pays for cold code paths
 HARD_MARGIN = 0.005  # seconds the search stops before time_limit (docs/ENGINE.md, "HARD_MARGIN")
-USE_TIME_GUARD = True    # A1: after a move that returned o_max past its deadline, use max(HARD_MARGIN, 1.5 o_max - 45 ms)
+USE_TIME_GUARD = True    # A1: after a move that returned o_max past its deadline, use max(HARD_MARGIN, 1.5 o_max - 40 ms)
 
 MATE = 100_000     # mate in `ply` plies scores MATE - ply
 DRAW = 0           # neutral draw score (the search uses draw_score(ply), which adds contempt)
@@ -1853,6 +1853,17 @@ class Core:
             occ[c ^ 1] |= _SQ[cs]
             box[cs] = cap
 
+    def any_legal(self):
+        """Is there at least one legal move? (stops at the first)"""
+        c = self.side
+        for m in self.gen():
+            self.make(m)
+            ok = not self.attacked(self.bb[c][6].bit_length() - 1, c ^ 1)
+            self.unmake()
+            if ok:
+                return True
+        return False
+
     def legal(self):
         """Legal moves (pseudo-legal moves that don't leave our king attacked)."""
         out = []
@@ -2929,8 +2940,10 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
     if in_check is None:
         in_check = c.attacked(ks, o)
     if c.half >= 100 or ROOT_PLY + ply >= 200:
-        if not c.legal():                          # mate on the move that reaches a limit still counts
-            return ply - MATE if in_check else draw_score(ply)
+        # a draw either way unless mated: not in check, no moves = stalemate (a draw too); in check, a mate on the
+        # move that reaches the limit still counts, so only then look for one legal reply (A1: no full move list)
+        if in_check and not c.any_legal():
+            return ply - MATE
         return draw_score(ply)
     if _c_insufficient(c):
         return draw_score(ply)
@@ -3108,7 +3121,8 @@ def _draw_guard(board, move, score):
     """Root draw guard: when winning, avoid a move that draws at once (docs/ENGINE.md)."""
     if not _draws_at_once(board, move):
         return move
-    for m, s in sorted(ROOT_SCORES.items(), key=itemgetter(1), reverse=True):
+    # after the deadline: at most the 5 best alternatives (each test copies the board; A1)
+    for m, s in sorted(ROOT_SCORES.items(), key=itemgetter(1), reverse=True)[:6]:
         if m != move and s >= score - GUARD_LOSS and not _draws_at_once(board, m):
             return m
     return move
@@ -3203,7 +3217,7 @@ def _choose_move(board, time_limit, start=None, core=False):
         start = time.perf_counter()
     margin = HARD_MARGIN
     if USE_TIME_GUARD and _GUARD[0] > 0:  # this game's worst overrun so far widens the margin (at most to 0.060)
-        margin = max(margin, min(0.060, 1.5 * _GUARD[0] - 0.045))
+        margin = max(margin, min(0.060, 1.5 * _GUARD[0] - 0.040))   # the +40 ms ceiling
     hard_deadline = start + min(HARD_STOP * time_limit, time_limit - margin)
     soft_deadline = start + SOFT_STOP * time_limit
     if USE_WINCONT:                     # Q7: fixed for the whole move
