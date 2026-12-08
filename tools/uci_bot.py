@@ -185,7 +185,10 @@ def main():
             if timelog is not None:                # p1-16: time inside get_move, matched later to fastchess's PGN
                 timelog.append(json.dumps({"name": engine_name, "fen": start_fen, "moves": len(moves),
                                            "legal": board.legal_moves.count(),
-                                           "ms": round(1000 * (time.perf_counter() - t0), 2)}) + "\n")
+                                           "ms": round(1000 * (time.perf_counter() - t0), 2),
+                                           **{k: v for k, v in (getattr(bot, "LAST_INFO", None) or {}).items()
+                                              if k in ("late_ms", "gap_ms", "post_ms", "depth", "nodes", "prewarm",
+                                                       "fallback")}}) + "\n")
             info = getattr(bot, "LAST_INFO", None) or {}
             parts = [f"info time {ms}"]
             if isinstance(info.get("depth"), int):

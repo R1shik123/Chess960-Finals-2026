@@ -1464,6 +1464,7 @@ NODES = 0
 HARD = 0.0                   # hard deadline of the running search (perf_counter seconds)
 _CAP = 1 << 62               # node cap of the running search (NODE_LIMIT or "never")
 _CHK = 0                     # S1: node count at which the clock is read next
+_SEEN = [0.0, 0.0]           # S0c: the last clock reading, and when the deadline was seen to pass
 KILLERS = [[0, 0] for _ in range(MAX_PLY)]                       # two quiet cutoff moves per ply
 HISTORY = [[[0] * 64 for _ in range(64)] for _ in (0, 1)]        # [turn][from][to] quiet-move scores
 REP = set()                  # keys of earlier game positions that can still repeat
@@ -1482,7 +1483,9 @@ def _tick():
         raise OutOfTime
     t = _clock()
     if t > HARD:
+        _SEEN[1] = t
         raise OutOfTime
+    _SEEN[0] = t
     # variant boards have slow nodes: they keep reading the clock every node
     _CHK = NODES + (CLOCK_BATCH if USE_CLOCK_BATCH and STANDARD and HARD - t > CLOCK_NEAR else 1)
 
@@ -2213,6 +2216,7 @@ def get_move(board: chess.Board, time_limit: float) -> chess.Move:
     LAST_INFO.clear()
     stack_size = len(board.move_stack)
     root_scores = None
+    _SEEN[0] = _SEEN[1] = 0.0
     try:
         if len(root_moves) > 1:
             search(board, root_moves, result, hard_deadline, soft_deadline)
@@ -2250,7 +2254,12 @@ def get_move(board: chess.Board, time_limit: float) -> chess.Move:
     for key in ("depth", "nodes", "score"):
         if key in result:
             LAST_INFO[key] = result[key]
-    LAST_INFO["seconds"] = time.perf_counter() - start
+    end = time.perf_counter()
+    LAST_INFO["seconds"] = end - start
+    if _SEEN[1]:                       # S0c: deadline seen how late (slow node or stall), and time after it
+        LAST_INFO["late_ms"] = round(1000 * (_SEEN[1] - hard_deadline), 2)
+        LAST_INFO["gap_ms"] = round(1000 * (_SEEN[1] - _SEEN[0]), 2)
+        LAST_INFO["post_ms"] = round(1000 * (end - _SEEN[1]), 2)
     return move
 
 
