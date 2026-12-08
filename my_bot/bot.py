@@ -113,6 +113,8 @@ USE_CLOCK_BATCH = True    # S1: read the clock every CLOCK_BATCH nodes, every no
 CLOCK_BATCH = 256
 CLOCK_NEAR = 0.030
 USE_QS_TT = True          # Q1: quiescence probes and stores the main TT (depth-0 entries)
+QS_CROSS_HEUR = False     # C1b: True = a checks-mode (qply 0) entry also cuts a captures-only search as EXACT / LOWER (heuristic,
+                          # measured separately); False = only as the upper bound it soundly is (Codex review 9 Dec)
 USE_QS_STATIC = True      # A1: quiescence reuses a TT-stored static eval for stand-pat and stores its own (pure speed)
 USE_HLMR = False          # Q4: LMR reduces history-good quiets one ply less, history-bad ones one more
 LMR_HIST_DIV = 1024
@@ -2081,6 +2083,9 @@ def qsearch(board, alpha, beta, ply, qply=0):
         if entry[1] < mode:            # a captures-only entry: only a lower bound for a qply-0 search
             if flag != UPPER and s >= beta:
                 return s
+        elif entry[1] == 0 and mode < 0 and not QS_CROSS_HEUR:
+            if flag != LOWER and s <= alpha:   # a checks-mode value: only an UPPER bound for captures only
+                return s
         elif flag == EXACT or (flag == LOWER and s >= beta) or (flag == UPPER and s <= alpha):
             return s
     info = [0, False]                  # best move, and whether pruning skipped a move
@@ -2809,6 +2814,9 @@ def _c_qsearch(alpha, beta, ply, qply=0, chk=None):
         flag = entry[2]
         if entry[1] < mode:
             if flag != UPPER and s >= beta:
+                return s
+        elif entry[1] == 0 and mode < 0 and not QS_CROSS_HEUR:
+            if flag != LOWER and s <= alpha:   # a checks-mode value: only an UPPER bound for captures only
                 return s
         elif flag == EXACT or (flag == LOWER and s >= beta) or (flag == UPPER and s <= alpha):
             return s
