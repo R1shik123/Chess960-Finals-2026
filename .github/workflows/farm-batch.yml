@@ -114,9 +114,10 @@ jobs:
               fi
               conc=2; [[ "$MODE" == st2x* ]] && conc=${MODE#st2x}
               limit=(--st "$st"); book=tools/books/chess960.epd ;;
-            docker|dockerx3|dockerx4)
+            docker|dockerx3|dockerx4|dockerpin|dockerpinx3|dockerpinx4)
               [[ "$VALUE" =~ ^[0-9.]+$ ]] || { echo "value must be SECONDS"; exit 1; }
-              conc=2; [[ "$MODE" == dockerx* ]] && conc=${MODE#dockerx}   # x3 / x4: overload (A1 margin diagnosis)
+              conc=2; [[ "$MODE" == *x[34] ]] && conc=${MODE: -1}   # x3 / x4: overload (A1 margin diagnosis)
+              [[ "$MODE" == dockerpin* ]] && export YSL_DOCKER_PIN=1   # one dedicated CPU per bot, no CFS quota
               limit=(--st "$VALUE" --docker ysl-arena); book=tools/books/chess960.epd ;;
             nodes|nodes-adj)
               [[ "$VALUE" =~ ^[0-9]+(:[0-9]+)?$ ]] || { echo "value must be N or NA:NB"; exit 1; }

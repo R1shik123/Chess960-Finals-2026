@@ -95,7 +95,11 @@ def engine_args(spec, name, st, nodes=None, opts=(), docker=None):
         limit = [f"nodes={nodes}"] if nodes else [f"st={st * 0.5}"]
         return ["-engine", f"cmd={sf}", f"name={name}", *limit, *opts]
     limit = [f"nodes={nodes}"] if nodes else [f"st={st}"]
-    if docker:
+    if docker and os.environ.get("YSL_DOCKER_PIN"):   # A1 margin diagnosis: one dedicated CPU, no CFS quota
+        pinned = DOCKER_RUN.replace("run ", "", 1).replace("--cpus=1 ", "")
+        run = ["-engine", "cmd=bash", f"args=tools/docker_pin.sh {pinned} -v {KIT}:/r -w /r {docker} python "
+               f"tools/uci_bot.py {spec} {name}", "restart=on"]
+    elif docker:
         run = ["-engine", "cmd=docker", f"args={DOCKER_RUN} -v {KIT}:/r -w /r {docker} python tools/uci_bot.py {spec} {name}",
                "restart=on"]
     else:
