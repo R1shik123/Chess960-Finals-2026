@@ -2073,11 +2073,15 @@ def qsearch(board, alpha, beta, ply, qply=0):
     slot = key & TT_MASK
     entry = TT[slot]
     ttm = 0
+    mode = 0 if qply == 0 else -1      # C1b, as in _c_qsearch: depth 0 = qply 0 (checks), -1 = captures only
     if entry is not None and entry[0] == key:
         ttm = entry[4]
         s = from_tt(entry[3], ply)
         flag = entry[2]
-        if flag == EXACT or (flag == LOWER and s >= beta) or (flag == UPPER and s <= alpha):
+        if entry[1] < mode:            # a captures-only entry: only a lower bound for a qply-0 search
+            if flag != UPPER and s >= beta:
+                return s
+        elif flag == EXACT or (flag == LOWER and s >= beta) or (flag == UPPER and s <= alpha):
             return s
     info = [0, False]                  # best move, and whether pruning skipped a move
     best = _qs(board, alpha, beta, ply, qply, info, ttm)
@@ -2089,8 +2093,8 @@ def qsearch(board, alpha, beta, ply, qply=0):
         elif flag == EXACT:
             flag = LOWER
     old = TT[slot]
-    if old is None or old[1] <= 0:     # never overwrite a deeper entry
-        TT[slot] = (key, 0, flag, to_tt(score, ply), info[0], GEN, None)
+    if old is None or old[1] <= mode:  # never overwrite a deeper (or stronger-mode) entry
+        TT[slot] = (key, mode, flag, to_tt(score, ply), info[0], GEN, None)
     return best
 
 
