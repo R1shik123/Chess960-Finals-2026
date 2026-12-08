@@ -8,7 +8,7 @@ that is Stockfish's own best costs 0). The top --top games by that move's win-ch
 - step 2: Stockfish, root restricted to our move and to its preferred move, --nodes each (100k), fresh process and
   hash per candidate, scores from our side, short continuations kept; "unstable" when the gap is under 50 cp;
 - step 4: our release bot replayed from that position with its full history, cold tables, at 12,600 and 29,800 nodes,
-  recording the chosen move at every completed iteration (where the choice flips);
+  under the GAME's policy clock (POLICY_CLOCK; Codex fix 1), recording the chosen move at every completed iteration;
 - a first-pass class: DEPTH (the 29.8k replay plays Stockfish's move, 12.6k does not), BOTH-FIND (both replays find it:
   the timed game missed it - inspect timing / TT history), EVALUATION (neither replay finds it and our root-restricted
   scores rank our move first), or OTHER. Diagnostic leads only: a cold-table replay can differ from the game.
@@ -73,9 +73,11 @@ def main():
 
     bot._root = traced_root
 
-    def replay(board, nodes):
+    def replay(board, nodes, clock):
         log.clear()
         bot.NODE_LIMIT = nodes
+        if hasattr(bot, "POLICY_CLOCK"):
+            bot.POLICY_CLOCK = clock               # Codex fix 1: the game's clock selects the policy, not the 60 s limit
         bot.TT[:] = [None] * len(bot.TT)
         for side in bot.HISTORY:
             for row in side:
@@ -109,8 +111,9 @@ def main():
         best = chess.Move.from_uci(r["best_uci"]) if r.get("best_uci") else None
         sp, lp = sf_root(board, ours, played)
         sb, lb = sf_root(board, ours, best) if best else (None, [])
-        m12, it12 = replay(board, 12_600)
-        m30, it30 = replay(board, 29_800)
+        clock = float(r["clock"]) if r.get("clock") not in (None, "") else 0.25
+        m12, it12 = replay(board, 12_600, clock)
+        m30, it30 = replay(board, 29_800, clock)
         bu = best.uci() if best else ""
         cls = ("BOTH-FIND" if m12 == bu and m30 == bu else "DEPTH" if m30 == bu else
                "EVALUATION" if it30 and it30[-1][1] == played.uci() else "OTHER")
