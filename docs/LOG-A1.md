@@ -422,3 +422,7 @@ B1's report, decisions:
   review: (1) fix the slow 200-ply / 50-move nodes (Core.any_legal, draw when not in check); (2) make the root draw
   guard (_draws_at_once: board.copy + outcome + is_repetition per candidate, runs AFTER the deadline when score >= 800)
   cheap or move it before the deadline; then re-run the pinned fresh-container ladder with every move <= limit + 40 ms.
+- D1-087 Margin decision (Rishik, 8 Dec ~23:45 IST): KEEP HARD_MARGIN 0.005 with the time guard; accept the CPU-quota
+  freeze risk (~1 forfeit-sized freeze per 30k-70k moves; ~7-15% chance of one over Rounds 1 + 2) as negligible versus
+  +94.6 (0.25 s) / +35.1 (0.5 s). No quota-avoiding sleeps. Freeze-caused losses in mirror-harness gates are reported
+  as environment events, not code failures. The time push (D1-086) proceeds on the same terms.
