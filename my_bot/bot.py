@@ -115,6 +115,13 @@ CLOCK_NEAR = 0.030
 USE_QS_TT = True          # Q1: quiescence probes and stores the main TT (depth-0 entries)
 USE_QS_STATIC = True      # A1: quiescence reuses a TT-stored static eval for stand-pat and stores its own (pure speed)
 USE_QCHECK_GEN = True     # A1 C3: generate quiet checks directly (identical list and order; pure speed)
+DIAG_NAMES = ("main_nodes", "main_tt_hit", "main_cut_exact", "main_cut_lower", "main_cut_upper", "main_static_reuse",
+              "full_evals", "q_calls", "q_tt_hit", "q_cut_exact", "q_cut_lower", "q_cut_upper", "q_static_reuse",
+              "q_expanded", "q_see_prunes", "q_delta_prunes", "quiet_checks_generated", "lmr_reduced", "lmr_research",
+              "nmp_tries", "nmp_cuts", "rfp_prunes", "fut_prunes", "beta_cuts")
+DIAG_STATS = [0] * len(DIAG_NAMES)  # counters: incremented only in the diagnostic build (tools/diag_build.py)
+DIAG_ROOT = []                       # diagnostic build: one record per completed root iteration
+DIAG_NOW = {}                        # diagnostic build: the root iteration in progress
 USE_HLMR = False          # Q4: LMR reduces history-good quiets one ply less, history-bad ones one more
 LMR_HIST_DIV = 1024
 USE_FSEE = False          # Q6: at depth <= 2 (non-PV, after one move) skip captures losing more than FSEE_MARGIN x depth
@@ -2438,6 +2445,7 @@ def _root(board, root_moves, depth, alpha, beta, result, scores):
     best = -INF
     best_move = None
     for m in root_moves:
+        # DIAG: _dn0 = NODES; DIAG_NOW["searching"] = m
         if board is None:                  # S3: search C
             C.make(m)
             try:
@@ -2451,6 +2459,7 @@ def _root(board, root_moves, depth, alpha, beta, result, scores):
             finally:
                 board.pop()
         scores[m] = s
+        # DIAG: DIAG_NOW.setdefault("moves", []).append((m, NODES - _dn0, s, "lower" if s >= beta else ("upper" if s <= alpha else "exact")))
         if s > best:
             best, best_move = s, m
         if s > alpha:
@@ -2483,6 +2492,21 @@ def _build_rep(board):
         REP.add(KEY(b))
 
 
+def _diag_record(board, move, score, depth):
+    """Diagnostic build only: one completed root iteration (leader, runner-up and its bound, retries, nodes, time,
+    per-root-move nodes / scores / bounds, and the opponent's first reply from the TT)."""
+    ms = sorted(DIAG_NOW.get("moves", []), key=lambda x: -x[2])
+    reply = None
+    if board is None:
+        C.make(move)
+        e = TT[C.key & TT_MASK]
+        reply = e[4] if e is not None and e[0] == C.key and e[4] else None
+        C.unmake()
+    return dict(depth=depth, leader=move, score=score, runner=ms[1][0] if len(ms) > 1 else None,
+                runner_score=ms[1][2] if len(ms) > 1 else None, runner_bound=ms[1][3] if len(ms) > 1 else None,
+                retries=DIAG_NOW.get("retries", 0), window=DIAG_NOW.get("window"), nodes=NODES - DIAG_NOW.get("n0", 0),
+                elapsed=time.perf_counter() - DIAG_NOW.get("t0", 0.0), moves=list(DIAG_NOW.get("moves", [])), reply=reply)
+
 def _iterate(board, root_moves, result, max_depth):
     """Iterative deepening: search depth 1, 2, 3... Each iteration fills the TT, killers and
     history that make the next one cheaper, and leaves a finished answer behind."""
@@ -2504,6 +2528,7 @@ def _iterate(board, root_moves, result, max_depth):
     prev = None
     for depth in range(1, max_depth + 1):
         scores = {}
+        # DIAG: DIAG_NOW.clear(); DIAG_NOW.update(depth=depth, t0=time.perf_counter(), n0=NODES, retries=0)
         alpha, beta = -INF, INF
         delta = ASP_WINDOW
         # Aspiration windows: expect this iteration's score near the last one and search a
@@ -2512,12 +2537,14 @@ def _iterate(board, root_moves, result, max_depth):
             alpha, beta = prev - delta, prev + delta
         fails = 0
         while True:
+            # DIAG: DIAG_NOW["moves"] = []; DIAG_NOW["window"] = (alpha, beta)
             score, move = _root(board, root_moves, depth, alpha, beta, result, scores)
             if alpha < score < beta:
                 break
             if score <= alpha and _PANIC[2] and depth >= 5:
                 _panic(True)               # P1: the root failed low: take extra time
             fails += 1
+            # DIAG: DIAG_NOW["retries"] += 1
             delta *= 4
             if score <= alpha:
                 alpha = -INF if fails >= 3 else max(-INF, prev - delta)
@@ -2536,6 +2563,7 @@ def _iterate(board, root_moves, result, max_depth):
         ROOT_SCORES.clear()
         ROOT_SCORES.update(scores)
         result["move"], result["score"], result["depth"], result["nodes"] = move, score, depth, NODES
+        # DIAG: DIAG_ROOT.append(_diag_record(board, move, score, depth))
         root_moves.remove(move)        # the best move is searched first next time
         root_moves.insert(0, move)
         TT[key & TT_MASK] = (key, depth, EXACT, score, move if board is None else enc(move), GEN, None)
@@ -2828,6 +2856,7 @@ def _c_quiet_checks(c):
                 al = a & -a
                 a ^= al
                 ap(f | (al.bit_length() - 1) << 6)
+    # DIAG: DIAG_STATS[16] += len(out)
     return out
 
 
@@ -2839,15 +2868,19 @@ def _c_qsearch(alpha, beta, ply, qply=0, chk=None):
     slot = key & TT_MASK
     entry = TT[slot]
     ttm = 0
+    # DIAG: DIAG_STATS[7] += 1
     if entry is not None and entry[0] == key:
         ttm = entry[4]
+        # DIAG: DIAG_STATS[8] += 1
         s = from_tt(entry[3], ply)
         flag = entry[2]
         if flag == EXACT or (flag == LOWER and s >= beta) or (flag == UPPER and s <= alpha):
+            # DIAG: DIAG_STATS[9 + (flag == LOWER) + 2 * (flag == UPPER)] += 1
             return s
     info = [0, False, None]            # best move, whether pruning skipped a move, stand-pat eval
     if USE_QS_STATIC and entry is not None and entry[0] == key and entry[6] is not None and C.half <= 20:
         info[2] = entry[6]             # the same position's static eval, stored by negamax or qsearch
+        # DIAG: DIAG_STATS[12] += 1
     best = _c_qs(C, alpha, beta, ply, qply, info, ttm, chk)
     flag = LOWER if best >= beta else EXACT if best > alpha else UPPER
     score = best
@@ -2867,6 +2900,7 @@ def _c_qs(c, alpha, beta, ply, qply, info, ttm, chk):
     """_qs() on Core."""
     global NODES
     NODES += 1
+    # DIAG: DIAG_STATS[13] += 1
     if NODES >= _CHK:
         _tick()
     if _c_insufficient(c):
@@ -2902,6 +2936,7 @@ def _c_qs(c, alpha, beta, ply, qply, info, ttm, chk):
             TT_EVAL_CHECKED[0] += 1
             assert stand == evaluate(c), (stand, evaluate(c))
     else:
+        # DIAG: DIAG_STATS[6] += 1
         stand = info[2] = evaluate(c)
     if stand >= beta:
         return stand
@@ -2928,9 +2963,11 @@ def _c_qs(c, alpha, beta, ply, qply, info, ttm, chk):
     pinned = -1
     for _, victim, attacker, capture, m in scored:
         if not m >> 12 & 7 and stand + victim + DELTA_MARGIN < alpha:
+            # DIAG: DIAG_STATS[15] += 1
             info[1] = True
             continue
         if USE_SEE and capture and attacker > victim and _c_see(c, m) < 0:
+            # DIAG: DIAG_STATS[14] += 1
             info[1] = True
             continue
         if pinned < 0:
@@ -2987,6 +3024,7 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
     """negamax() on Core: the same pruning, reductions and extensions."""
     global NODES
     NODES += 1
+    # DIAG: DIAG_STATS[0] += 1
     if NODES >= _CHK:
         _tick()
     c = C
@@ -3022,10 +3060,12 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
     tt_move = 0
     if entry is not None and entry[0] == key:
         tt_move = entry[4]
+        # DIAG: DIAG_STATS[1] += 1
         if not pv and entry[1] >= depth:
             s = from_tt(entry[3], ply)
             flag = entry[2]
             if flag == EXACT or (flag == LOWER and s >= beta) or (flag == UPPER and s <= alpha):
+                # DIAG: DIAG_STATS[2 + (flag == LOWER) + 2 * (flag == UPPER)] += 1
                 return s
     if USE_IIR and not pv and not tt_move and depth >= IIR_DEPTH:
         depth -= 1
@@ -3034,10 +3074,12 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
         static = -INF
     elif clock_ok and entry is not None and entry[0] == key and entry[6] is not None:
         static = entry[6]
+        # DIAG: DIAG_STATS[5] += 1
         if DEBUG_TT_EVAL:
             TT_EVAL_CHECKED[0] += 1
             assert static == evaluate(c), (static, evaluate(c))
     else:
+        # DIAG: DIAG_STATS[6] += 1
         static = evaluate(c)
     STATIC[ply] = static
     improving = not in_check and ply >= 2 and static > STATIC[ply - 2]
@@ -3048,17 +3090,20 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
     if prune_ok and abs(beta) < MATE_BOUND:
         if USE_RFP and depth <= RFP_DEPTH:
             if static - (RFP_MARGIN * depth - (RFP_IMPROVING if improving else 0)) >= beta:
+                # DIAG: DIAG_STATS[21] += 1
                 return static
         t = c.t
         if (USE_NMP and depth >= NMP_MIN_DEPTH and static >= beta and c.stack and c.stack[-1][0]
                 and (t[2] | t[3] | t[4] | t[5]) & c.occ[side]):
             r = NMP_BASE + depth // NMP_DIV
+            # DIAG: DIAG_STATS[19] += 1
             c.make_null()
             PATH.append(key)
             s = -_c_negamax(depth - 1 - r, -beta, -beta + 1, ply + 1, False, False)
             PATH.pop()
             c.unmake()
             if s >= beta:
+                # DIAG: DIAG_STATS[20] += 1
                 return beta if s >= MATE_BOUND else s
             if USE_MTEXT and s <= -MATE_BOUND and not MTP[ply]:
                 depth += 1
@@ -3101,6 +3146,7 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
                 if geo is None:
                     geo = _c_check_geo(c)
                 if not _c_gives_check(c, m, geo):
+                    # DIAG: DIAG_STATS[22] += 1
                     continue               # futility: decided before the move is made
             king = box[f] & 7 == 6
             c.make(m)
@@ -3111,6 +3157,7 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
             checks = c.attacked(eks, side)
             if (USE_FUT and prune_ok and quiet and not checks and depth <= FUT_DEPTH and best > -MATE_BOUND
                     and static + FUT_MARGIN * depth <= alpha):
+                # DIAG: DIAG_STATS[22] += 1
                 c.unmake()
                 continue
             r = 0
@@ -3120,11 +3167,13 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
                 if USE_HLMR:
                     r -= max(-1, min(1, int(hist[m & 63][t] / LMR_HIST_DIV)))
                 r = max(0, min(r, depth - 2, 1 if depth < LMR_SHALLOW else depth))
+                # DIAG: DIAG_STATS[17] += r > 0
             if searched == 0:
                 s = -_c_negamax(depth - 1, -beta, -alpha, ply + 1, pv, checks)
             elif r > 0:
                 s = -_c_negamax(depth - 1 - r, -alpha - 1, -alpha, ply + 1, False, checks)
                 if s > alpha:
+                    # DIAG: DIAG_STATS[18] += 1
                     s = -_c_negamax(depth - 1, -beta, -alpha, ply + 1, False, checks)
             else:
                 s = -_c_negamax(depth - 1, -beta, -alpha, ply + 1, False, checks)
@@ -3144,6 +3193,7 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
                             _c_hist_add(hist, m, bonus)
                             for q in quiets:
                                 _c_hist_add(hist, q, -bonus)
+                        # DIAG: DIAG_STATS[23] += 1
                         stage = 2
                         break
             if quiet:
