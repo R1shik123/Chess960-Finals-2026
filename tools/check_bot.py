@@ -97,10 +97,12 @@ def ask(bot, board, limit):
 
 
 def judge_time(label, dt, limit):
-    if dt > limit:
-        say("FAIL", f"{label}: took {dt:.3f} s, over the {limit} s limit")
-    elif dt > limit - 0.035:
-        say("WARN", f"{label}: took {dt:.3f} s ({dt / limit:.0%} of the limit); the arena adds overhead")
+    # A1, 8 Dec (organisers: the bot runs alone in its own container): the bot searches to limit - HARD_MARGIN
+    # (10 ms); every move must stay <= limit + 40 ms (10 ms under the arena's +50 ms tolerance)
+    if dt > limit + 0.040:
+        say("FAIL", f"{label}: took {dt:.3f} s, over the {limit} s limit + 40 ms")
+    elif dt > limit:
+        say("WARN", f"{label}: took {dt:.3f} s ({dt / limit:.0%} of the limit): past its own deadline")
 
 
 def long_history_board(rng, plies=190):
@@ -254,7 +256,7 @@ def main():
         else:
             say("OK", f"{r.result} ({r.reason}) after {r.plies} plies")
         slowest = max([t for ts in r.think_times.values() for t in ts], default=0.0)
-        level = "FAIL" if slowest > limit + config.TIME_TOLERANCE else "WARN" if slowest > limit - 0.020 else "OK"
+        level = "FAIL" if slowest > limit + 0.040 else "WARN" if slowest > limit else "OK"
         say(level, f"slowest move on the referee's clock: {slowest:.3f} s ({slowest / limit:.0%} of the limit)")
         try:
             import resource
