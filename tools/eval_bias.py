@@ -9,7 +9,8 @@ import chess
 import numpy as np
 
 from _common import KIT, load_bot, resolve_bot
-from features import MAX_PHASE, NAMES, PASSED, SECTIONS, W, _components, exact_eval, sample_positions, trace
+from features import (MAX_PHASE, NAMES, PASSED, SECTIONS, W, _components, exact_eval, sample_positions,
+                      threat_parameters, trace)
 from tune import hanging_capture
 
 
@@ -21,7 +22,7 @@ def family(name):
 
 
 FAMILY_BY_COL = [family(name) for name in NAMES]
-FAMILIES = list(dict.fromkeys((*FAMILY_BY_COL, "king_attack", "mop_up")))
+FAMILIES = list(dict.fromkeys((*FAMILY_BY_COL, "king_attack", "mop_up", "threats")))
 FAMILY_INDEX = {name: i for i, name in enumerate(FAMILIES)}
 TEMPO = FAMILY_INDEX["tempo"]
 CANDIDATES = ("pawn attacks N", "pawn attacks B", "pawn attacks R", "pawn attacks Q",
@@ -33,8 +34,8 @@ PIECES = (chess.KNIGHT, chess.BISHOP, chess.ROOK, chess.QUEEN)
 FILE_A, FILE_H = chess.BB_FILES[0], chess.BB_FILES[-1]
 
 
-def contributions(board, weights, sections):
-    cols, mg, eg, phase, offset, fade, drop = trace(board, sections)
+def contributions(board, weights, sections, threats=None):
+    cols, mg, eg, phase, offset, fade, drop = trace(board, sections, threats, weights)
     if drop:
         return None
     sign = 1 if board.turn else -1
@@ -44,13 +45,14 @@ def contributions(board, weights, sections):
         if name != "TEMPO":
             amount = (m * phase + e * (MAX_PHASE - phase)) * weights[name] / MAX_PHASE
             values[FAMILY_INDEX[FAMILY_BY_COL[i]]] += sign * fade * amount
-    if offset or {"A5", "A8"} <= sections:
-        _, _, _, attack, mop_up, _ = _components(board, sections)
+    if offset or {"A5", "A8"} <= sections or threats is not None:
+        _, _, _, attack, mop_up, _, threat = _components(board, sections, threats)
         values[FAMILY_INDEX["king_attack"]] = sign * fade * attack * phase / MAX_PHASE
         values[FAMILY_INDEX["mop_up"]] = sign * fade * mop_up
+        values[FAMILY_INDEX["threats"]] = sign * fade * threat
 
     # The taper and fade round separately. Assign their small residual to the largest family.
-    exact = exact_eval(board, weights, sections) - weights["TEMPO"]
+    exact = exact_eval(board, weights, sections, threats) - weights["TEMPO"]
     delta = exact - values.sum()
     assert abs(delta) <= 1 + abs(fade) + 1e-7, (board.fen(), delta)
     if delta:
@@ -137,7 +139,7 @@ def balance_class(board):
     return BALANCES[4]
 
 
-def read_rows(paths, weights, sections, max_abs):
+def read_rows(paths, weights, sections, max_abs, threats=None):
     x, y, games, candidates, phases, balances = [], [], [], [], [], []
     for file_index, path in enumerate(paths):
         with path.open(newline="", encoding="utf-8-sig") as handle:
@@ -155,7 +157,7 @@ def read_rows(paths, weights, sections, max_abs):
                 board = chess.Board(row["fen"], chess960=True)
                 if board.is_check() or hanging_capture(board):
                     continue
-                measured = contributions(board, weights, sections)
+                measured = contributions(board, weights, sections, threats)
                 if measured is None:
                     continue
                 values, phase = measured
@@ -301,7 +303,7 @@ def main():
         else:
             bot = load_bot(resolve_bot(args.bot))
             sections = {flag for flag in SECTIONS if getattr(bot, f"USE_EVAL_{flag}", False)}
-            data = read_rows(args.moves, W | dict(bot.W), sections, args.max_abs)
+            data = read_rows(args.moves, W | dict(bot.W), sections, args.max_abs, threat_parameters(bot))
             rows, games = diagnose(data, args.boot)
             show(rows, len(data[1]), games)
     except (OSError, AttributeError, ValueError) as error:

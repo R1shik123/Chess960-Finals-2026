@@ -16,7 +16,8 @@ import chess
 import numpy as np
 
 from _common import KIT, load_bot, resolve_bot
-from features import INDEX, MATERIAL_NAMES, MAX_PHASE, NAMES, SECTIONS, W, exact_eval, sample_positions, trace
+from features import (INDEX, MATERIAL_NAMES, MAX_PHASE, NAMES, SECTIONS, W, exact_eval, sample_positions,
+                      threat_parameters, trace)
 
 
 TEMPO = INDEX["TEMPO"]
@@ -85,7 +86,7 @@ def hanging_capture(board):
     return False
 
 
-def read_csv(paths, drop_hanging, sections):
+def read_csv(paths, drop_hanging, sections, threats=None):
     builder = MatrixBuilder()
     results, scores, groups = [], [], []
     legacy = False
@@ -111,7 +112,7 @@ def read_csv(paths, drop_hanging, sections):
                     raise ValueError(f"{path}:{reader.line_num}: {error}") from error
                 if board.is_check() or (drop_hanging and hanging_capture(board)):
                     continue
-                position = trace(board, sections)
+                position = trace(board, sections, threats)
                 if position[-1]:
                     continue
                 builder.append(position)
@@ -123,10 +124,12 @@ def read_csv(paths, drop_hanging, sections):
     return builder.matrix(), np.array(results), np.array(scores), np.array(groups), legacy
 
 
-def load_csv(paths, drop_hanging, sections=SECTIONS):
+def load_csv(paths, drop_hanging, sections=SECTIONS, threats=None):
     digest = hashlib.sha1(CACHE_VERSION + bytes([drop_hanging]))
     for section in sorted(sections):
         digest.update(section.encode("ascii"))
+    if threats is not None:
+        digest.update(b"\0E1\0" + repr(threats).encode("ascii"))
     for path in paths:
         digest.update(b"\0file\0")
         with open(path, "rb") as handle:
@@ -139,7 +142,7 @@ def load_csv(paths, drop_hanging, sections=SECTIONS):
         with np.load(cache, allow_pickle=False) as data:
             matrix = Matrix(data["rows"], data["cols"], data["values"], data["offsets"])
             return matrix, data["results"], data["scores"], data["groups"], data["legacy"].item()
-    matrix, results, scores, groups, legacy = read_csv(paths, drop_hanging, sections)
+    matrix, results, scores, groups, legacy = read_csv(paths, drop_hanging, sections, threats)
     # Publish a complete archive so simultaneous runs never read a partial matrix.
     with tempfile.NamedTemporaryFile(dir=runs, suffix=".npz", delete=False) as handle:
         temporary = Path(handle.name)
@@ -235,11 +238,13 @@ def initial_weights(tie, source=W):
 
 
 def tune(paths, args):
-    matrix, results, scores, groups, legacy = load_csv(paths, args.drop_hanging, args.sections)
+    bot = load_bot(resolve_bot(args.init)) if args.init else None
+    threats = threat_parameters(bot)
+    matrix, results, scores, groups, legacy = load_csv(paths, args.drop_hanging, args.sections, threats)
     if legacy:
         print("Warning: legacy CSV rows without game IDs use a position-level split.", file=sys.stderr)
     train, holdout = split(groups, args.seed)
-    source = bot_weights(args.init) if args.init else W
+    source = read_bot_weights(bot) if bot is not None else W
     baseline, _ = initial_weights(False, source)
     initial, mapping = initial_weights(args.pst_sym, source)
     k = fit_k(matrix.scores(baseline, matrix.cols)[train], results[train])
@@ -284,11 +289,12 @@ def check(spec, requested):
     path = resolve_bot(spec)
     bot = load_bot(path)
     weights = read_bot_weights(bot)
+    threats = threat_parameters(bot)
     for section in SECTIONS:
         setattr(bot, f"USE_EVAL_{section}", section in requested)
     mismatches = 0
     for board in sample_positions(2000, 1):
-        expected, actual = exact_eval(board, weights, requested), bot.evaluate(board)
+        expected, actual = exact_eval(board, weights, requested, threats), bot.evaluate(board)
         if expected != actual:
             mismatches += 1
             if mismatches <= 5:

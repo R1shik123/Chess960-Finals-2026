@@ -100,13 +100,41 @@ INDEX = {name: index for index, name in enumerate(NAMES)}
 MATERIAL_NAMES = {name for name in NAMES if name.startswith("MAT_")}
 
 
-def _components(board, sections):
+def threat_parameters(bot):
+    if not getattr(bot, "USE_THREATS", False):
+        return None
+    return bot.THREAT_MINOR, bot.THREAT_MAJOR, bot.HANGING
+
+
+def _threat_score(board, weights, pawn_attacks, piece_attacks):
+    minor_weight, major_weight, hanging_weight = weights
+    minors = board.knights | board.bishops
+    majors = board.rooks | board.queens
+    score = 0
+    for color in (chess.WHITE, chess.BLACK):
+        enemy = not color
+        owned = board.occupied_co[color]
+        pawns = pawn_attacks[enemy]
+        king = board.king(enemy)
+        king_attacks = 0 if king is None else chess.BB_KING_ATTACKS[king]
+        hanging = (minors | majors) & owned & (pawns | piece_attacks[enemy] | king_attacks)
+        hanging &= ~pawn_attacks[color]
+        penalty = minor_weight * (minors & owned & pawns).bit_count()
+        penalty += major_weight * (majors & owned & pawns).bit_count()
+        penalty += hanging_weight * hanging.bit_count()
+        score += -penalty if color else penalty
+    return score
+
+
+def _components(board, sections, threats=None):
     counts = {}
     phase = attack = mop_up = 0
     pawn_terms, mobility, shelter, development, endgame = (
         section in sections for section in ("A4", "A5", "A6", "A7", "A8")
     )
     pawns = board.pawns & board.occupied_co[False], board.pawns & board.occupied_co[True]
+    include_threats = mobility and threats is not None
+    pawn_attacks, piece_attacks = [0, 0], [0, 0]
 
     for color in (chess.WHITE, chess.BLACK):
         sign = 1 if color else -1
@@ -120,6 +148,7 @@ def _components(board, sections):
         if mobility:
             for square in chess.scan_forward(enemy_pawns):
                 enemy_attacks |= chess.BB_PAWN_ATTACKS[not color][square]
+            pawn_attacks[not color] = enemy_attacks
 
         def add(name, count=1):
             counts[name] = counts.get(name, 0) + sign * count
@@ -140,6 +169,8 @@ def _components(board, sections):
                 if mobility and piece in MOBILE:
                     index = piece - chess.KNIGHT
                     attacks = board.attacks_mask(square)
+                    if include_threats:
+                        piece_attacks[color] |= attacks
                     add(MOBILITY[piece], (attacks & ~owned & ~enemy_attacks).bit_count() - MOBILITY_CENTER[index])
                     hits = (attacks & zone).bit_count()
                     attackers += bool(hits)
@@ -182,7 +213,8 @@ def _components(board, sections):
     mg = {MG_NAMES[name]: n for name, n in counts.items() if n}
     eg = {EG_NAMES[name]: n for name, n in counts.items() if n and name in EG_NAMES}
     fade = 120 - board.halfmove_clock if endgame and board.halfmove_clock > 20 else 100
-    return mg, eg, min(MAX_PHASE, phase), attack, mop_up, fade
+    threat = _threat_score(board, threats, pawn_attacks, piece_attacks) if include_threats else 0
+    return mg, eg, min(MAX_PHASE, phase), attack, mop_up, fade, threat
 
 
 def coefficients(board):
@@ -204,32 +236,32 @@ def _truncate(numerator, denominator):
     return numerator // denominator if numerator >= 0 else -(-numerator // denominator)
 
 
-def _taper(mg, eg, phase, attack, weights):
-    mg_score = attack + sum(count * weights[name] for name, count in mg.items())
-    eg_score = sum(count * weights[name] for name, count in eg.items())
+def _taper(mg, eg, phase, attack, weights, threat):
+    mg_score = attack + threat + sum(count * weights[name] for name, count in mg.items())
+    eg_score = threat + sum(count * weights[name] for name, count in eg.items())
     return _truncate(mg_score * phase + eg_score * (MAX_PHASE - phase), MAX_PHASE)
 
 
-def exact_eval(board, weights=W, sections=SECTIONS):
+def exact_eval(board, weights=W, sections=SECTIONS, threats=None):
     """Evaluate with v2's signed rounding and Appendix A8's order of operations."""
-    mg, eg, phase, attack, mop_up, fade = _components(board, sections)
-    score = _taper(mg, eg, phase, attack, weights)
+    mg, eg, phase, attack, mop_up, fade, threat = _components(board, sections, threats)
+    score = _taper(mg, eg, phase, attack, weights, threat)
     if "A8" in sections and score and not can_win(board, score > 0):
         score = 0
     score = _truncate((score + mop_up) * fade, 100)
     return (score if board.turn else -score) + weights["TEMPO"]
 
 
-def trace(board, sections=SECTIONS):
+def trace(board, sections=SECTIONS, threats=None, weights=W):
     """Return sparse columns, phase coefficients, faded offset, fade and scale-zero flag."""
-    mg, eg, phase, attack, mop_up, fade = _components(board, sections)
+    mg, eg, phase, attack, mop_up, fade, threat = _components(board, sections, threats)
     drop = False
     if "A8" in sections:
-        score = _taper(mg, eg, phase, attack, W)
+        score = _taper(mg, eg, phase, attack, weights, threat)
         drop = bool(score and not can_win(board, score > 0))
     mg["TEMPO"] = eg["TEMPO"] = 1 if board.turn else -1
     names = dict.fromkeys((*mg, *eg))
-    offset = (attack * phase / MAX_PHASE + mop_up) * fade / 100
+    offset = (attack * phase / MAX_PHASE + threat + mop_up) * fade / 100
     return (
         [INDEX[name] for name in names], [mg.get(name, 0) for name in names],
         [eg.get(name, 0) for name in names], phase, offset, fade / 100, drop,

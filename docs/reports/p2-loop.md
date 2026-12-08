@@ -42,3 +42,5 @@
 - r5 + r6: 12,000 games, 58,186 + 58,087 quiet positions. The new 16,000-node Core relabel ran at about 51,800 rows/hour at 20,000 rows. Preserved 25,989 complete labels at the stop.
 - Rebased main aa70377 enabled E1 (USE_THREATS). tune.py --check matched 1450/2000. A diagnostic copy with only E1 disabled matched 2000/2000.
 - Stopped round 6 before fitting or timed gates. The next W merge requires parity plus the existing 0.25 s H1 and the new 0.5 s [-10, 0] H1. The standalone I1 trials use their pinned pre-E1 Core baseline.
+- E1 trace support restored 2000/2000 parity with E1 on, E1 off, and A5 off. Tune self-test correlation 0.979. Eval-bias self-test passed and E1 contributions matched the bot in the mirror checks.
+- Restarted the 16,000-node fit window with the E1 teacher. Archived the 25,989 pre-E1 labels separately so the training window uses one teacher.
