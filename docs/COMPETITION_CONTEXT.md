@@ -89,6 +89,12 @@ WhatsApp group. Marked **[official]**, **[kit]**, **[organisers, WhatsApp]** or 
   our move.** Consequences: CPU throttling from other busy processes in our container cannot happen (the runners'
   ~100 ms freezes came from that); the time margin is validated in a bot-alone setup; every game starts in a fresh
   process and container (cold first move: check first-move times in fresh containers).
+- **Arena machine** (organisers; also in LOG-A1): each bot runs in its own **Linux Docker container, Python 3.11,
+  1-CPU quota, 256 MB, no threads or multiprocessing**. **A few games run in parallel, never more than half the
+  machine's CPU threads.** Consequences: a single-threaded bot is never throttled by its 1-CPU quota; the host is not
+  oversubscribed (parallel games mean slower nodes from shared caches / laptop clocks, not stalls); timing is validated
+  in Linux containers with --cpus=1 and parallel games up to half the threads, NOT on macOS natively (Mac timings,
+  including an external reviewer's native-Mac validator timeouts, don't represent the arena).
 - No other organiser rulings are recorded. Add new ones here with date and wording.
 
 ## 6. Team constraints and decisions [team] (ours, not organiser rules)
