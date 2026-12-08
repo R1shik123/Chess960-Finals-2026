@@ -112,7 +112,6 @@ USE_CLOCK_BATCH = True    # S1: read the clock every CLOCK_BATCH nodes, every no
 CLOCK_BATCH = 256
 CLOCK_NEAR = 0.030
 USE_QS_TT = True          # Q1: quiescence probes and stores the main TT (depth-0 entries)
-USE_PVFLAG = False        # Q10: in a PV node, full-window searches after the first move (LMR re-search included) stay PV
 USE_QS_STATIC = False     # A1: quiescence reuses a TT-stored static eval for stand-pat and stores its own (pure speed)
 USE_HLMR = False          # Q4: LMR reduces history-good quiets one ply less, history-bad ones one more
 LMR_HIST_DIV = 1024
@@ -2553,9 +2552,9 @@ def negamax(board, depth, alpha, beta, ply, pv):
                     elif r > 0:
                         s = -negamax(board, depth - 1 - r, -alpha - 1, -alpha, ply + 1, False)
                         if s > alpha:
-                            s = -negamax(board, depth - 1, -beta, -alpha, ply + 1, pv and USE_PVFLAG)
+                            s = -negamax(board, depth - 1, -beta, -alpha, ply + 1, False)
                     else:
-                        s = -negamax(board, depth - 1, -beta, -alpha, ply + 1, pv and USE_PVFLAG)
+                        s = -negamax(board, depth - 1, -beta, -alpha, ply + 1, False)
                 finally:
                     board.pop()
                 searched += 1
@@ -3234,9 +3233,9 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
             elif r > 0:
                 s = -_c_negamax(depth - 1 - r, -alpha - 1, -alpha, ply + 1, False, checks)
                 if s > alpha:
-                    s = -_c_negamax(depth - 1, -beta, -alpha, ply + 1, pv and USE_PVFLAG, checks)
+                    s = -_c_negamax(depth - 1, -beta, -alpha, ply + 1, False, checks)
             else:
-                s = -_c_negamax(depth - 1, -beta, -alpha, ply + 1, pv and USE_PVFLAG, checks)
+                s = -_c_negamax(depth - 1, -beta, -alpha, ply + 1, False, checks)
             c.unmake()
             searched += 1
             if s > best:
