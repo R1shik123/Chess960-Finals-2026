@@ -37,3 +37,8 @@
 - B (lambda .25, K=.00607425, cap 60): holdout .01467882 -> .01459084, vs result .11807567 -> .11769949, max non-material 153 cp. Five largest (cp): PST_MG[N][d8] +60, PST_MG[N][e8] +60, PST_MG[B][b8] -60, PST_MG[B][c8] -60, PST_MG[B][d8] -60.
 - B, timed Actions ts2 st=0.25 [0, 20]: H1, Elo +13.4 +/- 9.5, 3,968 games, LLR +3.44, 0 time losses. [Wave 1](https://github.com/R1shik123/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/47882407954) · [Wave 2](https://github.com/R1shik123/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/47887956862)
 - Merged B weights. Parity 2000/2000, check_bot 0 FAIL, depth-5 bench 126,577 nodes. All scored PGNs parsed without illegal moves or forfeits.
+
+## Round 6 parity stop (8 Dec)
+- r5 + r6: 12,000 games, 58,186 + 58,087 quiet positions. The new 16,000-node Core relabel ran at about 51,800 rows/hour at 20,000 rows. Preserved 25,989 complete labels at the stop.
+- Rebased main aa70377 enabled E1 (USE_THREATS). tune.py --check matched 1450/2000. A diagnostic copy with only E1 disabled matched 2000/2000.
+- Stopped round 6 before fitting or timed gates. The next W merge requires parity plus the existing 0.25 s H1 and the new 0.5 s [-10, 0] H1. The standalone I1 trials use their pinned pre-E1 Core baseline.
