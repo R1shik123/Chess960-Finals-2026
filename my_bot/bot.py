@@ -2969,7 +2969,8 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
     tt_move = 0
     if entry is not None and entry[0] == key:
         tt_move = entry[4]
-        if not pv and entry[1] >= depth:
+        # C2a: no score cutoff where the game limits (200 plies, 50 moves) fall inside the stored search's horizon
+        if not pv and entry[1] >= depth and ROOT_PLY + ply + depth < 200 and c.half + depth < 100:
             s = from_tt(entry[3], ply)
             flag = entry[2]
             if flag == EXACT or (flag == LOWER and s >= beta) or (flag == UPPER and s <= alpha):
