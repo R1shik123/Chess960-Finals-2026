@@ -115,6 +115,18 @@ CLOCK_NEAR = 0.030
 USE_QS_TT = True          # Q1: quiescence probes and stores the main TT (depth-0 entries)
 USE_QS_STATIC = True      # A1: quiescence reuses a TT-stored static eval for stand-pat and stores its own (pure speed)
 USE_QCHECK_GEN = True     # A1 C3: generate quiet checks directly (identical list and order; pure speed)
+USE_VERIFY = False        # R2-1 (Codex): Round 2 root verification of the intended move (A1)
+VERIFY_MODE = 1           # 1 = triggered (a leader changed / b close comparable runner-up / c aspiration retry); 2 = random
+                          # eligible root with the same budget (Codex's control arm)
+VERIFY_NODES = 1500       # node budget per move, charged to the deadline (Codex: screen 1,500 and 3,000)
+VERIFY_MIN_DEPTH = 5      # only after a completed iteration at least this deep
+VERIFY_GAP = 30           # trigger (b): runner-up within this many cp, with a comparable (exact or compared) score
+VERIFY_EXTRA = 0          # extra plies for the challenged replies (0 = same depth, the quiet reply unreduced; 1 = deeper)
+VERIFY_RANDOM_P = 300     # mode 2: verify an eligible root with probability VERIFY_RANDOM_P / 1000 (deterministic per root)
+VERIFY_MIN_TIME = 0.45    # Round 2 clocks only (Codex: disabled at 0.25 s initially)
+VERIFY_STATS = [0] * 9    # eligible, trig a, trig b, trig c, runs (incl. random), aborted, leader refuted, switched, nodes
+_VERIFY = [False, False]  # [enabled for this move, already used this move]
+ROOT_BOUND = {}           # root move -> "exact" / "lower" / "upper" for the last root pass
 DIAG_NAMES = ("main_nodes", "main_tt_hit", "main_cut_exact", "main_cut_lower", "main_cut_upper", "main_static_reuse",
               "full_evals", "q_calls", "q_tt_hit", "q_cut_exact", "q_cut_lower", "q_cut_upper", "q_static_reuse",
               "q_expanded", "q_see_prunes", "q_delta_prunes", "quiet_checks_generated", "lmr_reduced", "lmr_research",
@@ -2459,6 +2471,7 @@ def _root(board, root_moves, depth, alpha, beta, result, scores):
             finally:
                 board.pop()
         scores[m] = s
+        ROOT_BOUND[m] = "lower" if s >= beta else ("exact" if s > alpha else "upper")
         # DIAG: DIAG_NOW.setdefault("moves", []).append((m, NODES - _dn0, s, "lower" if s >= beta else ("upper" if s <= alpha else "exact")))
         if s > best:
             best, best_move = s, m
@@ -2507,6 +2520,113 @@ def _diag_record(board, move, score, depth):
                 retries=DIAG_NOW.get("retries", 0), window=DIAG_NOW.get("window"), nodes=NODES - DIAG_NOW.get("n0", 0),
                 elapsed=time.perf_counter() - DIAG_NOW.get("t0", 0.0), moves=list(DIAG_NOW.get("moves", [])), reply=reply)
 
+def _vroot(m, depth, a, b):
+    """R2-1 comparison search: root move m at depth with window (a, b)."""
+    C.make(m)
+    try:
+        return -_c_negamax(depth - 1, -b, -a, 1, False)
+    finally:
+        C.unmake()
+
+
+def _vchallenge(m, depth):
+    """R2-1: after root move m, search the opponent's strongest reply (TT move, else the first ordered) and the first
+    quiet reply that LMR would reduce, each unreduced and VERIFY_EXTRA plies deeper than in the iteration.
+    Returns our score against the better of those replies for the opponent."""
+    C.make(m)
+    try:
+        key = C.key
+        replies = C.legal()
+        if not replies:
+            return ROOT_SCORES.get(m, 0)
+        e = TT[key & TT_MASK]
+        ttm = e[4] if e is not None and e[0] == key and e[4] in replies else 0
+        ordered = _c_order(C, replies, 1, ttm)
+        picks = [ordered[0]]
+        for r in ordered[2:]:
+            if not (r >> 12 & 7 or r >> 15 == 2 or C.box[r >> 6 & 63]):
+                picks.append(r)
+                break
+        PATH.append(key)
+        try:
+            worst = INF
+            for r in picks:
+                C.make(r)
+                try:
+                    v = _c_negamax(depth - 2 + VERIFY_EXTRA, -INF, INF, 2, True)
+                finally:
+                    C.unmake()
+                worst = min(worst, v)
+            return worst
+        finally:
+            PATH.pop()
+    finally:
+        C.unmake()
+
+
+def _verify(root_moves, scores, leader, lscore, prev_leader, fails, depth, result):
+    """R2-1 (Codex): challenge the intended move with the opponent's strongest reply when the root evidence is weak:
+    (a) the leader changed at this depth, (b) a runner-up within VERIFY_GAP with a comparable score (an upper bound is
+    first compared by a search around the leader's score), (c) an aspiration retry. Mode 2 verifies a random eligible
+    root instead (control arm). If the leader falls below the runner-up, the runner-up is challenged the same way
+    before switching. One verification per move, at most VERIFY_NODES nodes; if interrupted, the last completed
+    recommendation stands."""
+    global _CAP, _CHK
+    VERIFY_STATS[0] += 1
+    others = [m for m in scores if m != leader]
+    if not others:
+        return
+    runner = max(others, key=scores.get)
+    rscore, rbound = scores[runner], ROOT_BOUND.get(runner, "upper")
+    trig = None
+    if VERIFY_MODE == 2:
+        if ((PATH[0] ^ depth * 0x9E3779B97F4A7C15) * 6364136223846793005 >> 17) % 1000 < VERIFY_RANDOM_P:
+            trig = "random"
+    elif prev_leader is not None and prev_leader != leader:
+        trig = "a"
+    elif fails:
+        trig = "c"
+    cap0, stack0, path0, n0 = _CAP, len(C.stack), len(PATH), NODES
+    _CAP = min(_CAP, NODES + VERIFY_NODES)
+    _CHK = min(_CHK, _CAP)
+    try:
+        if trig is None and VERIFY_MODE == 1 and abs(lscore) < MATE_BOUND:
+            if rbound == "exact" and lscore - rscore <= VERIFY_GAP:
+                trig = "b"
+            elif rbound != "exact" and rscore >= lscore - VERIFY_GAP:
+                v = _vroot(runner, depth, lscore - VERIFY_GAP - 1, lscore + 1)
+                if v >= lscore - VERIFY_GAP:
+                    trig, rscore = "b", v
+        if trig is None:
+            return
+        _VERIFY[1] = True
+        if trig in ("a", "b", "c"):
+            VERIFY_STATS[" abc".index(trig)] += 1
+        VERIFY_STATS[4] += 1
+        vl = _vchallenge(leader, depth)
+        if vl < rscore:
+            VERIFY_STATS[6] += 1
+            vr = _vchallenge(runner, depth)
+            if vr > vl:
+                VERIFY_STATS[7] += 1
+                result["move"], result["score"] = runner, vr
+                root_moves.remove(runner)
+                root_moves.insert(0, runner)
+        LAST_INFO["verify"] = trig
+    except OutOfTime:
+        while len(C.stack) > stack0:
+            C.unmake()
+        del PATH[path0:]
+        _CAP = cap0
+        if NODES >= cap0 or _clock() > HARD:
+            raise                                  # the real deadline or the real node limit
+        VERIFY_STATS[5] += 1
+        _VERIFY[1] = True
+    finally:
+        VERIFY_STATS[8] += NODES - n0
+        _CAP = cap0
+        _CHK = min(_CHK, _CAP)
+
 def _iterate(board, root_moves, result, max_depth):
     """Iterative deepening: search depth 1, 2, 3... Each iteration fills the TT, killers and
     history that make the next one cheaper, and leaves a finished answer behind."""
@@ -2526,6 +2646,7 @@ def _iterate(board, root_moves, result, max_depth):
             root_moves.insert(0, m)
     ROOT_SCORES.clear()
     prev = None
+    prev_leader = None
     for depth in range(1, max_depth + 1):
         scores = {}
         # DIAG: DIAG_NOW.clear(); DIAG_NOW.update(depth=depth, t0=time.perf_counter(), n0=NODES, retries=0)
@@ -2538,6 +2659,7 @@ def _iterate(board, root_moves, result, max_depth):
         fails = 0
         while True:
             # DIAG: DIAG_NOW["moves"] = []; DIAG_NOW["window"] = (alpha, beta)
+            ROOT_BOUND.clear()
             score, move = _root(board, root_moves, depth, alpha, beta, result, scores)
             if alpha < score < beta:
                 break
@@ -2567,6 +2689,9 @@ def _iterate(board, root_moves, result, max_depth):
         root_moves.remove(move)        # the best move is searched first next time
         root_moves.insert(0, move)
         TT[key & TT_MASK] = (key, depth, EXACT, score, move if board is None else enc(move), GEN, None)
+        if _VERIFY[0] and not _VERIFY[1] and board is None and depth >= VERIFY_MIN_DEPTH:
+            _verify(root_moves, scores, move, score, prev_leader, fails, depth, result)
+        prev_leader = move
 
 
 def search(board, root_moves, result, hard_deadline, soft_deadline):
@@ -3324,6 +3449,7 @@ def _choose_move(board, time_limit, start=None, core=False):
     global LAST_ROOT_SCORE
     if start is None:
         start = time.perf_counter()
+    _VERIFY[0], _VERIFY[1] = USE_VERIFY and time_limit >= VERIFY_MIN_TIME, False
     margin = HARD_MARGIN
     if USE_TIME_GUARD and _GUARD[0] > 0:  # this game's worst overrun so far widens the margin (at most to 0.060)
         margin = max(margin, min(0.060, 1.5 * _GUARD[0] - 0.040))   # the +40 ms ceiling
