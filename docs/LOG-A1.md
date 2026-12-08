@@ -416,3 +416,9 @@ B1's report, decisions:
   finals drill) is dropped. Freed capacity goes to 0.5 s checks, Round 2 ladders and R2_PARAMS. Also recorded:
   organiser ruling 8 Dec - king-relative tables allowed as a linear table evaluation (README mention, < 100 KB,
   lookups only; E4b runtime factor products dropped).
+- D1-086 OPEN (user, 8 Dec evening; REMIND THE USER later today / tomorrow): push time use further. Round 2 has
+  ~25 ms of room (slowest 505 ms vs 540 ceiling): raise the mean by >= 15 ms; Round 1 likewise (slowest 263 vs 290).
+  Means a deadline AFTER the nominal limit (negative DELTA), e.g. limit + 10 ms at 0.5 s. Prerequisites from A1's code
+  review: (1) fix the slow 200-ply / 50-move nodes (Core.any_legal, draw when not in check); (2) make the root draw
+  guard (_draws_at_once: board.copy + outcome + is_repetition per candidate, runs AFTER the deadline when score >= 800)
+  cheap or move it before the deadline; then re-run the pinned fresh-container ladder with every move <= limit + 40 ms.
