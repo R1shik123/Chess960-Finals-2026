@@ -13,8 +13,8 @@ Actions runners. The farm tools take the repository from `FARM_REPO` (default: R
 | 3 | Scoreboard on the current main: stockfish2100 at 0.20 / 0.25 / 0.5 s (+ stockfish2300), Ishan's fork | Ishan | running |
 | 4 | Texel loop on the current main: every W merge needs H1 [0, 10] at 0.25 s AND [-10, 0] at 0.5 s (R2d), stockfish2400 at both clocks not worse than 1 SE, release-build gates | Ishan | running 16,000-node Core relabel; both-clock and SF2400 gates on the public fork |
 | 5 | Search-tweak SPRTs: Q9 `USE_MTEXT=1`, Q7 `USE_WINCONT=1` on f6065e8 (margin 0.010); B1 does the R9 re-check on the current main before any merge | Ishan | running |
-| 6 | S4 lazy evaluation: timed CLOP of LAZY_MARGIN (150-600) at both clocks, then SPRT (branch p1/lazy2) | B1 | restarts after lane 1 merges |
-| 7 | E4 incremental king-relative tables: SPRT on the current main (branch p1/e4inc) | B1 | restarts after lane 1 merges |
+| 6 | S4 lazy evaluation: timed CLOP of LAZY_MARGIN (150-600) at both clocks, then SPRT (branch p1/lazy3) | B1 | running |
+| 7 | E4 incremental king-relative tables: SPRT (branch p1/e4inc2) | B1 | running |
 | 8 | CLOP, node-limited, S3 base: T0 (0.25 s) pruning + LMR/NMP; R2b (0.5 s) LMR + pruning | B1 | running |
 | 9 | Mac lane (local, scaled by versions/nps_ref.py; no API budget): Q9 handed to Ishan; next: node-limited CLOP shards / residual-table fits | B1 | idle |
 | 11 | One-lookup rook / queen attacks (p1/rooktab): in-game nodes/s comparison, merge on a gain | B1 | running |
