@@ -105,6 +105,18 @@ QS_CHECK_MARGIN = 453     # ... and only when stand-pat + this margin reaches al
 GUARD_SCORE = 800
 GUARD_LOSS = 250
 
+# Day-4 switches (A1 final build plan), each default off until its tests pass.
+USE_CLOCK_BATCH = False   # S1: read the clock every CLOCK_BATCH nodes, every node within CLOCK_NEAR s of the deadline
+CLOCK_BATCH = 256
+CLOCK_NEAR = 0.015
+USE_QS_TT = False         # Q1: quiescence probes and stores the main TT (depth-0 entries)
+USE_REP2 = False          # Q2: a history position is a draw if seen twice before, or once before at ply >= 2
+USE_PREWARM = False       # Q3: a clear best move after depth >= 6: play it, spend the rest on the replies
+PREWARM_GAP = 250
+USE_PTH = False           # Q4: quiet history indexed [turn][piece][to] instead of [turn][from][to]
+USE_HLMR = False          # Q4: LMR reduces history-good quiets one ply less, history-bad ones one more
+LMR_HIST_DIV = 1024
+
 
 # ===== CONSTANTS: EVAL =====
 USE_EVAL_A4 = True
@@ -1359,14 +1371,27 @@ GEN = 0                      # search generation: entries from older searches ma
 NODES = 0
 HARD = 0.0                   # hard deadline of the running search (perf_counter seconds)
 _CAP = 1 << 62               # node cap of the running search (NODE_LIMIT or "never")
+_CHK = 0                     # S1: node count at which the clock is read next
 KILLERS = [[0, 0] for _ in range(MAX_PLY)]                       # two quiet cutoff moves per ply
 HISTORY = [[[0] * 64 for _ in range(64)] for _ in (0, 1)]        # [turn][from][to] quiet-move scores
 REP = set()                  # keys of earlier game positions that can still repeat
+REP_CNT = {}                 # Q2: how often each of them occurred
 PATH = []                    # keys of the positions on the current search path (root first)
 ROOT_SCORES = {}             # root move -> score in the last finished iteration (draw guard)
 TT_EVAL_CHECKED = [0]        # DEBUG_TT_EVAL: how many reused evals were checked
 STATIC = [0] * (MAX_PLY + 1)  # static eval of each node on the path ("improving" compares ply - 2)
 LMR = []                     # late-move reduction table, built by on_options_changed()
+
+
+def _tick():
+    """Clock and node-cap check, at the node count _CHK (every node unless USE_CLOCK_BATCH)."""
+    global _CHK
+    if NODES >= _CAP:
+        raise OutOfTime
+    t = _clock()
+    if t > HARD:
+        raise OutOfTime
+    _CHK = NODES + (CLOCK_BATCH if USE_CLOCK_BATCH and HARD - t > CLOCK_NEAR else 1)
 
 
 def on_options_changed():
@@ -1449,9 +1474,14 @@ def _insufficient(board):
     return board.is_insufficient_material()
 
 
-def _hist_add(table, m, bonus):
+def _hrow(board, m):
+    """History row of quiet move m: its from-square, or with USE_PTH the moving piece type."""
+    return (board.piece_type_at(m.from_square) or m.drop or 0) if USE_PTH else m.from_square
+
+
+def _hist_add(table, m, bonus, board=None):
     """History update with gravity: entries saturate at +/-16384 instead of growing forever."""
-    row = table[m.from_square]
+    row = table[_hrow(board, m) if USE_PTH else m.from_square]
     h = row[m.to_square]
     row[m.to_square] = h + bonus - h * abs(bonus) // 16384
 
@@ -1549,18 +1579,47 @@ def order_moves(board, moves, ply):
             elif e == k2:
                 s = 990_000
             else:
-                s = hist[m.from_square][m.to_square]
+                s = hist[(piece_type_at(m.from_square) or m.drop or 0) if USE_PTH else m.from_square][m.to_square]
         scored.append((s, m))
     scored.sort(key=itemgetter(0), reverse=True)
     return [m for _, m in scored]
 
 
 def qsearch(board, alpha, beta, ply, qply=0):
+    """Quiescence; with USE_QS_TT it probes the main TT first and stores a depth-0 entry after."""
+    if not USE_QS_TT:
+        return _qs(board, alpha, beta, ply, qply)
+    key = KEY(board)
+    slot = key & TT_MASK
+    entry = TT[slot]
+    ttm = 0
+    if entry is not None and entry[0] == key:
+        ttm = entry[4]
+        s = from_tt(entry[3], ply)
+        flag = entry[2]
+        if flag == EXACT or (flag == LOWER and s >= beta) or (flag == UPPER and s <= alpha):
+            return s
+    info = [0, False]                  # best move, and whether pruning skipped a move
+    best = _qs(board, alpha, beta, ply, qply, info, ttm)
+    flag = LOWER if best >= beta else EXACT if best > alpha else UPPER
+    score = best
+    if info[1]:                        # a skipped move might have scored more: claim only what is sure
+        if flag == UPPER:
+            score = alpha
+        elif flag == EXACT:
+            flag = LOWER
+    old = TT[slot]
+    if old is None or old[1] <= 0:     # never overwrite a deeper entry
+        TT[slot] = (key, 0, flag, to_tt(score, ply), info[0], GEN, None)
+    return best
+
+
+def _qs(board, alpha, beta, ply, qply=0, info=None, ttm=0):
     """Quiescence: captures, queen promotions, all evasions in check, quiet checks at qply 0."""
     global NODES
     NODES += 1
-    if NODES >= _CAP or _clock() > HARD:
-        raise OutOfTime
+    if NODES >= _CHK:
+        _tick()
     if _insufficient(board):
         return draw_score(ply)
     if not STANDARD and board.is_variant_end():   # e.g. atomic king exploded, king on the hill
@@ -1573,7 +1632,10 @@ def qsearch(board, alpha, beta, ply, qply=0):
         if not moves:
             return terminal_score(board, ply)
         best = -INF
-        for m in order_moves(board, moves, ply):
+        moves = order_moves(board, moves, ply)
+        if ttm:
+            moves.sort(key=lambda m: enc(m) != ttm)
+        for m in moves:
             board.push(m)
             try:
                 s = -qsearch(board, -beta, -alpha, ply + 1, qply + 1)
@@ -1581,6 +1643,8 @@ def qsearch(board, alpha, beta, ply, qply=0):
                 board.pop()
             if s > best:
                 best = s
+                if info is not None:
+                    info[0] = enc(m)
                 if s > alpha:
                     alpha = s
                     if alpha >= beta:
@@ -1605,6 +1669,8 @@ def qsearch(board, alpha, beta, ply, qply=0):
             if m.promotion == chess.QUEEN and not board.is_capture(m):
                 moves.append(m)
     if not moves and not (USE_QS_CHECKS and qply == 0 and STANDARD):
+        if info is not None and USE_QS_CHECKS and STANDARD:
+            info[1] = True
         return best
 
     scored = []
@@ -1613,6 +1679,8 @@ def qsearch(board, alpha, beta, ply, qply=0):
         victim = SEE_VAL[piece_type_at(m.to_square) or chess.PAWN] if capture else 0
         attacker = SEE_VAL[piece_type_at(m.from_square)]
         s = 10 * victim - attacker + (9000 if m.promotion else 0)
+        if ttm and enc(m) == ttm:
+            s += 100_000
         scored.append((s, victim, attacker, capture, m))
     scored.sort(key=itemgetter(0), reverse=True)
 
@@ -1620,9 +1688,13 @@ def qsearch(board, alpha, beta, ply, qply=0):
     for _, victim, attacker, capture, m in scored:
         # Delta pruning: even winning this piece (plus a margin) can't reach alpha.
         if not m.promotion and stand + victim + DELTA_MARGIN < alpha:
+            if info is not None:
+                info[1] = True
             continue
         # SEE pruning: a capture that loses material in the exchange is not worth searching.
         if USE_SEE and STANDARD and capture and attacker > victim and see(board, m) < 0:
+            if info is not None:
+                info[1] = True
             continue
         if capture:                    # pseudo-legal: may leave our king in check (not in check here)
             if not STANDARD:
@@ -1640,12 +1712,18 @@ def qsearch(board, alpha, beta, ply, qply=0):
         finally:
             board.pop()
         if s >= beta:
+            if info is not None:
+                info[0] = enc(m)
             return s
         if s > best:
             best = s
+            if info is not None:
+                info[0] = enc(m)
             if s > alpha:
                 alpha = s
 
+    if info is not None and USE_QS_CHECKS and STANDARD and not (qply == 0 and stand + QS_CHECK_MARGIN >= alpha):
+        info[1] = True
     # Quiet checks, first quiescence ply only: the reply is searched with every evasion.
     if USE_QS_CHECKS and qply == 0 and STANDARD and stand + QS_CHECK_MARGIN >= alpha:
         cinfo = check_info(board)
@@ -1653,6 +1731,8 @@ def qsearch(board, alpha, beta, ply, qply=0):
             if m.promotion or board.is_en_passant(m) or not gives_check(board, m, cinfo):   # those were searched above
                 continue
             if QS_CHECK_SEE and see(board, m) < 0:
+                if info is not None:
+                    info[1] = True
                 continue
             board.push(m)
             try:
@@ -1660,9 +1740,13 @@ def qsearch(board, alpha, beta, ply, qply=0):
             finally:
                 board.pop()
             if s >= beta:
+                if info is not None:
+                    info[0] = enc(m)
                 return s
             if s > best:
                 best = s
+                if info is not None:
+                    info[0] = enc(m)
                 if s > alpha:
                     alpha = s
     return best
@@ -1673,14 +1757,14 @@ def negamax(board, depth, alpha, beta, ply, pv):
     the principal variation (no transposition-table cutoffs there)."""
     global NODES
     NODES += 1
-    if NODES >= _CAP or _clock() > HARD:
-        raise OutOfTime
+    if NODES >= _CHK:
+        _tick()
 
     # Draws: a position seen earlier in the game (since the last irreversible move) or on
     # the current path counts as a draw by repetition; so do the 50-move rule, the 200-ply
     # game limit and insufficient material.
     key = KEY(board)
-    if key in REP or key in PATH:
+    if key in PATH or (key in REP and (not USE_REP2 or ply >= 2 or REP_CNT[key] >= 2)):
         return draw_score(ply)
     if board.halfmove_clock >= 100 or board.ply() >= 200:
         # The referee checks checkmate before these limits: a mate on the move that
@@ -1808,6 +1892,9 @@ def negamax(board, depth, alpha, beta, ply, pv):
                             checks = board.gives_check(m)
                     if not checks:
                         r = LMR[min(depth, 63)][min(searched, 63)] + (0 if pv else 1) - improving
+                        if USE_HLMR:       # Q4: history-good quiets one ply less, history-bad one more
+                            h = HISTORY[board.turn][_hrow(board, m)][m.to_square]
+                            r -= max(-1, min(1, int(h / LMR_HIST_DIV)))
                         r = max(0, min(r, depth - 2, 1 if depth < LMR_SHALLOW else depth))
                 board.push(m)
                 try:
@@ -1835,9 +1922,9 @@ def negamax(board, depth, alpha, beta, ply, pv):
                                     killers[0] = best_move
                                 bonus = depth * depth
                                 hist = HISTORY[board.turn]
-                                _hist_add(hist, m, bonus)
+                                _hist_add(hist, m, bonus, board)
                                 for q in quiets:
-                                    _hist_add(hist, q, -bonus)
+                                    _hist_add(hist, q, -bonus, board)
                             cut = True
                             break
                 if quiet:
@@ -1900,10 +1987,13 @@ def _build_rep(board):
     STANDARD = type(board) is chess.Board
     KEY = _key_std if STANDARD else _key_any
     REP.clear()
+    REP_CNT.clear()
     b = board.copy()
     for _ in range(min(b.halfmove_clock, len(b.move_stack))):
         b.pop()
-        REP.add(KEY(b))
+        k = KEY(b)
+        REP.add(k)
+        REP_CNT[k] = REP_CNT.get(k, 0) + 1
 
 
 def _iterate(board, root_moves, result, max_depth):
@@ -1950,13 +2040,18 @@ def _iterate(board, root_moves, result, max_depth):
         root_moves.remove(move)        # the best move is searched first next time
         root_moves.insert(0, move)
         TT[key & TT_MASK] = (key, depth, EXACT, score, enc(move), GEN, None)
+        if USE_PREWARM and depth >= 6 and len(scores) >= 2 and score > -500 and abs(score) < MATE_BOUND:
+            second = max(s for m, s in scores.items() if m != move)
+            if score - second >= PREWARM_GAP:
+                result["prewarm"] = True   # Q3: decided; get_move spends the rest on the replies
+                return
 
 
 def search(board, root_moves, result, hard_deadline, soft_deadline):
     """Find the best move; result["move"] always holds the best legal root move so far."""
-    global GEN, NODES, HARD, _CAP
+    global GEN, NODES, HARD, _CAP, _CHK
     GEN += 1
-    NODES = 0
+    NODES = _CHK = 0
     HARD = hard_deadline
     _CAP = NODE_LIMIT if NODE_LIMIT is not None else 1 << 62
     for k in KILLERS:
@@ -1974,9 +2069,9 @@ def search(board, root_moves, result, hard_deadline, soft_deadline):
 def bench_search(board, depth):
     """Deterministic fixed-depth search for tools/bench.py: fresh tables, no time limit.
     Returns (best_move, score, nodes)."""
-    global GEN, NODES, HARD, _CAP
+    global GEN, NODES, HARD, _CAP, _CHK
     TT[:] = [None] * TT_SIZE
-    GEN, NODES, HARD, _CAP = 1, 0, float("inf"), 1 << 62
+    GEN, NODES, HARD, _CAP, _CHK = 1, 0, float("inf"), 1 << 62, 0
     for k in KILLERS:
         k[0] = k[1] = 0
     for side in HISTORY:
@@ -2024,9 +2119,17 @@ def get_move(board: chess.Board, time_limit: float) -> chess.Move:
     result = {"move": root_moves[0]}    # a legal answer exists from the first microsecond
     LAST_INFO.clear()
     stack_size = len(board.move_stack)
+    root_scores = None
     try:
         if len(root_moves) > 1:
             search(board, root_moves, result, hard_deadline, soft_deadline)
+            if result.get("prewarm") and result.get("move") in root_moves:
+                LAST_INFO["prewarm"] = result["depth"]
+                root_scores = dict(ROOT_SCORES)    # the draw guard needs the root's scores, not the replies'
+                board.push(result["move"])
+                replies = list(board.legal_moves)
+                if replies:
+                    search(board, replies, {}, hard_deadline, soft_deadline)
         else:
             # Forced move: spend the time searching the opponent's reply instead, which
             # fills the transposition table for our next move.
@@ -2041,6 +2144,9 @@ def get_move(board: chess.Board, time_limit: float) -> chess.Move:
     finally:
         while len(board.move_stack) > stack_size:   # undo whatever the search left pushed
             board.pop()
+        if root_scores is not None:
+            ROOT_SCORES.clear()
+            ROOT_SCORES.update(root_scores)
 
     move = result.get("move")
     if move in root_moves and len(root_moves) > 1 and result.get("score", 0) >= GUARD_SCORE:
