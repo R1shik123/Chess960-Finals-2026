@@ -16,6 +16,7 @@ import yaml
 ap = argparse.ArgumentParser()
 ap.add_argument("dir")
 ap.add_argument("--engine", default=str(Path(__file__).resolve().parent / "engine.sh"))
+ap.add_argument("--rating-diff", type=int, default=300, help="matchmaking opponent_rating_difference")
 args = ap.parse_args()
 d = Path(args.dir)
 c = yaml.safe_load((d / "config.yml.default").read_text())
@@ -43,7 +44,7 @@ ch.update({"concurrency": 1, "accept_bot": True, "only_bot": False, "variants": 
 m = c["matchmaking"]
 m.update({"allow_matchmaking": True, "allow_during_games": False, "challenge_variant": "chess960",
           "challenge_timeout": 1, "challenge_initial_time": [60, 120, 180], "challenge_increment": [1, 2, 1],
-          "opponent_rating_difference": 300, "rating_preference": "none", "challenge_mode": "random",
+          "opponent_rating_difference": args.rating_diff, "rating_preference": "none", "challenge_mode": "random",
           "challenge_filter": "coarse"})
 (d / "config.yml").write_text(yaml.safe_dump(c, sort_keys=False))
 print(f"wrote {d / 'config.yml'} (engine {eng})")
