@@ -2780,11 +2780,17 @@ def _c_qsearch(alpha, beta, ply, qply=0, chk=None):
     slot = key & TT_MASK
     entry = TT[slot]
     ttm = 0
+    # C1b (external review): depth -1 = a captures-only search (qply > 0). Its score is only a LOWER bound for a
+    # qply-0 search, which also tries quiet checks: there its upper bounds never cut (they hid Ra8#)
+    mode = 0 if qply == 0 else -1
     if entry is not None and entry[0] == key:
         ttm = entry[4]
         s = from_tt(entry[3], ply)
         flag = entry[2]
-        if flag == EXACT or (flag == LOWER and s >= beta) or (flag == UPPER and s <= alpha):
+        if entry[1] < mode:
+            if flag != UPPER and s >= beta:
+                return s
+        elif flag == EXACT or (flag == LOWER and s >= beta) or (flag == UPPER and s <= alpha):
             return s
     info = [0, False, None]            # best move, whether pruning skipped a move, stand-pat eval
     if USE_QS_STATIC and entry is not None and entry[0] == key and entry[6] is not None and C.half <= 20:
@@ -2798,8 +2804,8 @@ def _c_qsearch(alpha, beta, ply, qply=0, chk=None):
         elif flag == EXACT:
             flag = LOWER
     old = TT[slot]
-    if old is None or old[1] <= 0:
-        TT[slot] = (key, 0, flag, to_tt(score, ply), info[0], GEN,
+    if old is None or old[1] <= mode:  # never overwrite a deeper (or stronger-mode) entry
+        TT[slot] = (key, mode, flag, to_tt(score, ply), info[0], GEN,
                     info[2] if USE_QS_STATIC and C.half <= 20 else None)
     return best
 
