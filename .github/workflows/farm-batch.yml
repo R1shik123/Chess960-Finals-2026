@@ -97,7 +97,10 @@ jobs:
           [[ "$PAIRS" =~ ^[0-9]+$ && "$START" =~ ^[th]?[0-9]+$ ]] || { echo "bad pairs/start"; exit 1; }
           starts=""
           case "$START" in t*) starts=tune; START=${START#t} ;; h*) starts=holdout; START=${START#h} ;; esac
-          python tools/bench.py --quiet --depth 4 | tee bench.txt
+          # the clock scale comes from a FIXED reference bot when the commit has one (versions/nps_ref.py): a faster
+          # bot must not get less time per move, or speed gains could never show against Stockfish
+          if [ -f versions/nps_ref.py ]; then nb=versions/nps_ref.py; else nb=my_bot; fi
+          python tools/bench.py --quiet --depth 4 --bot "$nb" | tee bench.txt
           nps=$(sed -n 's/.* nodes, \([0-9]*\) nodes\/s.*/\1/p' bench.txt)
           case "$MODE" in
             st|st2|st2x3|st2x4)
