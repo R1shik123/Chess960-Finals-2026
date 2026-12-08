@@ -39,6 +39,7 @@ def reset_opts():
 def run(board, nodes):
     B.NODE_LIMIT = nodes
     B.DIAG_STATS[:] = [0] * len(B.DIAG_STATS); B.DIAG_ROOT.clear(); B.DIAG_NOW.clear()
+    if hasattr(B, "VERIFY_STATS"): B.VERIFY_STATS[:] = [0] * len(B.VERIFY_STATS)     # R2-1 telemetry per arm
     m = B.get_move(board.copy(), 600.0)
     its = [dict(depth=r["depth"], leader=uci(r["leader"]), score=r["score"], runner=uci(r["runner"]), runner_score=r["runner_score"],
                 runner_bound=r["runner_bound"], reply=uci(r["reply"]), retries=r["retries"], nodes=r["nodes"],
@@ -46,7 +47,8 @@ def run(board, nodes):
     now = B.DIAG_NOW
     intr = dict(depth=now.get("depth"), searching=uci(now.get("searching")), completed=len(now.get("moves", []))) if now.get("depth") else None
     return dict(move=m.uci(), score=B.LAST_INFO.get("score"), depth=B.LAST_INFO.get("depth"), nodes=B.LAST_INFO.get("nodes"),
-                stats=dict(zip(B.DIAG_NAMES, B.DIAG_STATS)), iterations=its, interrupted=intr)
+                stats=dict(zip(B.DIAG_NAMES, B.DIAG_STATS)), iterations=its, interrupted=intr,
+                verify=list(getattr(B, "VERIFY_STATS", [])), verify_info=B.LAST_INFO.get("verify"))
 arms = json.load(open(a.arms)); n = 0
 with open(a.out, "w") as out:
     for line in open(a.positions):
