@@ -358,3 +358,107 @@ def perft(core, depth):
             n += 1 if depth == 1 else perft(core, depth - 1)
         core.unmake()
     return n
+
+
+# ---- v2 (A1, 8 Dec): helpers the search needs, each checked against python-chess / bot.py in fastcore_test.py ----
+SEE_VAL = (0, 100, 320, 330, 500, 900, 20000)
+DARK = chess.BB_DARK_SQUARES
+LIGHT = chess.BB_LIGHT_SQUARES
+
+
+def _attackers(self, side, s, occ):
+    b = self.bb[side]
+    return ((KN[s] & b[2]) | (KG[s] & b[6]) | (PA[side ^ 1][s] & b[1])
+            | (bishop_att(s, occ) & (b[3] | b[5])) | (rook_att(s, occ) & (b[4] | b[5])))
+
+
+def see(self, m):
+    """Static exchange evaluation, the same algorithm and values as bot.see (x-rays, least valuable attacker)."""
+    f = m & 63
+    t = (m >> 6) & 63
+    flag = m >> 15
+    if flag == 1:
+        return 0
+    occ = (self.occ[0] | self.occ[1]) ^ BB[f]
+    side = self.side
+    if flag == 2:
+        victim = 100
+        occ ^= BB[t - 8 if side == 0 else t + 8]
+    else:
+        victim = SEE_VAL[self.box[t] & 7]
+    promo = (m >> 12) & 7
+    gain = [victim + (SEE_VAL[promo] - 100 if promo else 0)]
+    on_sq = SEE_VAL[promo or (self.box[f] & 7)]
+    side ^= 1
+    while True:
+        att = _attackers(self, side, t, occ) & occ
+        if not att:
+            break
+        b = self.bb[side]
+        for pt in range(1, 7):
+            x = att & b[pt]
+            if x:
+                break
+        gain.append(on_sq - gain[-1])
+        on_sq = SEE_VAL[pt]
+        occ ^= x & -x
+        side ^= 1
+    for i in range(len(gain) - 1, 0, -1):
+        gain[i - 1] = -max(-gain[i - 1], gain[i])
+    return gain[0]
+
+
+def gives_check(self, m):
+    """Does pseudo-legal move m give check? (make / test / unmake: cheap on Core)."""
+    self.make(m)
+    r = self.attacked(self.king(self.side), self.side ^ 1)
+    self.unmake()
+    return r
+
+
+def is_capture(self, m):
+    return bool((m >> 15) == 2 or ((m >> 15) != 1 and self.box[(m >> 6) & 63]))
+
+
+def make_null(self):
+    self.stack.append((-1, self.castle, self.ep, self.half, self.key, 0))
+    key = self.key
+    if self.ep >= 0:
+        key ^= Z_EP[self.ep & 7]
+        self.ep = -1
+    self.half += 1
+    self.side ^= 1
+    self.key = key ^ Z_SIDE
+
+
+def unmake_null(self):
+    _, self.castle, self.ep, self.half, self.key, _ = self.stack.pop()
+    self.side ^= 1
+
+
+def has_non_pawn(self, c):
+    b = self.bb[c]
+    return bool(b[2] | b[3] | b[4] | b[5])
+
+
+def _insufficient(self, c):
+    """python-chess's has_insufficient_material(colour), ported exactly."""
+    o = c ^ 1
+    b, bo = self.bb[c], self.bb[o]
+    if self.occ[c] & (b[1] | b[4] | b[5]):
+        return False
+    if b[2]:
+        return self.occ[c].bit_count() <= 2 and not (self.occ[o] & ~bo[6] & ~bo[5])
+    if b[3]:
+        bishops = b[3] | bo[3]
+        same_colour = (not bishops & DARK) or (not bishops & LIGHT)
+        return same_colour and not (b[1] | bo[1]) and not (b[2] | bo[2])
+    return True
+
+
+def insufficient_material(self):
+    return _insufficient(self, 0) and _insufficient(self, 1)
+
+
+for _f in (see, gives_check, is_capture, make_null, unmake_null, has_non_pawn, insufficient_material):
+    setattr(Core, _f.__name__, _f)
