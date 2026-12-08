@@ -114,6 +114,8 @@ USE_CLOCK_BATCH = True    # S1: read the clock every CLOCK_BATCH nodes, every no
 CLOCK_BATCH = 256
 CLOCK_NEAR = 0.030
 USE_QS_TT = True          # Q1: quiescence probes and stores the main TT (depth-0 entries)
+QS_CROSS_HEUR = False     # C1b: True = a checks-mode (qply 0) entry also cuts a captures-only search as EXACT / LOWER (heuristic,
+                          # measured separately); False = only as the upper bound it soundly is (Codex review 9 Dec)
 USE_QS_STATIC = True      # A1: quiescence reuses a TT-stored static eval for stand-pat and stores its own (pure speed)
 USE_QCHECK_GEN = True     # A1 C3: generate quiet checks directly (identical list and order; pure speed)
 DIAG_NAMES = ("main_nodes", "main_tt_hit", "main_cut_exact", "main_cut_lower", "main_cut_upper", "main_static_reuse",
@@ -1790,9 +1792,10 @@ class Core:
             key ^= Z_PC[pc][f] ^ Z_PC[npc][t]
             mg += _PM[npc][t] - _PM[pc][f]
             eg += _PE[npc][t] - _PE[pc][f]
-            if flag == 3:                          # double push: an en passant square only if a pawn can take
-                es = (f + t) >> 1
-                if _PA[c][es] & bb[o][1]:
+            if flag == 3:                          # double push: an en passant square only if a pawn can LEGALLY take
+                es = (f + t) >> 1                  # (Build A: canonical key, as python-chess's legal-ep rule)
+                cap_from = _PA[c][es] & bb[o][1]
+                if cap_from and self._ep_legal(cap_from, es, t, o):
                     self.ep = es
                     key ^= Z_EP[es & 7]
             self.half = 0 if (pt == 1 or cap) else self.half + 1
@@ -1808,6 +1811,21 @@ class Core:
         self.side = o
         self.key = key ^ Z_SIDE
         self.mg, self.eg = mg, eg
+
+    def _ep_legal(self, cap_from, es, t, us):
+        """Can a pawn of colour `us` on a square of cap_from take en passant on es (the double-pushed pawn on t),
+        leaving its king safe? Called inside make() after the push, before the side to move changes."""
+        k = self.bb[us][6].bit_length() - 1
+        them = self.bb[us ^ 1]
+        base = (self.occ[0] | self.occ[1]) ^ _SQ[t] | _SQ[es]
+        for f in chess.scan_forward(cap_from):
+            occ = base ^ _SQ[f]
+            if ((_NA[k] & them[2]) or (_KA[k] & them[6]) or (_PA[us][k] & them[1] & ~_SQ[t])
+                    or (_DA[k][occ & _DM[k]] & (them[3] | them[5]))
+                    or (_RQA[k][occ & _RQM[k]] & (them[4] | them[5]))):
+                continue
+            return True
+        return False
 
     def make_null(self):
         self.stack.append((0, self.castle, self.ep, self.half, self.key, 0, self.mg, self.eg))
@@ -2066,11 +2084,18 @@ def qsearch(board, alpha, beta, ply, qply=0):
     slot = key & TT_MASK
     entry = TT[slot]
     ttm = 0
+    mode = 0 if qply == 0 else -1      # C1b, as in _c_qsearch: depth 0 = qply 0 (checks), -1 = captures only
     if entry is not None and entry[0] == key:
         ttm = entry[4]
         s = from_tt(entry[3], ply)
         flag = entry[2]
-        if flag == EXACT or (flag == LOWER and s >= beta) or (flag == UPPER and s <= alpha):
+        if entry[1] < mode:            # a captures-only entry: only a lower bound for a qply-0 search
+            if flag != UPPER and s >= beta:
+                return s
+        elif entry[1] == 0 and mode < 0 and not QS_CROSS_HEUR:
+            if flag != LOWER and s <= alpha:   # a checks-mode value: only an UPPER bound for captures only
+                return s
+        elif flag == EXACT or (flag == LOWER and s >= beta) or (flag == UPPER and s <= alpha):
             return s
     info = [0, False]                  # best move, and whether pruning skipped a move
     best = _qs(board, alpha, beta, ply, qply, info, ttm)
@@ -2082,8 +2107,8 @@ def qsearch(board, alpha, beta, ply, qply=0):
         elif flag == EXACT:
             flag = LOWER
     old = TT[slot]
-    if old is None or old[1] <= 0:     # never overwrite a deeper entry
-        TT[slot] = (key, 0, flag, to_tt(score, ply), info[0], GEN, None)
+    if old is None or old[1] <= mode:  # never overwrite a deeper (or stronger-mode) entry
+        TT[slot] = (key, mode, flag, to_tt(score, ply), info[0], GEN, None)
     return best
 
 
@@ -2870,12 +2895,23 @@ def _c_qsearch(alpha, beta, ply, qply=0, chk=None):
     entry = TT[slot]
     ttm = 0
     # DIAG: DIAG_STATS[7] += 1
+    # C1b (external review): depth -1 = a captures-only search (qply > 0). Its score is only a LOWER bound for a
+    # qply-0 search, which also tries quiet checks: there its upper bounds never cut (they hid Ra8#)
+    mode = 0 if qply == 0 else -1
     if entry is not None and entry[0] == key:
         ttm = entry[4]
         # DIAG: DIAG_STATS[8] += 1
         s = from_tt(entry[3], ply)
         flag = entry[2]
-        if flag == EXACT or (flag == LOWER and s >= beta) or (flag == UPPER and s <= alpha):
+        if entry[1] < mode:
+            if flag != UPPER and s >= beta:
+                # DIAG: DIAG_STATS[10] += 1
+                return s
+        elif entry[1] == 0 and mode < 0 and not QS_CROSS_HEUR:
+            if flag != LOWER and s <= alpha:   # a checks-mode value: only an UPPER bound for captures only
+                # DIAG: DIAG_STATS[11] += 1
+                return s
+        elif flag == EXACT or (flag == LOWER and s >= beta) or (flag == UPPER and s <= alpha):
             # DIAG: DIAG_STATS[9 + (flag == LOWER) + 2 * (flag == UPPER)] += 1
             return s
     info = [0, False, None]            # best move, whether pruning skipped a move, stand-pat eval
@@ -2891,8 +2927,8 @@ def _c_qsearch(alpha, beta, ply, qply=0, chk=None):
         elif flag == EXACT:
             flag = LOWER
     old = TT[slot]
-    if old is None or old[1] <= 0:
-        TT[slot] = (key, 0, flag, to_tt(score, ply), info[0], GEN,
+    if old is None or old[1] <= mode:  # never overwrite a deeper (or stronger-mode) entry
+        TT[slot] = (key, mode, flag, to_tt(score, ply), info[0], GEN,
                     info[2] if USE_QS_STATIC and C.half <= 20 else None)
     return best
 
@@ -2913,6 +2949,12 @@ def _c_qs(c, alpha, beta, ply, qply, info, ttm, chk):
     ks = c.bb[side][6].bit_length() - 1
     if chk is None:
         chk = c.attacked(ks, o)
+    # C2b: the game limits are draws here too (a mate on the move that reaches them still counts); a king (+ pawns)
+    # with no legal move and not in check is stalemate, not its static eval
+    if c.half >= 100 or ROOT_PLY + ply >= 200:
+        return ply - MATE if chk and not c.any_legal() else draw_score(ply)
+    if not chk and not c.occ[side] & ~(c.t[1] | c.t[6]) and not c.any_legal():
+        return draw_score(ply)
     if chk:
         best = -INF
         for m in _c_order(c, c.gen(), ply, ttm):
@@ -3062,7 +3104,8 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
     if entry is not None and entry[0] == key:
         tt_move = entry[4]
         # DIAG: DIAG_STATS[1] += 1
-        if not pv and entry[1] >= depth:
+        # C2a: no score cutoff where the game limits (200 plies, 50 moves) fall inside the stored search's horizon
+        if not pv and entry[1] >= depth and ROOT_PLY + ply + depth < 200 and c.half + depth < 100:
             s = from_tt(entry[3], ply)
             flag = entry[2]
             if flag == EXACT or (flag == LOWER and s >= beta) or (flag == UPPER and s <= alpha):
@@ -3363,7 +3406,12 @@ def _choose_move(board, time_limit, start=None, core=False):
                 board.push(root_moves[0])
                 replies = list(board.legal_moves)
             if replies:
-                search(None if core else board, replies, {}, hard_deadline, soft_deadline)
+                global ROOT_PLY
+                ROOT_PLY += 1                  # C2c: the reply is one game ply later (200-ply rule)
+                try:
+                    search(None if core else board, replies, {}, hard_deadline, soft_deadline)
+                finally:
+                    ROOT_PLY -= 1
     except OutOfTime:
         pass
     except Exception as exc:            # a bug in the search must never cost the game
