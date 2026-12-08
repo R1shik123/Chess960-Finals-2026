@@ -82,6 +82,9 @@ WhatsApp group. Marked **[official]**, **[kit]**, **[organisers, WhatsApp]** or 
 - No other organiser rulings are recorded. Add new ones here with date and wording.
 
 ## 6. Team constraints and decisions [team] (ours, not organiser rules)
+- **Scope: Rounds 1 and 2 only** (user decision, 8 Dec 2026, standing for all future plans). No Round 3 / finals
+  work: no 1.0 s testing, no rule-change gates, no variant fitting, no finals drills. Every test, gauntlet and release
+  check uses 0.25 s and 0.5 s. (The same file would play Round 3 with the same margin, untested.)
 - **Time safety**: our search stops at T - 0.060 s (0.190 / 0.440 / 0.940 s), validated on ~590k Docker-timed moves with
   0 time losses. Any change that adds per-move work, caches with eviction, or a different margin needs a new Docker run.
 - **Size budget**: bot.py <= 97,000 bytes on main (headroom for the finals fix); now 72,879.

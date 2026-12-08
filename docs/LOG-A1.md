@@ -411,3 +411,8 @@ B1's report, decisions:
   Codex's changes are dropped. Outage 6 Dec ~13:50 UTC cost SPSA #3b its 3 attempts: night.py now treats GitHub
   connection errors as waits (15 min, up to 12) that do not use up a step's attempts. SPSA #3b waits for Monday:
   tonight's decision tests matter more for RC1 than 8 h of SPSA.
+- D1-085 Scope decision (user, 8 Dec, permanent): Rounds 1 and 2 only. All plans, tests, gauntlets, Docker checks and
+  release checks use 0.25 s and 0.5 s; Round 3 / finals work (1.0 s tests, rule gates, variant fitting, lab-plain,
+  finals drill) is dropped. Freed capacity goes to 0.5 s checks, Round 2 ladders and R2_PARAMS. Also recorded:
+  organiser ruling 8 Dec - king-relative tables allowed as a linear table evaluation (README mention, < 100 KB,
+  lookups only; E4b runtime factor products dropped).
