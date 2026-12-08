@@ -194,13 +194,34 @@ class Farm:
             if t["ref"] not in out:
                 raise RuntimeError(f"could not check out {t['ref']}: {out.strip()[-200:]}")
         if t["mode"] == "timed" and w.name not in self.s["nps"]:
-            out = w.run(f"{shlex.quote(python_cmd(w))} tools/bench.py --quiet --depth 4", timeout=900)
-            m = NPS.search(out)
-            if not m:
-                raise RuntimeError(f"bench failed: {out.strip()[-200:]}")
             with self.lock:
-                self.s["nps"][w.name] = int(m.group(2))
+                self.s["nps"][w.name] = self.measure(w)
+                self.s.setdefault("nps0", {})[w.name] = self.s["nps"][w.name]
                 self.save()
+
+    def measure(self, w):
+        """Bench nodes/s of this worker; the fixed reference bot (versions/nps_ref.py) when the checkout has it, so a
+        faster bot under test doesn't get less time (same rule as the Actions runners)."""
+        bot = "versions/nps_ref.py" if (w.kind != "local" or (KIT / "versions" / "nps_ref.py").exists()) else "my_bot"
+        out = w.run(f"{shlex.quote(python_cmd(w))} tools/bench.py --quiet --depth 4 --bot {bot}", timeout=900)
+        m = NPS.search(out)
+        if not m:
+            raise RuntimeError(f"bench failed: {out.strip()[-200:]}")
+        return int(m.group(2))
+
+    def recheck(self, w):
+        """A1 Mac lane: re-measure the scale every ~100 games; pause while nodes/s is more than 10 % off the first
+        measurement (thermal throttling), then use the new value."""
+        base = self.s.get("nps0", {}).get(w.name)
+        while not self.stop.is_set():
+            now = self.measure(w)
+            if not base or abs(now / base - 1) <= 0.10:
+                with self.lock:
+                    self.s["nps"][w.name] = now
+                    self.save()
+                return
+            print(f"[{w.name}] nodes/s {now} is {100 * (now / base - 1):+.0f}% off {base}: pausing 5 min", flush=True)
+            self.stop.wait(300)
 
     def batch_cmd(self, w, start, pairs):
         t = self.s["test"]
@@ -246,7 +267,11 @@ class Farm:
         conc = w.spec["timed" if t["mode"] == "timed" else "nodes"]
         pairs = t["batch_pairs"] or 2 * conc
         failures = 0
+        since = 0
         while not self.stop.is_set():
+            if t["mode"] == "timed" and since >= 100:
+                self.recheck(w)
+                since = 0
             with self.lock:
                 start = self.s["next"] % self.s["book_size"] + 1
                 self.s["next"] += pairs
@@ -271,6 +296,7 @@ class Farm:
                 self.s["wdl"] = [self.s["wdl"][0] + wins, self.s["wdl"][1] + losses, self.s["wdl"][2] + draws]
                 pw = self.s["workers"].setdefault(w.name, {"games": 0, "batches": 0, "timeouts": 0})
                 pw["games"] += games
+                since += games
                 pw["batches"] += 1
                 pw["timeouts"] += sum(touts.values())
                 self.decide()
