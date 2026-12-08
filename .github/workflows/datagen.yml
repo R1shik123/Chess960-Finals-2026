@@ -13,11 +13,13 @@ name: datagen
 on:
   workflow_dispatch:
     inputs:
-      shards: {description: "shards (1-20; at most 4 run at once)", default: "4", required: true}
+      shards: {description: "shards (1-40; A1 hardware plan: one batch = a 20-40 job matrix, ~60 min each)", default: "20", required: true}
       games: {description: "games per shard", default: "400", required: true}
       nodes: {description: "node limit per move", default: "3000", required: true}
       seed: {description: "base seed (shard k uses seed + k)", default: "1000", required: true}
       bot: {description: "bot in the repo (my_bot or versions/vN.py)", default: "my_bot", required: true}
+      ref: {description: "exact commit SHA to check out (default: the dispatch ref)", default: "", required: false}
+      conc: {description: "games at once per runner (4 vCPUs: 4 for node-limited data)", default: "4", required: true}
 permissions:
   contents: read
 jobs:
@@ -28,14 +30,14 @@ jobs:
     steps:
       - id: plan
         env: {N: "${{ inputs.shards }}"}
-        run: python3 -c "import json, os; n = max(1, min(20, int(os.environ['N']))); print('shards=' + json.dumps(list(range(1, n + 1))))" >> "$GITHUB_OUTPUT"
+        run: python3 -c "import json, os; n = max(1, min(40, int(os.environ['N']))); print('shards=' + json.dumps(list(range(1, n + 1))))" >> "$GITHUB_OUTPUT"
   gen:
     needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 340
     strategy:
       fail-fast: false
-      max-parallel: 4        # datagen's share of the 40 slots (p1-10)
+      max-parallel: 20       # A1 hardware plan (8 Dec): bulk data runs on the runners
       matrix:
         shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     env:
@@ -46,6 +48,8 @@ jobs:
       SHARD: ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
       - uses: actions/setup-python@v5
         with: {python-version: "3.11"}
       - run: python -m pip install -q -r requirements.txt
@@ -57,9 +61,9 @@ jobs:
       - name: opening book for this shard
         # 960 starts x 20 lines of 8 random quiet plies, seeded per shard: no opening repeats inside a shard
         # (a repeat replays the identical game) and shards almost surely never share one.
-        run: python tools/make_book.py --plies 8 --per-start 20 --seed "$((SEED + SHARD))" --out data/book.epd
+        run: python tools/make_book.py --plies 8 --per-start 20 --seed "$((SEED + SHARD))" --base tools/books/chess960_tune.epd --out data/book.epd   # tuning starts only: holdout stays unseen
       - name: generate
-        run: python tools/datagen.py gen --engine "$BOT" --nodes "$NODES" --games "$GAMES" --concurrency 2 --seed "$((SEED + SHARD))" --book data/book.epd --out "data/shard-$SHARD.pgn"
+        run: python tools/datagen.py gen --engine "$BOT" --nodes "$NODES" --games "$GAMES" --concurrency "${{ inputs.conc }}" --seed "$((SEED + SHARD))" --book data/book.epd --out "data/shard-$SHARD.pgn"
       - uses: actions/upload-artifact@v4
         with:
           name: datagen-${{ github.run_id }}-shard-${{ matrix.shard }}
