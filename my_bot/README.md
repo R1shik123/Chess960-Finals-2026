@@ -7,3 +7,6 @@
 
 ## AI tools used
 <!-- Which tools you used (if any) and for what. -->
+
+## About bot.py
+bot.py is an automatically compacted copy of our readable source (formatting, comments and docstrings removed; names unchanged); it plays identically (same node counts on our benchmark).

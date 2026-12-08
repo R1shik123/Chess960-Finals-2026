@@ -1,0 +1,2 @@
+# Development tools only (never submitted). Release build: tools/release_build.py runs under the 3.11 venv.
+python-minifier==3.4.0
