@@ -1,0 +1,178 @@
+{
+ "rand1500p150_cold": {
+  "roots": 264,
+  "improved": 0,
+  "worsened": 0,
+  "within30": 1,
+  "verifier_runs": 101,
+  "verifier_nodes": 95292,
+  "nodes_per_move": 361,
+  "depth_lost": 9,
+  "switch_reversed": 0
+ },
+ "rand1500p250_cold": {
+  "roots": 264,
+  "improved": 0,
+  "worsened": 1,
+  "within30": 1,
+  "verifier_runs": 135,
+  "verifier_nodes": 133221,
+  "nodes_per_move": 505,
+  "depth_lost": 12,
+  "switch_reversed": 0
+ },
+ "rand1500p350_cold": {
+  "roots": 264,
+  "improved": 0,
+  "worsened": 1,
+  "within30": 1,
+  "verifier_runs": 159,
+  "verifier_nodes": 153594,
+  "nodes_per_move": 582,
+  "depth_lost": 12,
+  "switch_reversed": 0
+ },
+ "rand3000p150_cold": {
+  "roots": 264,
+  "improved": 1,
+  "worsened": 0,
+  "within30": 1,
+  "verifier_runs": 101,
+  "verifier_nodes": 149706,
+  "nodes_per_move": 567,
+  "depth_lost": 12,
+  "switch_reversed": 0
+ },
+ "rand3000p250_cold": {
+  "roots": 264,
+  "improved": 1,
+  "worsened": 1,
+  "within30": 2,
+  "verifier_runs": 135,
+  "verifier_nodes": 200122,
+  "nodes_per_move": 758,
+  "depth_lost": 17,
+  "switch_reversed": 0
+ },
+ "rand3000p350_cold": {
+  "roots": 264,
+  "improved": 1,
+  "worsened": 2,
+  "within30": 2,
+  "verifier_runs": 159,
+  "verifier_nodes": 227407,
+  "nodes_per_move": 861,
+  "depth_lost": 21,
+  "switch_reversed": 0
+ },
+ "trig1500_cold": {
+  "roots": 264,
+  "improved": 2,
+  "worsened": 1,
+  "within30": 6,
+  "verifier_runs": 126,
+  "verifier_nodes": 226521,
+  "nodes_per_move": 858,
+  "depth_lost": 14,
+  "switch_reversed": 0
+ },
+ "trig3000_cold": {
+  "roots": 264,
+  "improved": 4,
+  "worsened": 2,
+  "within30": 7,
+  "verifier_runs": 143,
+  "verifier_nodes": 319047,
+  "nodes_per_move": 1209,
+  "depth_lost": 18,
+  "switch_reversed": 0
+ },
+ "rand1500p150_warm": {
+  "roots": 264,
+  "improved": 0,
+  "worsened": 1,
+  "within30": 0,
+  "verifier_runs": 105,
+  "verifier_nodes": 90598,
+  "nodes_per_move": 343,
+  "depth_lost": 6,
+  "switch_reversed": 0
+ },
+ "rand1500p250_warm": {
+  "roots": 264,
+  "improved": 0,
+  "worsened": 0,
+  "within30": 1,
+  "verifier_runs": 139,
+  "verifier_nodes": 123055,
+  "nodes_per_move": 466,
+  "depth_lost": 11,
+  "switch_reversed": 0
+ },
+ "rand1500p350_warm": {
+  "roots": 264,
+  "improved": 1,
+  "worsened": 0,
+  "within30": 1,
+  "verifier_runs": 164,
+  "verifier_nodes": 143750,
+  "nodes_per_move": 545,
+  "depth_lost": 13,
+  "switch_reversed": 0
+ },
+ "rand3000p150_warm": {
+  "roots": 264,
+  "improved": 0,
+  "worsened": 1,
+  "within30": 0,
+  "verifier_runs": 105,
+  "verifier_nodes": 143327,
+  "nodes_per_move": 543,
+  "depth_lost": 9,
+  "switch_reversed": 0
+ },
+ "rand3000p250_warm": {
+  "roots": 264,
+  "improved": 0,
+  "worsened": 0,
+  "within30": 1,
+  "verifier_runs": 139,
+  "verifier_nodes": 184570,
+  "nodes_per_move": 699,
+  "depth_lost": 14,
+  "switch_reversed": 0
+ },
+ "rand3000p350_warm": {
+  "roots": 264,
+  "improved": 1,
+  "worsened": 0,
+  "within30": 2,
+  "verifier_runs": 164,
+  "verifier_nodes": 210505,
+  "nodes_per_move": 797,
+  "depth_lost": 14,
+  "switch_reversed": 0
+ },
+ "trig1500_warm": {
+  "roots": 264,
+  "improved": 1,
+  "worsened": 1,
+  "within30": 6,
+  "verifier_runs": 125,
+  "verifier_nodes": 211983,
+  "nodes_per_move": 803,
+  "depth_lost": 13,
+  "switch_reversed": 0
+ },
+ "trig3000_warm": {
+  "roots": 264,
+  "improved": 1,
+  "worsened": 3,
+  "within30": 7,
+  "verifier_runs": 137,
+  "verifier_nodes": 291310,
+  "nodes_per_move": 1103,
+  "depth_lost": 17,
+  "switch_reversed": 0
+ }
+}
