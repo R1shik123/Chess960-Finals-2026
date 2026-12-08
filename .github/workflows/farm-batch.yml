@@ -84,7 +84,7 @@ jobs:
       - name: arena image
         if: startsWith(inputs.mode, 'docker')
         run: |
-          printf 'FROM python:3.11-slim\nCOPY requirements.txt /tmp/\nRUN pip install -q --no-cache-dir -r /tmp/requirements.txt\n' > arena.Dockerfile
+          printf 'FROM python:3.11\nRUN pip install -q --no-cache-dir chess==1.11.2 numpy==2.4.4\n' > arena.Dockerfile   # the arena's image (A1 mirror)
           docker build -q -t ysl-arena -f arena.Dockerfile .
           rm arena.Dockerfile
       - name: play the shard

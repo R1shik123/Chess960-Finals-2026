@@ -79,8 +79,9 @@ STOCKFISH = {"stockfish-skill0": {"Skill Level": 0}, "stockfish1320": {"UCI_Limi
 STOCKFISH.update({f"stockfish{e}": {"UCI_LimitStrength": "true", "UCI_Elo": e} for e in range(1400, 3200, 100)})
 
 
-DOCKER_RUN = ("run -i --rm --cpus=1 --memory=256m --network=none -e UCI_MEMLOG=runs/docker-mem.log"
-              " -e UCI_TIMELOG=runs/docker-time")
+# the arena (organisers, 25c54ce): one Linux container per bot, Python 3.11, a 1-CPU quota, 256 MB, no processes
+DOCKER_RUN = ("run -i --rm --cpus=1 --memory=256m --memory-swap=256m --network=none --pids-limit=32"
+              " -e UCI_MEMLOG=runs/docker-mem.log -e UCI_TIMELOG=runs/docker-time")
 
 
 def engine_args(spec, name, st, nodes=None, opts=(), docker=None):
