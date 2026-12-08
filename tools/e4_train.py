@@ -4,8 +4,8 @@
 
 Model (symmetric by construction). For each side c: take c's king square, flip it vertically for Black and
 mirror files when the king's file > 3 (sq ^ 7); kc = that canonical king square (files a-d: 32). Every piece on
-the board is seen from c's side: 12 types (own / enemy x 6), squares transformed the same way, then files mirrored
-into 32 squares. score_c = sum over pieces of sum_r U[kc][r][phase] * V[type][sq32][r], mg and eg apart;
+the board is seen from c's side: 12 types (own / enemy x 6), squares transformed the same way (flip, and the king's
+mirror), all 64 squares: no file fold, so the king's wing and the far wing stay apart (A1 review, 8 Dec). score_c = sum over pieces of sum_r U[kc][r][phase] * V[type][sq64][r], mg and eg apart;
 eval += taper(score_white - score_black). Fitted: U and V only; the current evaluation is frozen.
 Target = 0.75 * sigmoid(K * our search score) + 0.25 * game result (K fitted once on the frozen eval).
 U and V are stored as integers with scale 64 each, T = sum(U * V) // 4096 (the bot expands T at import).
@@ -31,7 +31,7 @@ def sigmoid(x):
 
 
 def features(board):
-    """[(kc, [feature indices]) for White, then Black]; feature = type * 32 + sq32."""
+    """[(kc, [feature indices]) for White, then Black]; feature = type * 64 + transformed square."""
     out = []
     for c in (chess.WHITE, chess.BLACK):
         k = board.king(c)
@@ -43,11 +43,7 @@ def features(board):
         feats = []
         for sq, p in board.piece_map().items():
             t = (p.piece_type - 1) + (0 if p.color == c else 6)
-            s = sq ^ flip ^ mir
-            f = s & 7
-            if f > 3:
-                f = 7 - f
-            feats.append(t * 32 + (s >> 3) * 4 + f)
+            feats.append(t * 64 + (sq ^ flip ^ mir))
         out.append((kc, feats))
     return out
 
@@ -110,7 +106,7 @@ def main():
 
     R = args.rank
     U = rng.normal(0, args.init, (32, R, 2))
-    V = rng.normal(0, args.init, (12 * 32, R))
+    V = rng.normal(0, args.init, (12 * 64, R))
     params = [U, V]
     m = [np.zeros_like(p) for p in params]
     v = [np.zeros_like(p) for p in params]
@@ -143,7 +139,7 @@ def main():
         for ph, w in ((0, w_mg), (1, w_eg)):
             for r in range(R):
                 gU[:, r, ph] = np.bincount(kcs, weights=gs * w * A[:, r], minlength=32)
-        gV = np.stack([np.bincount(feat_idx, weights=dA[feat_rows, r], minlength=12 * 32) for r in range(R)], 1)
+        gV = np.stack([np.bincount(feat_idx, weights=dA[feat_rows, r], minlength=12 * 64) for r in range(R)], 1)
         grads = [gU + args.l2 * U, gV + args.l2 * V]
         for i, (pa, gr) in enumerate(zip(params, grads)):
             m[i] = 0.9 * m[i] + 0.1 * gr
@@ -162,7 +158,7 @@ def main():
     Ui, Vi = np.rint(U * SCALE).astype(int), np.rint(V * SCALE).astype(int)
 
     def int_add(Ui, Vi):
-        T = np.einsum("krp,fr->kfp", Ui, Vi) // (SCALE * SCALE)          # [32, 384, 2]
+        T = np.einsum("krp,fr->kfp", Ui, Vi) // (SCALE * SCALE)          # [32, 768, 2]
         mg = np.bincount(feat_rows, weights=T[kcs[feat_rows], feat_idx, 0], minlength=2 * N)
         eg = np.bincount(feat_rows, weights=T[kcs[feat_rows], feat_idx, 1], minlength=2 * N)
         side = side_sign * (mg * w_mg + eg * w_eg)
