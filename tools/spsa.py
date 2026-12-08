@@ -73,7 +73,10 @@ def farm_wave(groups, args, state):
     from farm.farm import REPO
     gh = lambda *a: subprocess.run(["gh", *a], capture_output=True, text=True)
     book = sum(1 for line in open(KIT / "tools" / "books" / "chess960_tune.epd") if line.strip())   # D1-061
-    runs = []
+    from farm import ghapi                         # A1: cheaper API use (one list for the wave, ETag polls, back-off)
+    ghapi.wait_budget()
+    t0 = time.time()
+    titles, errors = [], []
     for i, g in enumerate(groups):
         # a group is (theta+, theta-) on the same file, or a dict {"a_opts", "b", "b_opts", "start"} (pool runs)
         if isinstance(g, dict):
@@ -86,44 +89,33 @@ def farm_wave(groups, args, state):
                   "value": str(args.nodes_mode) if getattr(args, "nodes_mode", None) else f"{args.st}@{state['nps_ref']}",
                   "pairs": args.farm_pairs,
                   "shards": args.farm_shards, "start": start}
-        t0 = time.time()
         argv = ["workflow", "run", "farm-batch.yml", "-R", REPO, "--ref", "main"]
         for k, v in fields.items():
             argv += ["-f", f"{k}={v}"]
-        r = gh(*argv)
-        title = " ".join(f"farm {start} {state['ref']} {b} [{fields['a_opts']}] [{fields['b_opts']}]".split())
-        run_id = None
-        for _ in range(30 if r.returncode == 0 else 0):
-            time.sleep(5)
-            lst = gh("run", "list", "-R", REPO, "--workflow", "farm-batch.yml", "--limit", "200",
-                     "--json", "databaseId,displayTitle,createdAt")
-            for run in json.loads(lst.stdout or "[]"):
-                created = dt.datetime.fromisoformat(run["createdAt"].replace("Z", "+00:00")).timestamp()
-                if " ".join(run["displayTitle"].split()) == title and created >= t0 - 30:
-                    run_id = run["databaseId"]
-                    break
-            if run_id:
-                break
+        r = ghapi.gh(*argv, kind="dispatch")
+        titles.append(" ".join(f"farm {start} {state['ref']} {b} [{fields['a_opts']}] [{fields['b_opts']}]".split())
+                      if r.returncode == 0 else None)
+        errors.append((r.stderr or r.stdout).strip()[-200:])
+    found = ghapi.find_runs([t for t in titles if t], t0)
+    runs = [found.get(t) if t else None for t in titles]
+    for i, (run_id, err) in enumerate(zip(runs, errors)):
         if not run_id:
-            print(f"  group {i}: dispatch failed: {(r.stderr or r.stdout).strip()[-200:]}", flush=True)
-        runs.append(run_id)
+            print(f"  group {i}: dispatch failed: {err}", flush=True)
     pending = {x for x in runs if x}
     while pending:
-        time.sleep(60)
+        time.sleep(ghapi.POLL)
+        ghapi.wait_budget()
         for run_id in list(pending):
-            v = gh("run", "view", str(run_id), "-R", REPO, "--json", "status")
-            try:
-                if json.loads(v.stdout)["status"] == "completed":
-                    pending.discard(run_id)
-            except (ValueError, KeyError):
-                pass
+            if ghapi.run_status(run_id) == "completed":
+                pending.discard(run_id)
     out = []
     for run_id in runs:
         if not run_id:
             out.append(None)
             continue
         dest = KIT / "runs" / "farm" / Path(args.state).stem / str(run_id)
-        gh("run", "download", str(run_id), "-R", REPO, "-D", str(dest), *([] if args.save_pgn else ["-p", "results-*"]))
+        ghapi.gh("run", "download", str(run_id), "-R", REPO, "-D", str(dest), *([] if args.save_pgn else ["-p", "results-*"]),
+                 kind="download")
         w = l = d = 0
         for f in dest.glob("results-*/results.json"):
             res = json.loads(f.read_text())

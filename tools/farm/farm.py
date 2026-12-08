@@ -39,6 +39,11 @@ import shlex
 import signal
 import subprocess
 import sys
+
+try:
+    from farm import ghapi                     # imported as farm.farm (spsa.py, clop.py)
+except ImportError:
+    import ghapi                               # run as tools/farm/farm.py
 import threading
 import time
 from pathlib import Path
@@ -346,27 +351,17 @@ class Farm:
             fields = {"ref": t["ref"], "a": t["a"], "b": t["b"], "a_opts": " ".join(a_opt),
                       "b_opts": " ".join(b_opt), "mode": mode, "value": value, "pairs": pairs,
                       "shards": shards, "start": f"{ {'tune': 't', 'holdout': 'h'}.get(t.get('starts'), '')}{start}"}
+            ghapi.wait_budget()                           # A1: back off below 20 % of the hourly API budget
             t0 = time.time()
             argv = ["workflow", "run", "farm-batch.yml", "-R", REPO, "--ref", "main"]
             for k, v in fields.items():
                 argv += ["-f", f"{k}={v}"]
-            r = self.gh(*argv)
+            r = ghapi.gh(*argv, kind="dispatch")
             run_id = None
             if r.returncode == 0:
                 # the run name carries engine B and both option sets, so tests started together don't swap runs
                 title = " ".join(f"farm {fields['start']} {t['ref']} {t['b']} [{fields['a_opts']}] [{fields['b_opts']}]".split())
-                for _ in range(30):                       # the run shows up within seconds
-                    if self.stop.wait(6):
-                        break
-                    lst = self.gh("run", "list", "-R", REPO, "--workflow", "farm-batch.yml", "--limit", "100",
-                                  "--json", "databaseId,displayTitle,createdAt")
-                    for run in json.loads(lst.stdout or "[]"):
-                        created = dt.datetime.fromisoformat(run["createdAt"].replace("Z", "+00:00")).timestamp()
-                        if " ".join(run["displayTitle"].split()) == title and created >= t0 - 30:   # not an older run's twin
-                            run_id = run["databaseId"]
-                            break
-                    if run_id:
-                        break
+                run_id = ghapi.find_runs([title], t0).get(title)
             if not run_id:
                 failures += 1
                 print(f"[actions] dispatch at {start} failed ({failures}): {(r.stderr or r.stdout).strip()[-300:]}",
@@ -380,19 +375,16 @@ class Farm:
                 self.s["actions"]["running"] = run_id
                 self.save()
             print(f"[actions] wave {run_id}: {shards} shards x {pairs} pairs from opening {start}", flush=True)
-            while True:                                   # poll every 60 s; cancel if decided meanwhile
-                if self.stop.wait(60):
-                    self.gh("run", "cancel", str(run_id), "-R", REPO)
+            while True:                                   # poll every ghapi.POLL s (ETag); cancel if decided meanwhile
+                if self.stop.wait(ghapi.POLL):
+                    ghapi.gh("run", "cancel", str(run_id), "-R", REPO, kind="cancel")
                     print(f"[actions] wave {run_id} cancelled (test decided)", flush=True)
                     return
-                v = self.gh("run", "view", str(run_id), "-R", REPO, "--json", "status,conclusion")
-                try:
-                    if json.loads(v.stdout)["status"] == "completed":
-                        break
-                except (json.JSONDecodeError, KeyError):
-                    pass
+                ghapi.wait_budget()
+                if ghapi.run_status(run_id) == "completed":
+                    break
             dest = KIT / "runs" / "farm" / t["name"] / str(run_id)
-            self.gh("run", "download", str(run_id), "-R", REPO, "-D", str(dest),
+            ghapi.gh("run", "download", str(run_id), "-R", REPO, "-D", str(dest), kind="download",
                     *([] if t.get("save_pgn") else ["-p", "results-*"]))
             results = [json.loads(p.read_text()) for p in dest.glob("results-*/results.json")]
             good = [res for res in results if res.get("ptnml") and res.get("games")]
