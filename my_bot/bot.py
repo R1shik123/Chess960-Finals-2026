@@ -1466,17 +1466,21 @@ _KR_OW = [0 if not 0 < c & 7 < 7 else ((c & 7) - 1) * 64 + (384 if c > 8 else 0)
 _KR_OB = [0 if not 0 < c & 7 < 7 else ((c & 7) - 1) * 64 + (0 if c > 8 else 384) for c in range(15)]
 
 
-def _krel_core(c, wk, bk):
-    """_krel() on Core: one pass over the mailbox, both kings' views at once (table lookups only)."""
+def _kr_tabs(wk, bk):
+    """E4 on Core: (square transform, mg row, eg row) for White's king's view, then for Black's."""
     mw = 7 if wk & 7 > 3 else 0
-    tw = mw
     ks = wk ^ mw
-    tmw, tew = _KR_MG[(ks >> 3) * 4 + (ks & 7)], _KR_EG[(ks >> 3) * 4 + (ks & 7)]
+    kw = (ks >> 3) * 4 + (ks & 7)
     ks = bk ^ 56
     mb = 7 if ks & 7 > 3 else 0
-    tb = 56 | mb
     ks ^= mb
-    tmb, teb = _KR_MG[(ks >> 3) * 4 + (ks & 7)], _KR_EG[(ks >> 3) * 4 + (ks & 7)]
+    kb = (ks >> 3) * 4 + (ks & 7)
+    return mw, _KR_MG[kw], _KR_EG[kw], 56 | mb, _KR_MG[kb], _KR_EG[kb]
+
+
+def _krel_core(c, wk, bk):
+    """_krel() on Core: one pass over the mailbox, both kings' views at once (table lookups only)."""
+    tw, tmw, tew, tb, tmb, teb = _kr_tabs(wk, bk)
     box = c.box
     mg = eg = 0
     occ = c.occ[0] | c.occ[1]
@@ -1628,7 +1632,9 @@ def evaluate(board):
             eg += _passer_king(wk, bk, wpass, bpass, occ_w, occ_b)
 
     if USE_KREL:
-        if type(board) is Core and wk is not None and bk is not None:
+        if type(board) is Core and board.kt is not None:
+            kmg, keg = board.kmg, board.keg      # kept up to date by Core.make()
+        elif type(board) is Core and wk is not None and bk is not None:
             kmg, keg = _krel_core(board, wk, bk)
         else:
             kmg, keg = _krel(pieces, occupied, wk, bk, occ_w, occ_b)
@@ -1744,7 +1750,7 @@ def _ratt(s, occ):
 class Core:
     """The search's board: bitboards per colour and type, a mailbox, make / unmake with an undo stack, an
     incremental Zobrist key and incremental material + PST sums (mg, eg: White's view, as evaluate() wants)."""
-    __slots__ = ("bb", "t", "occ", "box", "side", "castle", "ep", "half", "key", "mg", "eg", "stack")
+    __slots__ = ("bb", "t", "occ", "box", "side", "castle", "ep", "half", "key", "mg", "eg", "stack", "kmg", "keg", "kt")
 
     def __init__(self, board):
         self.bb = [[0] * 7, [0] * 7]               # bb[colour][type]
@@ -1763,6 +1769,10 @@ class Core:
         self.half = board.halfmove_clock
         self.stack = []
         self.mg, self.eg = _psq_sums(self.t[1:], self.occ[0], self.occ[1])
+        self.kmg = self.keg = 0                  # E4: king-relative sums (White's view), kept up to date in make()
+        self.kt = None
+        if USE_KREL:
+            self.kr_full()
         k = 0
         for s in range(64):
             if self.box[s]:
@@ -1912,6 +1922,12 @@ class Core:
             else:
                 ap(k | r << 6 | 32768)
 
+    def kr_full(self):
+        """E4: the king-relative sums from scratch (at the root and after a king move)."""
+        wk, bk = self.ksq(0), self.ksq(1)
+        self.kt = _kr_tabs(wk, bk)
+        self.kmg, self.keg = _krel_core(self, wk, bk)
+
     def make(self, m):
         c = self.side
         o = c ^ 1
@@ -1923,7 +1939,7 @@ class Core:
         pc = box[f]
         pt = pc & 7
         cap = 0 if flag == 1 else box[t - 8 if c == 0 else t + 8] if flag == 2 else box[t]
-        self.stack.append((m, self.castle, self.ep, self.half, key, cap, mg, eg))
+        self.stack.append((m, self.castle, self.ep, self.half, key, cap, mg, eg, self.kmg, self.keg, self.kt))
         if self.ep >= 0:
             key ^= Z_EP[self.ep & 7]
             self.ep = -1
@@ -1985,9 +2001,24 @@ class Core:
         self.side = o
         self.key = key ^ Z_SIDE
         self.mg, self.eg = mg, eg
+        if self.kt is not None:                    # E4: incremental king-relative sums (lookups only)
+            if pt == 6:
+                self.kr_full()
+            else:
+                tw, tmw, tew, tb, tmb, teb = self.kt
+                fw, fb = _KR_OW[pc] + (f ^ tw), _KR_OB[pc] + (f ^ tb)
+                gw, gb = _KR_OW[npc] + (t ^ tw), _KR_OB[npc] + (t ^ tb)
+                dm = tmw[gw] - tmb[gb] - tmw[fw] + tmb[fb]
+                de = tew[gw] - teb[gb] - tew[fw] + teb[fb]
+                if cap:
+                    fw, fb = _KR_OW[cap] + (cs ^ tw), _KR_OB[cap] + (cs ^ tb)
+                    dm -= tmw[fw] - tmb[fb]
+                    de -= tew[fw] - teb[fb]
+                self.kmg += dm
+                self.keg += de
 
     def make_null(self):
-        self.stack.append((0, self.castle, self.ep, self.half, self.key, 0, self.mg, self.eg))
+        self.stack.append((0, self.castle, self.ep, self.half, self.key, 0, self.mg, self.eg, self.kmg, self.keg, self.kt))
         if self.ep >= 0:
             self.key ^= Z_EP[self.ep & 7]
             self.ep = -1
@@ -1996,7 +2027,7 @@ class Core:
         self.key ^= Z_SIDE
 
     def unmake(self):
-        m, castle, ep, half, key, cap, mg, eg = self.stack.pop()
+        m, castle, ep, half, key, cap, mg, eg, self.kmg, self.keg, self.kt = self.stack.pop()
         self.side ^= 1
         self.castle, self.ep, self.half, self.key, self.mg, self.eg = castle, ep, half, key, mg, eg
         if not m:
