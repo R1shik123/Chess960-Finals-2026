@@ -114,6 +114,7 @@ CLOCK_BATCH = 256
 CLOCK_NEAR = 0.030
 USE_QS_TT = True          # Q1: quiescence probes and stores the main TT (depth-0 entries)
 USE_QS_STATIC = True      # A1: quiescence reuses a TT-stored static eval for stand-pat and stores its own (pure speed)
+USE_QCHECK_GEN = True     # A1 C3: generate quiet checks directly (identical list and order; pure speed)
 USE_HLMR = False          # Q4: LMR reduces history-good quiets one ply less, history-bad ones one more
 LMR_HIST_DIV = 1024
 USE_FSEE = False          # Q6: at depth <= 2 (non-PV, after one move) skip captures losing more than FSEE_MARGIN x depth
@@ -2766,10 +2767,68 @@ def _c_gives_check(c, m, geo):
 
 
 def _c_quiet_checks(c):
-    """Quiet moves to empty squares (no castling, promotion or en passant) that give check: direct or discovered."""
-    geo = _c_check_geo(c)
-    box = c.box
-    return [m for m in c.gen() if not (m >> 12 & 7 or m >> 15 == 2 or box[m >> 6 & 63]) and _c_gives_check(c, m, geo)]
+    """Quiet moves to empty squares (no castling, promotion or en passant) that give check: direct or discovered.
+    Generated directly from the enemy king's check squares and our discovered-check blockers (A1, C3): the same list
+    in the same order as filtering c.gen(), without generating every move first."""
+    if not USE_QCHECK_GEN:
+        geo = _c_check_geo(c)
+        box = c.box
+        return [m for m in c.gen() if not (m >> 12 & 7 or m >> 15 == 2 or box[m >> 6 & 63]) and _c_gives_check(c, m, geo)]
+    ksq, squares, blockers = _c_check_geo(c)
+    b = c.bb[c.side]
+    occ = c.occ[0] | c.occ[1]
+    rays = chess.BB_RAYS[ksq]
+    out = []
+    ap = out.append
+    pawns = b[1]
+    if c.side == 0:
+        one = (pawns << 8) & ~occ
+        two = ((one & chess.BB_RANK_3) << 8) & ~occ
+        prom, step = _R8, 8
+    else:
+        one = (pawns >> 8) & ~occ
+        two = ((one & chess.BB_RANK_6) >> 8) & ~occ
+        prom, step = _R1, -8
+    pchk = squares[1]
+    m = one & ~prom
+    while m:                                       # single pushes, then double pushes, as gen() orders them
+        l = m & -m
+        t = l.bit_length() - 1
+        m ^= l
+        f = t - step
+        if pchk & l or (blockers & _SQ[f] and not rays[f] & l):
+            ap(f | t << 6)
+    while two:
+        l = two & -two
+        t = l.bit_length() - 1
+        two ^= l
+        f = t - 2 * step
+        if pchk & l or (blockers & _SQ[f] and not rays[f] & l):
+            ap(f | t << 6 | 98304)
+    empty = ~occ & 0xFFFFFFFFFFFFFFFF
+    for pt in (2, 3, 4, 5, 6):                     # pieces in gen() order; only checking targets
+        pcs = b[pt]
+        direct = squares[pt]
+        while pcs:
+            l = pcs & -pcs
+            f = l.bit_length() - 1
+            pcs ^= l
+            if pt == 2:
+                a = _NA[f]
+            elif pt == 3:
+                a = _DA[f][occ & _DM[f]]
+            elif pt == 4:
+                a = _RQA[f][occ & _RQM[f]]
+            elif pt == 5:
+                a = _DA[f][occ & _DM[f]] | _RQA[f][occ & _RQM[f]]
+            else:
+                a = _KA[f]
+            a &= empty & ((direct | ~rays[f]) if blockers & l else direct)
+            while a:
+                al = a & -a
+                a ^= al
+                ap(f | (al.bit_length() - 1) << 6)
+    return out
 
 
 def _c_qsearch(alpha, beta, ply, qply=0, chk=None):
