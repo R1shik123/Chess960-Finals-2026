@@ -1394,24 +1394,30 @@ def evaluate(board):
     occ_w = board.occupied_co[chess.WHITE]
     occ_b = board.occupied_co[chess.BLACK]
     pawns, knights, bishops, rooks, queens = board.pawns, board.knights, board.bishops, board.rooks, board.queens
-    mg = eg = 0
-    for pt, bb_all in ((1, pawns), (2, knights), (3, bishops), (4, rooks), (5, queens), (6, board.kings)):
-        tm, te = MG_W[pt], EG_W[pt]
-        bb = bb_all & occ_w
-        while bb:                               # walk the set bits: lowest bit, square, clear it
-            lsb = bb & -bb
-            sq = lsb.bit_length() - 1
-            mg += tm[sq]
-            eg += te[sq]
-            bb ^= lsb
-        tm, te = MG_B[pt], EG_B[pt]
-        bb = bb_all & occ_b
-        while bb:
-            lsb = bb & -bb
-            sq = lsb.bit_length() - 1
-            mg -= tm[sq]
-            eg -= te[sq]
-            bb ^= lsb
+    ps = board._psq if type(board) is FastBoard else None
+    if ps is not None:                          # S3a: FastBoard keeps these sums up to date
+        mg, eg = ps
+    else:
+        mg = eg = 0
+        for pt, bb_all in ((1, pawns), (2, knights), (3, bishops), (4, rooks), (5, queens), (6, board.kings)):
+            tm, te = MG_W[pt], EG_W[pt]
+            bb = bb_all & occ_w
+            while bb:                           # walk the set bits: lowest bit, square, clear it
+                lsb = bb & -bb
+                sq = lsb.bit_length() - 1
+                mg += tm[sq]
+                eg += te[sq]
+                bb ^= lsb
+            tm, te = MG_B[pt], EG_B[pt]
+            bb = bb_all & occ_b
+            while bb:
+                lsb = bb & -bb
+                sq = lsb.bit_length() - 1
+                mg -= tm[sq]
+                eg -= te[sq]
+                bb ^= lsb
+        if type(board) is FastBoard:
+            board._psq = (mg, eg)
     if USE_EVAL_A4 or USE_EVAL_A5 or USE_EVAL_A6 or USE_EVAL_A7:
         wp, bp = pawns & occ_w, pawns & occ_b
         if USE_EVAL_A4 or USE_EVAL_A7:
@@ -1559,7 +1565,7 @@ USE_FASTBOARD = False
 
 
 class _Undo:
-    __slots__ = ("piece", "victim", "occupied", "rights", "ep", "clock", "checks", "memo")
+    __slots__ = ("piece", "victim", "occupied", "rights", "ep", "clock", "checks", "memo", "psq")
 
     def __init__(self, board, piece, victim):
         self.piece = piece
@@ -1570,12 +1576,14 @@ class _Undo:
         self.clock = board.halfmove_clock
         self.memo = board._memo
         self.checks = board._checks
+        self.psq = board._psq
 
 
 class FastBoard(chess.Board):
     """Search-only standard board. Rare special moves retain the library undo record."""
     _checks = None
     _memo = None
+    _psq = None                        # S3a: incremental (mg, eg) material + PST, White's view; None = recompute
     _positions = {}
     _names = (None, "pawns", "knights", "bishops", "rooks", "queens", "kings")
 
@@ -1628,14 +1636,30 @@ class FastBoard(chess.Board):
                 super().push(move)
             finally:
                 self._types_suspended = False
-            self._checks = self._memo = None
+            self._checks = self._memo = self._psq = None
             return
         pt = self.piece_type_at(src)
         name = self._names[pt]
         capture = bool(self.occupied & b)
         victim = self._names[self.piece_type_at(dst)] if capture else None
-        self._stack.append(_Undo(self, pt, self._types[dst] or 0))
+        vt = self._types[dst] or 0
+        self._stack.append(_Undo(self, pt, vt))
         self._types[src], self._types[dst] = None, pt
+        ps = self._psq
+        if ps is not None:                 # S3a: move the piece's PST term, drop the victim's
+            if us:
+                tm, te = MG_W[pt], EG_W[pt]
+                mg, eg = ps[0] + tm[dst] - tm[src], ps[1] + te[dst] - te[src]
+                if vt:
+                    mg += MG_B[vt][dst]
+                    eg += EG_B[vt][dst]
+            else:
+                tm, te = MG_B[pt], EG_B[pt]
+                mg, eg = ps[0] - tm[dst] + tm[src], ps[1] - te[dst] + te[src]
+                if vt:
+                    mg -= MG_W[vt][dst]
+                    eg -= EG_W[vt][dst]
+            self._psq = (mg, eg)
         self.move_stack.append(move)
         if capture:
             setattr(self, victim, getattr(self, victim) ^ b)
@@ -1655,7 +1679,7 @@ class FastBoard(chess.Board):
     def pop(self):
         undo = self._stack[-1]
         if not isinstance(undo, _Undo):
-            self._checks = self._memo = None
+            self._checks = self._memo = self._psq = None
             self._types = None
             return super().pop()
         self._stack.pop()
@@ -1664,7 +1688,7 @@ class FastBoard(chess.Board):
             self.fullmove_number -= self.turn
             self.turn = not self.turn
             self.halfmove_clock, self.ep_square = undo.clock, undo.ep
-            self._checks, self._memo = undo.checks, undo.memo
+            self._checks, self._memo, self._psq = undo.checks, undo.memo, undo.psq
             return move
         if self._types is not None:
             self._types[move.from_square] = undo.piece
@@ -1683,6 +1707,7 @@ class FastBoard(chess.Board):
         self.occupied = undo.occupied
         self.castling_rights, self.ep_square = undo.rights, undo.ep
         self.halfmove_clock, self._checks, self._memo = undo.clock, undo.checks, undo.memo
+        self._psq = undo.psq
         return move
 
     def root(self):
