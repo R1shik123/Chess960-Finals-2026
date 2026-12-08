@@ -73,6 +73,12 @@ WhatsApp group. Marked **[official]**, **[kit]**, **[organisers, WhatsApp]** or 
   `board.legal_moves`**. The question proposed keeping python-chess for variants; the answer did not object.
   Consequence for us: an own board (FastBoard / "Track R") is allowed; our bot already checks every returned move
   against `board.legal_moves` and falls back to python-chess on any doubt.
+- **8 Dec 2026, ~06:50 IST** (answer to our question about piece-square tables that depend on the king's square,
+  stored as numbers in bot.py, expanded into full tables at import, fitted offline like Texel tuning): **allowed - "it's
+  not a pretrained network, rather it counts as linear evaluation with tuned weights."** Conditions stated: (1) describe
+  it in the submission README; (2) the submission must be under 100 KB; (3) **keep it as a table evaluation**.
+  Consequence: king-relative tables are fine as expanded lookup tables; runtime factor products / accumulator dot
+  products (anything that computes like a network during the search) are out.
 - No other organiser rulings are recorded. Add new ones here with date and wording.
 
 ## 6. Team constraints and decisions [team] (ours, not organiser rules)
