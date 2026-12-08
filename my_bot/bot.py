@@ -113,8 +113,8 @@ USE_CLOCK_BATCH = True    # S1: read the clock every CLOCK_BATCH nodes, every no
 CLOCK_BATCH = 256
 CLOCK_NEAR = 0.030
 USE_QS_TT = True          # Q1: quiescence probes and stores the main TT (depth-0 entries)
-USE_LAZY = False          # S4: lazy evaluation in the Core search (material + PST + pawns when far outside the window)
-LAZY_MARGIN = 300
+USE_LAZY = False          # S4: lazy stand-pat in the Core quiescence (material + PST + pawns when far outside the window)
+LAZY_MARGIN = 240
 USE_QS_STATIC = True      # A1: quiescence reuses a TT-stored static eval for stand-pat and stores its own (pure speed)
 USE_HLMR = False          # Q4: LMR reduces history-good quiets one ply less, history-bad ones one more
 LMR_HIST_DIV = 1024
@@ -3172,9 +3172,7 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
             TT_EVAL_CHECKED[0] += 1
             assert static == evaluate(c), (static, evaluate(c))
     else:
-        static = evaluate(c, alpha, beta) if USE_LAZY else evaluate(c)
-        if USE_LAZY and LAZY[0]:
-            clock_ok = False               # S4: a lazy estimate is never stored as the TT's static eval
+        static = evaluate(c)               # exact: negamax's static eval never uses the lazy shortcut (A1)
     STATIC[ply] = static
     improving = not in_check and ply >= 2 and static > STATIC[ply - 2]
     prune_ok = not pv and not in_check
