@@ -1005,6 +1005,9 @@ W = {
 # TEMPO (the side-to-move bonus) is also a tunable module constant, set from the weights at import.
 EVAL_SCALE_MOB = 100       # piece mobility (A5)
 EVAL_SCALE_KING = 100      # king attack: pieces hitting the zone around the enemy king (A5)
+USE_SAFE_CHECKS = False    # A1 9 Dec: safe checks (teacher study: +32 cp per square beyond our search, 95% CI [+6, +56])
+SAFE_CHECK_MG = 50         # cp per safe checking square, middlegame (results fit +53.5; CLOP range 20-80)
+SAFE_CHECK_EG = 0
 EVAL_SCALE_PAWNS = 100     # doubled and isolated pawns (A4)
 EVAL_SCALE_PASSED = 100    # passed pawns (A4)
 EVAL_SCALE_SHELTER = 100   # pawn shelter in front of the king (A6)
@@ -1213,6 +1216,8 @@ def _mobility(occupied, knights, bishops, rooks, queens, own, enemy_pawn_attacks
     eg = _MOB_EG[2] * knight + _MOB_EG[3] * bishop + _MOB_EG[4] * rook + _MOB_EG[5] * queen
     king = min(500, units * units // 4) if attackers >= 2 else 0
     return mg, eg, king, union
+
+
 
 
 def _shelter_masks(color, sq):
@@ -1432,6 +1437,15 @@ def evaluate(board):
                 ba = ((bp & ~_FILE_A) >> 9) | ((bp & ~_FILE_H) >> 7)
                 wm, we, wka, wu = _mobility(occupied, knights, bishops, rooks, queens, occ_w, ba, bk)
                 bm, be, bka, bu = _mobility(occupied, knights, bishops, rooks, queens, occ_b, wa, wk)
+                if USE_SAFE_CHECKS and wk is not None and bk is not None:
+                    # safe checks (A1 9 Dec): squares any of our pieces attacks from which a check could come
+                    # (knight, diagonal or orthogonal rays from the enemy king), not ours and not covered by the enemy
+                    d = ((wu & (_NA[bk] | _DA[bk][_DM[bk] & occupied] | _RQA[bk][occupied & _RQM[bk]])
+                          & ~occ_w & ~(bu | ba | _KA[bk])).bit_count()
+                         - (bu & (_NA[wk] | _DA[wk][_DM[wk] & occupied] | _RQA[wk][occupied & _RQM[wk]])
+                            & ~occ_b & ~(wu | wa | _KA[wk])).bit_count())
+                    mg += d * SAFE_CHECK_MG
+                    eg += d * SAFE_CHECK_EG
                 mg += (wm - bm) * EVAL_SCALE_MOB // 100 + (wka - bka) * EVAL_SCALE_KING // 100
                 eg += (we - be) * EVAL_SCALE_MOB // 100
                 if USE_THREATS:
