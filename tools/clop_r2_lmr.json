@@ -1,0 +1,1 @@
+{"LMR_BASE": {"min": 0.25, "max": 1.5}, "LMR_DIV": {"min": 1.5, "max": 3.5}, "LMR_SHALLOW": {"min": 3, "max": 6, "int": true}}

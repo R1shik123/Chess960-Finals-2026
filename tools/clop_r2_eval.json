@@ -1,0 +1,1 @@
+{"EVAL_SCALE_KING": {"min": 50, "max": 200, "int": true}, "EVAL_SCALE_MOB": {"min": 50, "max": 200, "int": true}, "EVAL_SCALE_PASSED": {"min": 50, "max": 200, "int": true}}

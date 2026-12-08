@@ -1,0 +1,1 @@
+{"RFP_MARGIN": {"min": 40, "max": 160, "int": true}, "RFP_IMPROVING": {"min": 0, "max": 100, "int": true}, "FUT_MARGIN": {"min": 60, "max": 240, "int": true}}

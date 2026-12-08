@@ -1,0 +1,1 @@
+{"RFP_MARGIN": {"min": 40, "max": 160, "int": true}, "FUT_MARGIN": {"min": 60, "max": 240, "int": true}, "NMP_BASE": {"min": 1, "max": 4, "int": true}}
