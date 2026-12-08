@@ -79,6 +79,7 @@ NMP_MIN_DEPTH = 3
 NMP_BASE = 2       # R = 2 below depth 8 (Heinz 1999: adaptive null-move R)
 NMP_DIV = 4
 LMR_MIN_DEPTH = 3
+S11_MODE = 0              # A1 S11: 0 off; 1 no LMR at in-check nodes; 2 first reducible quiet evasion unreduced
 LMR_BASE = 0.75
 LMR_DIV = 2.25
 LMR_SHALLOW = 6     # below this depth a late move is reduced by at most one ply (p1-07)
@@ -3010,6 +3011,7 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
     best = -INF
     best_move = 0
     searched = 0
+    spared = False                                  # S11 mode 2: one quiet evasion searched unreduced
     quiets = []
     killers = KILLERS[ply]
     hist = HISTORY[o]                              # HISTORY[turn]: index 1 = White (python-chess's True)
@@ -3056,11 +3058,14 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
                 continue
             r = 0
             if (USE_LMR and quiet and not checks and depth >= LMR_MIN_DEPTH and searched >= (3 if pv else 2)
-                    and m not in killers):
-                r = LMR[min(depth, 63)][min(searched, 63)] + (0 if pv else 1) - improving
-                if USE_HLMR:
-                    r -= max(-1, min(1, int(hist[m & 63][t] / LMR_HIST_DIV)))
-                r = max(0, min(r, depth - 2, 1 if depth < LMR_SHALLOW else depth))
+                    and m not in killers and not (in_check and S11_MODE == 1)):
+                if in_check and S11_MODE == 2 and not spared:
+                    spared = True                    # the first reducible quiet evasion keeps full depth
+                else:
+                    r = LMR[min(depth, 63)][min(searched, 63)] + (0 if pv else 1) - improving
+                    if USE_HLMR:
+                        r -= max(-1, min(1, int(hist[m & 63][t] / LMR_HIST_DIV)))
+                    r = max(0, min(r, depth - 2, 1 if depth < LMR_SHALLOW else depth))
             if searched == 0:
                 s = -_c_negamax(depth - 1, -beta, -alpha, ply + 1, pv, checks)
             elif r > 0:
