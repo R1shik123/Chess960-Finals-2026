@@ -49,6 +49,7 @@ SOFT_STOP = 0.45   # unused since Phase 1 (time can't be banked, so we search up
 WARM_UP = 0.15     # seconds of throwaway search at import (p1-16): the arena times import separately (5 s),
                    # so the first real move no longer pays for cold code paths
 HARD_MARGIN = 0.060  # seconds the search stops before time_limit (docs/ENGINE.md, "HARD_MARGIN")
+USE_TIME_GUARD = False   # A1: after a move that returned o_max past its deadline, use max(HARD_MARGIN, 1.5 o_max - 45 ms)
 
 MATE = 100_000     # mate in `ply` plies scores MATE - ply
 DRAW = 0           # neutral draw score (the search uses draw_score(ply), which adds contempt)
@@ -1673,6 +1674,7 @@ HISTORY = [[[0] * 64 for _ in range(64)] for _ in (0, 1)]        # [turn][from][
 REP = set()                  # keys of earlier game positions that can still repeat
 _CONT = [CONTEMPT]           # Q7: the contempt of the move being searched
 LAST_ROOT_SCORE = None       # Q7: the previous move's final root score (our point of view)
+_GUARD = [0.0]               # time guard: this game's worst return past the deadline, seconds (a fresh process per game)
 _PANIC = [0.0, 0.0, False]   # P1: normal deadline, panic deadline, panic allowed in this search
 MTP = [0] * (MAX_PLY + 2)    # Q9: a mate-threat extension was used on the path down to this ply
 MT_FIRES = [0]
@@ -3360,7 +3362,10 @@ def _choose_move(board, time_limit, start=None, core=False):
     global LAST_ROOT_SCORE
     if start is None:
         start = time.perf_counter()
-    hard_deadline = start + min(HARD_STOP * time_limit, time_limit - HARD_MARGIN)
+    margin = HARD_MARGIN
+    if USE_TIME_GUARD and _GUARD[0] > 0:  # this game's worst overrun so far widens the margin (at most to 0.060)
+        margin = max(margin, min(0.060, 1.5 * _GUARD[0] - 0.045))
+    hard_deadline = start + min(HARD_STOP * time_limit, time_limit - margin)
     soft_deadline = start + SOFT_STOP * time_limit
     if USE_WINCONT:                     # Q7: fixed for the whole move
         last = LAST_ROOT_SCORE
@@ -3424,6 +3429,9 @@ def _choose_move(board, time_limit, start=None, core=False):
         LAST_ROOT_SCORE = result["score"]
     end = time.perf_counter()
     LAST_INFO["seconds"] = end - start
+    if USE_TIME_GUARD:
+        _GUARD[0] = max(_GUARD[0], end - hard_deadline)
+        LAST_INFO["margin"] = margin
     if _SEEN[1]:                       # S0c: deadline seen how late (slow node or stall), and time after it
         LAST_INFO["late_ms"] = round(1000 * (_SEEN[1] - hard_deadline), 2)
         LAST_INFO["gap_ms"] = round(1000 * (_SEEN[1] - _SEEN[0]), 2)
@@ -3448,6 +3456,7 @@ def _warm_up():
     STATIC[:] = [0] * len(STATIC)
     ROOT_SCORES.clear()
     LAST_INFO.clear()
+    _GUARD[0] = 0.0
 
 
 _warm_up()
