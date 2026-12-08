@@ -126,7 +126,7 @@ VERIFY_EXTRA = 0          # extra plies for the challenged replies (0 = same dep
 VERIFY_RANDOM_P = 300     # mode 2: verify an eligible root with probability VERIFY_RANDOM_P / 1000 (deterministic per root)
 VERIFY_MIN_TIME = 0.45    # Round 2 clocks only (Codex: disabled at 0.25 s initially)
 VERIFY_STATS = [0] * 9    # eligible, trig a, trig b, trig c, runs (incl. random), aborted, leader refuted, switched, nodes
-_VERIFY = [False, False]  # [enabled for this move, already used this move]
+_VERIFY = [False, False, 0]  # [enabled for this move, done for this move, node budget left this move]
 ROOT_BOUND = {}           # root move -> "exact" / "lower" / "upper" for the last root pass
 DIAG_NAMES = ("main_nodes", "main_tt_hit", "main_cut_exact", "main_cut_lower", "main_cut_upper", "main_static_reuse",
               "full_evals", "q_calls", "q_tt_hit", "q_cut_exact", "q_cut_lower", "q_cut_upper", "q_static_reuse",
@@ -2587,8 +2587,11 @@ def _verify(root_moves, scores, leader, lscore, prev_leader, fails, depth, resul
         trig = "a"
     elif fails:
         trig = "c"
+    if _VERIFY[2] <= 0:
+        _VERIFY[1] = True
+        return
     cap0, stack0, path0, n0 = _CAP, len(C.stack), len(PATH), NODES
-    _CAP = min(_CAP, NODES + VERIFY_NODES)
+    _CAP = min(_CAP, NODES + _VERIFY[2])
     _CHK = min(_CHK, _CAP)
     try:
         if trig is None and VERIFY_MODE == 1 and abs(lscore) < MATE_BOUND:
@@ -2608,11 +2611,14 @@ def _verify(root_moves, scores, leader, lscore, prev_leader, fails, depth, resul
         if vl < rscore:
             VERIFY_STATS[6] += 1
             vr = _vchallenge(runner, depth)
-            if vr > vl:
+            # Codex: the two-reply search only finds a refutation; before switching, the runner-up must clear the refuted
+            # leader's score in a root-restricted search allowing ALL legal replies (exhausted budget: keep the incumbent)
+            if vr > vl and _vroot(runner, depth, vl, vl + 1) > vl:
                 VERIFY_STATS[7] += 1
-                result["move"], result["score"] = runner, vr
+                result["move"], result["score"] = runner, max(vr, vl + 1)
                 root_moves.remove(runner)
                 root_moves.insert(0, runner)
+                LAST_INFO["verify_switched_to"] = runner
         LAST_INFO["verify"] = trig
     except OutOfTime:
         while len(C.stack) > stack0:
@@ -2625,6 +2631,9 @@ def _verify(root_moves, scores, leader, lscore, prev_leader, fails, depth, resul
         _VERIFY[1] = True
     finally:
         VERIFY_STATS[8] += NODES - n0
+        _VERIFY[2] -= NODES - n0                   # debit every probe, including comparisons that found no trigger
+        if _VERIFY[2] <= 0:
+            _VERIFY[1] = True
         _CAP = cap0
         _CHK = min(_CHK, _CAP)
 
@@ -3450,7 +3459,8 @@ def _choose_move(board, time_limit, start=None, core=False):
     global LAST_ROOT_SCORE
     if start is None:
         start = time.perf_counter()
-    _VERIFY[0], _VERIFY[1] = USE_VERIFY and time_limit >= VERIFY_MIN_TIME, False
+    _VERIFY[0] = USE_VERIFY and (time_limit if POLICY_CLOCK is None else POLICY_CLOCK) >= VERIFY_MIN_TIME
+    _VERIFY[1], _VERIFY[2] = False, VERIFY_NODES     # ONE budget per move: every probe is debited (Codex)
     margin = HARD_MARGIN
     if USE_TIME_GUARD and _GUARD[0] > 0:  # this game's worst overrun so far widens the margin (at most to 0.060)
         margin = max(margin, min(0.060, 1.5 * _GUARD[0] - 0.040))   # the +40 ms ceiling
