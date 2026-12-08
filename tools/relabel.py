@@ -66,7 +66,11 @@ def label_row(row):
                 side[:] = EMPTY_CORRECTION
         result = IterationResult(move=moves[0])
         try:
-            BOT.search(board, moves, result, INF, INF)
+            if getattr(BOT, "USE_CORE", False):
+                BOT._c_setup(board)
+                BOT.search(None, BOT.C.legal(), result, INF, INF)
+            else:
+                BOT.search(board, moves, result, INF, INF)
         except BOT.OutOfTime:
             pass
         value = result.completed_score

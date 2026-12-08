@@ -60,7 +60,7 @@ def checked(arguments, logfile, expected=None):
         raise RuntimeError(f"{arguments[0]} failed. See {logfile}")
 
 
-def fit(labelled, baseline, original, round_no, label, lam, step, logs):
+def fit(labelled, baseline, original, round_no, label, lam, step, logs, suffix=""):
     options = SimpleNamespace(init=str(baseline), lam=lam, step=step, seed=round_no,
                               pst_sym=True, freeze="mat", epochs=3000, lr=1.0,
                               sections=tune.SECTIONS, drop_hanging=True, max_change=None)
@@ -80,7 +80,7 @@ def fit(labelled, baseline, original, round_no, label, lam, step, logs):
                    vs_result=[result_before, result_after], largest_weight=largest_weight,
                    changes=changes[:5], cap=options.max_change, passed=passed)
     if passed:
-        candidate = KIT / "runs" / f"cand{round_no}{label}.py"
+        candidate = KIT / "runs" / f"cand{round_no}{label}{suffix}.py"
         candidate.write_text(replace_weights(original, weights=output.read_text(encoding="ascii").partition("=")[2].strip()),
                              encoding="utf-8", newline="\n")
         checked(["tools/tune.py", "--check", str(candidate)], logs / f"{label}-parity.log", "2000/2000 positions")
@@ -94,10 +94,14 @@ def main():
     parser.add_argument("round", type=int)
     parser.add_argument("csv", type=Path, nargs="+")
     parser.add_argument("--bot", default="my_bot")
+    parser.add_argument("--nodes", type=int, default=8000, help="nodes per relabel search")
     parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 1) - 1))
     parser.add_argument("--half", choices=("A", "B"), help="also fit a half-step of this candidate")
     args = parser.parse_args()
-    logs = KIT / "runs" / f"loop-r{args.round}"
+    if args.nodes < 1:
+        parser.error("--nodes must be positive")
+    suffix = "" if args.nodes == 8000 else f"-n{args.nodes}"
+    logs = KIT / "runs" / f"loop-r{args.round}{suffix}"
     logs.mkdir(parents=True, exist_ok=True)
     original = resolve_bot(args.bot).read_text(encoding="utf-8")
     baseline = logs / "baseline.py"
@@ -107,9 +111,9 @@ def main():
     checked(["tools/tune.py", "--check", str(baseline)], logs / "baseline-parity.log", "2000/2000 positions")
     combined = logs / "window.csv"
     rows = combine(args.csv, combined)
-    labelled = KIT / "data" / f"win{args.round}_r.csv"
+    labelled = KIT / "data" / f"win{args.round}{suffix}_r.csv"
     started = time.monotonic()
-    checked(["tools/relabel.py", str(combined), "--bot", str(baseline), "--nodes", "8000",
+    checked(["tools/relabel.py", str(combined), "--bot", str(baseline), "--nodes", str(args.nodes),
              "--workers", str(args.workers), "--out", str(labelled)], logs / "relabel.log")
     last_line = (logs / "relabel.log").read_text(encoding="utf-8").splitlines()[-1]
     relabelled = int(last_line.split("(")[1].split()[0])
@@ -120,10 +124,10 @@ def main():
         fits.append(("H", 0.5 if args.half == "A" else 0.25, 0.5))
     summaries = []
     for label, lam, step in fits:
-        summary = fit(labelled, baseline, original, args.round, label, lam, step, logs)
+        summary = fit(labelled, baseline, original, args.round, label, lam, step, logs, suffix)
         summaries.append(summary)
         print(json.dumps(summary), flush=True)
-    (logs / "summary.json").write_text(json.dumps(dict(rows=rows, relabel_rate=rate, fits=summaries), indent=2),
+    (logs / "summary.json").write_text(json.dumps(dict(rows=rows, nodes=args.nodes, relabel_rate=rate, fits=summaries), indent=2),
                                        encoding="utf-8")
 
 
