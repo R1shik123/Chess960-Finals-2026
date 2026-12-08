@@ -1541,9 +1541,12 @@ def _tick():
     if t > HARD:
         _SEEN[1] = t
         raise OutOfTime
+    left = HARD - t
+    # every node near the deadline: within CLOCK_NEAR, or within twice the last batch's duration (a slow
+    # machine's 256 nodes can outlast the fixed window); variant boards have slow nodes: always every node
+    batch = USE_CLOCK_BATCH and STANDARD and left > CLOCK_NEAR and left > 2 * (t - _SEEN[0])
     _SEEN[0] = t
-    # variant boards have slow nodes: they keep reading the clock every node
-    _CHK = NODES + (CLOCK_BATCH if USE_CLOCK_BATCH and STANDARD and HARD - t > CLOCK_NEAR else 1)
+    _CHK = NODES + (CLOCK_BATCH if batch else 1)
 
 
 def on_options_changed():
@@ -1561,7 +1564,7 @@ def on_options_changed():
 on_options_changed()
 
 
-USE_FASTBOARD = False
+USE_FASTBOARD = True
 USE_ZOB = False           # S3a step 2: with FastBoard, an incremental Zobrist key replaces _key_std's tuple hash
 
 
