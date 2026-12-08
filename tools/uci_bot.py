@@ -79,6 +79,25 @@ def parse_value(old, text):
     return float(text)
 
 
+def _cgroup_counters():
+    """The container's CPU throttling (cgroup v2 cpu.stat: nr_throttled, throttled_usec) and the host's steal /
+    total CPU ticks (/proc/stat is host-wide inside a container), for the per-move timelog."""
+    out = {}
+    try:
+        for line in open("/sys/fs/cgroup/cpu.stat"):
+            k, v = line.split()
+            if k in ("nr_throttled", "throttled_usec", "usage_usec", "nr_periods"):
+                out[k] = int(v)
+    except OSError:
+        pass
+    try:
+        f = open("/proc/stat").readline().split()[1:]
+        out["steal_ticks"], out["all_ticks"] = int(f[7]), sum(int(x) for x in f)
+    except (OSError, IndexError, ValueError):
+        pass
+    return out
+
+
 def main():
     if len(sys.argv) < 2:
         sys.exit("usage: uci_bot.py BOT")
@@ -185,17 +204,21 @@ def main():
             else:
                 limit = 0.25
             used = True
+            cg0 = _cgroup_counters() if timelog is not None else None
             t0 = time.perf_counter()
             try:
                 move = bot.get_move(board, limit)
             except Exception:
                 traceback.print_exc(file=sys.stderr)
                 move = None
-            ms = int(1000 * (time.perf_counter() - t0))
+            t1 = time.perf_counter()
+            ms = int(1000 * (t1 - t0))
             if timelog is not None:                # p1-16: time inside get_move, matched later to fastchess's PGN
+                cg1 = _cgroup_counters()           # A1 margin diagnosis: throttling and steal during this move
+                cg = {k: round(cg1[k] - cg0[k], 2) for k in cg1 if k in cg0}
                 timelog.append(json.dumps({"name": engine_name, "fen": start_fen, "moves": len(moves),
                                            "legal": board.legal_moves.count(),
-                                           "ms": round(1000 * (time.perf_counter() - t0), 2),
+                                           "ms": round(1000 * (t1 - t0), 2), **cg,
                                            **{k: v for k, v in (getattr(bot, "LAST_INFO", None) or {}).items()
                                               if k in ("late_ms", "gap_ms", "post_ms", "depth", "nodes", "prewarm", "panic",
                                                        "fallback")}}) + "\n")

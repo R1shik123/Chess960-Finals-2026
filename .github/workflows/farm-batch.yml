@@ -82,7 +82,7 @@ jobs:
       # p1-12 arena emulation: the organisers run each bot in its own Linux container (Python 3.11,
       # 1 CPU, 256 MB). One small image per shard; sprt.py --docker starts a fresh container per game.
       - name: arena image
-        if: inputs.mode == 'docker'
+        if: startsWith(inputs.mode, 'docker')
         run: |
           printf 'FROM python:3.11-slim\nCOPY requirements.txt /tmp/\nRUN pip install -q --no-cache-dir -r /tmp/requirements.txt\n' > arena.Dockerfile
           docker build -q -t ysl-arena -f arena.Dockerfile .
@@ -114,9 +114,10 @@ jobs:
               fi
               conc=2; [[ "$MODE" == st2x* ]] && conc=${MODE#st2x}
               limit=(--st "$st"); book=tools/books/chess960.epd ;;
-            docker)
+            docker|dockerx3|dockerx4)
               [[ "$VALUE" =~ ^[0-9.]+$ ]] || { echo "value must be SECONDS"; exit 1; }
-              conc=2; limit=(--st "$VALUE" --docker ysl-arena); book=tools/books/chess960.epd ;;
+              conc=2; [[ "$MODE" == dockerx* ]] && conc=${MODE#dockerx}   # x3 / x4: overload (A1 margin diagnosis)
+              limit=(--st "$VALUE" --docker ysl-arena); book=tools/books/chess960.epd ;;
             nodes|nodes-adj)
               [[ "$VALUE" =~ ^[0-9]+(:[0-9]+)?$ ]] || { echo "value must be N or NA:NB"; exit 1; }
               if [[ "$VALUE" == *:* ]]; then

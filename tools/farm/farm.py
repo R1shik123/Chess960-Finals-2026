@@ -318,6 +318,8 @@ class Farm:
         a_opt, b_opt = list(t["a_opt"]), list(t["b_opt"])
         if t.get("docker"):
             value, mode = str(t["st"]), "docker"   # p1-12: arena emulation in real seconds, 2 games per runner
+            if t.get("conc", 2) != 2:
+                mode += f"x{t['conc']}"          # A1 margin diagnosis: overload, 3 or 4 Docker games per runner
         elif t["mode"] == "timed":
             value = f"{t['st']}@{self.nps_ref()}"
             mode = "st2" if t.get("ts", 1) == 2 else "st"
