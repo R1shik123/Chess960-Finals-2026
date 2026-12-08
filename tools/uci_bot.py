@@ -213,15 +213,6 @@ def main():
                 move = None
             t1 = time.perf_counter()
             ms = int(1000 * (t1 - t0))
-            if timelog is not None:                # p1-16: time inside get_move, matched later to fastchess's PGN
-                cg1 = _cgroup_counters()           # A1 margin diagnosis: throttling and steal during this move
-                cg = {k: round(cg1[k] - cg0[k], 2) for k in cg1 if k in cg0}
-                timelog.append(json.dumps({"name": engine_name, "fen": start_fen, "moves": len(moves),
-                                           "legal": board.legal_moves.count(),
-                                           "ms": round(1000 * (t1 - t0), 2), **cg,
-                                           **{k: v for k, v in (getattr(bot, "LAST_INFO", None) or {}).items()
-                                              if k in ("late_ms", "gap_ms", "post_ms", "depth", "nodes", "prewarm", "panic",
-                                                       "fallback")}}) + "\n")
             info = getattr(bot, "LAST_INFO", None) or {}
             parts = [f"info time {ms}"]
             if isinstance(info.get("depth"), int):
@@ -239,6 +230,16 @@ def main():
                     parts.append(f"score cp {score}")
             send(" ".join(parts))
             send(f"bestmove {move.uci() if isinstance(move, chess.Move) else '0000'}")
+            if timelog is not None:                # p1-16: time inside get_move, matched later to fastchess's PGN
+                t2 = time.perf_counter()
+                cg1 = _cgroup_counters()           # throttling / steal from before get_move until bestmove is written
+                cg = {k: round(cg1[k] - cg0[k], 2) for k in cg1 if k in cg0}
+                timelog.append(json.dumps({"name": engine_name, "fen": start_fen, "moves": len(moves),
+                                           "legal": board.legal_moves.count(),
+                                           "ms": round(1000 * (t1 - t0), 2), "out_ms": round(1000 * (t2 - t1), 2), **cg,
+                                           **{k: v for k, v in info.items()
+                                              if k in ("late_ms", "gap_ms", "post_ms", "depth", "nodes", "prewarm", "panic",
+                                                       "fallback")}}) + "\n")
         elif cmd == "quit":
             break
     flush_timelog()
