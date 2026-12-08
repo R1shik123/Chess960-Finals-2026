@@ -2888,8 +2888,8 @@ def _c_order(c, moves, ply, ttm):
     k1, k2 = KILLERS[ply]
     hist = HISTORY[c.side ^ 1]
     box = c.box
-    scored = []
-    for m in moves:
+    keys = []
+    for i, m in enumerate(moves):
         t = m >> 6 & 63
         flag = m >> 15
         v = 0 if flag == 1 else box[t]
@@ -2910,9 +2910,9 @@ def _c_order(c, moves, ply, ttm):
             s = 990_000
         else:
             s = hist[m & 63][t]
-        scored.append((s, m))
-    scored.sort(key=itemgetter(0), reverse=True)
-    return [m for _, m in scored]
+        keys.append(s << 8 | 255 - i)      # one int per move: score, then generation order on ties (<= 218 moves)
+    keys.sort(reverse=True)
+    return [moves[255 - (k & 255)] for k in keys]
 
 
 def _c_check_geo(c):
