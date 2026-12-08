@@ -1,0 +1,1020 @@
+{
+ "report": [
+  "cold: 264 roots; r2 changes the move on 63 (23.9%): better by >= 30 cp 24, worse 13, within 30 cp 26 (Stockfish root-restricted, 100000 nodes each); by phase opening 32/96, middlegame 24/96, endgame 7/72",
+  "warm: 264 roots; r2 changes the move on 63 (23.9%): better by >= 30 cp 23, worse 9, within 30 cp 31 (Stockfish root-restricted, 100000 nodes each); by phase opening 41/96, middlegame 17/96, endgame 5/72",
+  "r1_cold: last completed iteration's runner-up score exact in 6/264 (2%)",
+  "r2_cold: last completed iteration's runner-up score exact in 1/264 (0%)",
+  "r1_warm: last completed iteration's runner-up score exact in 4/264 (2%)",
+  "r2_warm: last completed iteration's runner-up score exact in 3/264 (1%)"
+ ],
+ "changes": [
+  {
+   "id": "025/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201123.pgn#1/middlegame/43",
+   "tables": "cold",
+   "r1": "h8g8",
+   "r2": "h8f8",
+   "sf_r1": -9994,
+   "sf_r2": -9994
+  },
+  {
+   "id": "025/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201123.pgn#2/opening/12",
+   "tables": "cold",
+   "r1": "b1g6",
+   "r2": "e1c3",
+   "sf_r1": 69,
+   "sf_r2": 224
+  },
+  {
+   "id": "025/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201123.pgn#2/middlegame/36",
+   "tables": "cold",
+   "r1": "f1g3",
+   "r2": "f1e3",
+   "sf_r1": -440,
+   "sf_r2": -194
+  },
+  {
+   "id": "025/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201123.pgn#3/opening/0",
+   "tables": "cold",
+   "r1": "d2d4",
+   "r2": "c2c4",
+   "sf_r1": 7,
+   "sf_r2": 23
+  },
+  {
+   "id": "025/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201123.pgn#3/middlegame/30",
+   "tables": "cold",
+   "r1": "d3e3",
+   "r2": "d1a4",
+   "sf_r1": -716,
+   "sf_r2": -799
+  },
+  {
+   "id": "025/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201123.pgn#3/endgame/96",
+   "tables": "cold",
+   "r1": "h4g4",
+   "r2": "h4d4",
+   "sf_r1": 1,
+   "sf_r2": 2
+  },
+  {
+   "id": "025/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201123.pgn#5/opening/12",
+   "tables": "cold",
+   "r1": "d3f5",
+   "r2": "g1e2",
+   "sf_r1": 126,
+   "sf_r2": 195
+  },
+  {
+   "id": "025/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201123.pgn#6/opening/15",
+   "tables": "cold",
+   "r1": "d6b4",
+   "r2": "g8h6",
+   "sf_r1": -275,
+   "sf_r2": -143
+  },
+  {
+   "id": "025/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201123.pgn#9/opening/12",
+   "tables": "cold",
+   "r1": "g2g3",
+   "r2": "h2h3",
+   "sf_r1": 40,
+   "sf_r2": -2
+  },
+  {
+   "id": "025/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201123.pgn#9/middlegame/24",
+   "tables": "cold",
+   "r1": "h4h5",
+   "r2": "d2d4",
+   "sf_r1": -26,
+   "sf_r2": 21
+  },
+  {
+   "id": "025/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201123.pgn#10/middlegame/27",
+   "tables": "cold",
+   "r1": "e5d4",
+   "r2": "e5f6",
+   "sf_r1": 16,
+   "sf_r2": 35
+  },
+  {
+   "id": "025/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201123.pgn#11/opening/0",
+   "tables": "cold",
+   "r1": "d2d3",
+   "r2": "g2g4",
+   "sf_r1": 5,
+   "sf_r2": 32
+  },
+  {
+   "id": "025/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201123.pgn#12/endgame/115",
+   "tables": "cold",
+   "r1": "c7d8",
+   "r2": "c7b8",
+   "sf_r1": -787,
+   "sf_r2": -824
+  },
+  {
+   "id": "025/pgn-1/sprt-my_bot-vs-stockfish2100-20261208-201146.pgn#5/opening/0",
+   "tables": "cold",
+   "r1": "a1b3",
+   "r2": "e2e4",
+   "sf_r1": 3,
+   "sf_r2": 24
+  },
+  {
+   "id": "025/pgn-1/sprt-my_bot-vs-stockfish2100-20261208-201146.pgn#10/middlegame/132",
+   "tables": "cold",
+   "r1": "b5d7",
+   "r2": "h7g7",
+   "sf_r1": -579,
+   "sf_r2": -680
+  },
+  {
+   "id": "025/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201141.pgn#1/middlegame/42",
+   "tables": "cold",
+   "r1": "e2a6",
+   "r2": "e2h5",
+   "sf_r1": 723,
+   "sf_r2": 691
+  },
+  {
+   "id": "025/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201141.pgn#2/middlegame/31",
+   "tables": "cold",
+   "r1": "d4d3",
+   "r2": "b7f3",
+   "sf_r1": 251,
+   "sf_r2": 303
+  },
+  {
+   "id": "025/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201141.pgn#3/middlegame/64",
+   "tables": "cold",
+   "r1": "b1d3",
+   "r2": "e1g3",
+   "sf_r1": 227,
+   "sf_r2": 185
+  },
+  {
+   "id": "025/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201141.pgn#4/opening/10",
+   "tables": "cold",
+   "r1": "c1g5",
+   "r2": "c1f4",
+   "sf_r1": 204,
+   "sf_r2": 177
+  },
+  {
+   "id": "025/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201141.pgn#5/opening/15",
+   "tables": "cold",
+   "r1": "h8g6",
+   "r2": "a6a5",
+   "sf_r1": 36,
+   "sf_r2": 14
+  },
+  {
+   "id": "025/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201141.pgn#5/middlegame/45",
+   "tables": "cold",
+   "r1": "d5c4",
+   "r2": "d5e4",
+   "sf_r1": -262,
+   "sf_r2": -331
+  },
+  {
+   "id": "025/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201141.pgn#5/endgame/123",
+   "tables": "cold",
+   "r1": "f3f2",
+   "r2": "a3e3",
+   "sf_r1": -475,
+   "sf_r2": -505
+  },
+  {
+   "id": "025/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201141.pgn#6/opening/5",
+   "tables": "cold",
+   "r1": "h8g6",
+   "r2": "e7e5",
+   "sf_r1": -49,
+   "sf_r2": -25
+  },
+  {
+   "id": "025/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201141.pgn#10/opening/7",
+   "tables": "cold",
+   "r1": "e8d6",
+   "r2": "f8e6",
+   "sf_r1": -73,
+   "sf_r2": -87
+  },
+  {
+   "id": "025/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201141.pgn#11/opening/10",
+   "tables": "cold",
+   "r1": "a2a4",
+   "r2": "a2a3",
+   "sf_r1": 73,
+   "sf_r2": 55
+  },
+  {
+   "id": "025/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201141.pgn#12/middlegame/33",
+   "tables": "cold",
+   "r1": "e2d1",
+   "r2": "c6e7",
+   "sf_r1": -649,
+   "sf_r2": -672
+  },
+  {
+   "id": "025/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201213.pgn#2/middlegame/42",
+   "tables": "cold",
+   "r1": "b3b7",
+   "r2": "h2e2",
+   "sf_r1": -119,
+   "sf_r2": -118
+  },
+  {
+   "id": "025/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201213.pgn#3/middlegame/26",
+   "tables": "cold",
+   "r1": "f2f4",
+   "r2": "f1b5",
+   "sf_r1": -461,
+   "sf_r2": 515
+  },
+  {
+   "id": "025/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201213.pgn#4/opening/5",
+   "tables": "cold",
+   "r1": "b7b6",
+   "r2": "d8c6",
+   "sf_r1": -78,
+   "sf_r2": -30
+  },
+  {
+   "id": "025/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201213.pgn#4/middlegame/21",
+   "tables": "cold",
+   "r1": "f6c3",
+   "r2": "c6e5",
+   "sf_r1": 151,
+   "sf_r2": 140
+  },
+  {
+   "id": "025/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201213.pgn#5/opening/5",
+   "tables": "cold",
+   "r1": "c7c5",
+   "r2": "d7d5",
+   "sf_r1": -119,
+   "sf_r2": -18
+  },
+  {
+   "id": "025/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201213.pgn#6/opening/0",
+   "tables": "cold",
+   "r1": "d2d4",
+   "r2": "e2e4",
+   "sf_r1": 19,
+   "sf_r2": 27
+  },
+  {
+   "id": "025/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201213.pgn#8/opening/7",
+   "tables": "cold",
+   "r1": "h7h5",
+   "r2": "b8a7",
+   "sf_r1": -111,
+   "sf_r2": -47
+  },
+  {
+   "id": "025/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201213.pgn#9/opening/18",
+   "tables": "cold",
+   "r1": "f4e5",
+   "r2": "f1b5",
+   "sf_r1": -53,
+   "sf_r2": -5
+  },
+  {
+   "id": "025/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201213.pgn#12/endgame/83",
+   "tables": "cold",
+   "r1": "d7d6",
+   "r2": "g2c6",
+   "sf_r1": -53,
+   "sf_r2": -2
+  },
+  {
+   "id": "05/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201459.pgn#3/opening/14",
+   "tables": "cold",
+   "r1": "c4c5",
+   "r2": "e4e5",
+   "sf_r1": -14,
+   "sf_r2": -72
+  },
+  {
+   "id": "05/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201459.pgn#3/middlegame/28",
+   "tables": "cold",
+   "r1": "g1e2",
+   "r2": "e1f2",
+   "sf_r1": -623,
+   "sf_r2": -349
+  },
+  {
+   "id": "05/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201459.pgn#4/opening/3",
+   "tables": "cold",
+   "r1": "c8d6",
+   "r2": "a7a5",
+   "sf_r1": -77,
+   "sf_r2": -68
+  },
+  {
+   "id": "05/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201459.pgn#5/opening/4",
+   "tables": "cold",
+   "r1": "b2b3",
+   "r2": "g2g3",
+   "sf_r1": -7,
+   "sf_r2": -19
+  },
+  {
+   "id": "05/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201459.pgn#7/opening/2",
+   "tables": "cold",
+   "r1": "d4d5",
+   "r2": "c1e3",
+   "sf_r1": -10,
+   "sf_r2": -49
+  },
+  {
+   "id": "05/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201459.pgn#7/endgame/144",
+   "tables": "cold",
+   "r1": "g4g6",
+   "r2": "g4b4",
+   "sf_r1": -644,
+   "sf_r2": -591
+  },
+  {
+   "id": "05/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201459.pgn#9/opening/15",
+   "tables": "cold",
+   "r1": "e6e2",
+   "r2": "e6b6",
+   "sf_r1": -430,
+   "sf_r2": -94
+  },
+  {
+   "id": "05/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201459.pgn#10/middlegame/21",
+   "tables": "cold",
+   "r1": "d5c4",
+   "r2": "c8b8",
+   "sf_r1": -57,
+   "sf_r2": 27
+  },
+  {
+   "id": "05/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201459.pgn#11/opening/18",
+   "tables": "cold",
+   "r1": "h1f3",
+   "r2": "h1e4",
+   "sf_r1": -419,
+   "sf_r2": -40
+  },
+  {
+   "id": "05/pgn-1/sprt-my_bot-vs-stockfish2100-20261208-201550.pgn#2/middlegame/25",
+   "tables": "cold",
+   "r1": "f8h8",
+   "r2": "c8b6",
+   "sf_r1": 43,
+   "sf_r2": 67
+  },
+  {
+   "id": "05/pgn-1/sprt-my_bot-vs-stockfish2100-20261208-201550.pgn#4/opening/14",
+   "tables": "cold",
+   "r1": "e1f2",
+   "r2": "g2g3",
+   "sf_r1": -80,
+   "sf_r2": -155
+  },
+  {
+   "id": "05/pgn-1/sprt-my_bot-vs-stockfish2100-20261208-201550.pgn#4/middlegame/22",
+   "tables": "cold",
+   "r1": "a4b6",
+   "r2": "c1d1",
+   "sf_r1": -273,
+   "sf_r2": -288
+  },
+  {
+   "id": "05/pgn-1/sprt-my_bot-vs-stockfish2100-20261208-201550.pgn#5/endgame/89",
+   "tables": "cold",
+   "r1": "c4d6",
+   "r2": "c4e3",
+   "sf_r1": 9,
+   "sf_r2": 13
+  },
+  {
+   "id": "05/pgn-1/sprt-my_bot-vs-stockfish2100-20261208-201550.pgn#7/opening/14",
+   "tables": "cold",
+   "r1": "d4a4",
+   "r2": "f5e6",
+   "sf_r1": 93,
+   "sf_r2": 255
+  },
+  {
+   "id": "05/pgn-1/sprt-my_bot-vs-stockfish2100-20261208-201550.pgn#9/opening/19",
+   "tables": "cold",
+   "r1": "e8f6",
+   "r2": "a7a5",
+   "sf_r1": -100,
+   "sf_r2": -34
+  },
+  {
+   "id": "05/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201536.pgn#1/middlegame/23",
+   "tables": "cold",
+   "r1": "d4e5",
+   "r2": "c5d3",
+   "sf_r1": -296,
+   "sf_r2": -499
+  },
+  {
+   "id": "05/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201536.pgn#4/middlegame/75",
+   "tables": "cold",
+   "r1": "h6g6",
+   "r2": "h6g5",
+   "sf_r1": -638,
+   "sf_r2": -613
+  },
+  {
+   "id": "05/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201536.pgn#5/opening/18",
+   "tables": "cold",
+   "r1": "d4f5",
+   "r2": "f2f4",
+   "sf_r1": 76,
+   "sf_r2": 107
+  },
+  {
+   "id": "05/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201536.pgn#7/opening/16",
+   "tables": "cold",
+   "r1": "d1a4",
+   "r2": "c3e4",
+   "sf_r1": 35,
+   "sf_r2": -17
+  },
+  {
+   "id": "05/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201536.pgn#10/opening/9",
+   "tables": "cold",
+   "r1": "a7a6",
+   "r2": "e8c7",
+   "sf_r1": -89,
+   "sf_r2": -61
+  },
+  {
+   "id": "05/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201536.pgn#11/opening/2",
+   "tables": "cold",
+   "r1": "d2d3",
+   "r2": "b1c3",
+   "sf_r1": 11,
+   "sf_r2": 18
+  },
+  {
+   "id": "05/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201536.pgn#12/opening/13",
+   "tables": "cold",
+   "r1": "c6b4",
+   "r2": "e7e5",
+   "sf_r1": -34,
+   "sf_r2": 36
+  },
+  {
+   "id": "05/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201536.pgn#12/middlegame/49",
+   "tables": "cold",
+   "r1": "e6f5",
+   "r2": "a5a1",
+   "sf_r1": -29,
+   "sf_r2": -45
+  },
+  {
+   "id": "05/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201527.pgn#1/middlegame/24",
+   "tables": "cold",
+   "r1": "h4g5",
+   "r2": "d1f2",
+   "sf_r1": -86,
+   "sf_r2": -16
+  },
+  {
+   "id": "05/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201527.pgn#7/endgame/113",
+   "tables": "cold",
+   "r1": "e7d7",
+   "r2": "e7e4",
+   "sf_r1": -826,
+   "sf_r2": -829
+  },
+  {
+   "id": "05/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201527.pgn#8/opening/7",
+   "tables": "cold",
+   "r1": "f8f7",
+   "r2": "g8f7",
+   "sf_r1": -49,
+   "sf_r2": -40
+  },
+  {
+   "id": "05/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201527.pgn#9/middlegame/44",
+   "tables": "cold",
+   "r1": "c1b2",
+   "r2": "d2d4",
+   "sf_r1": -769,
+   "sf_r2": -694
+  },
+  {
+   "id": "05/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201527.pgn#10/middlegame/43",
+   "tables": "cold",
+   "r1": "c7c6",
+   "r2": "a8a6",
+   "sf_r1": -9993,
+   "sf_r2": -887
+  },
+  {
+   "id": "025/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201123.pgn#2/opening/12",
+   "tables": "warm",
+   "r1": "e1c3",
+   "r2": "b1g6",
+   "sf_r1": 224,
+   "sf_r2": 69
+  },
+  {
+   "id": "025/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201123.pgn#3/opening/0",
+   "tables": "warm",
+   "r1": "d2d4",
+   "r2": "c2c4",
+   "sf_r1": 7,
+   "sf_r2": 23
+  },
+  {
+   "id": "025/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201123.pgn#3/middlegame/30",
+   "tables": "warm",
+   "r1": "d3e3",
+   "r2": "f2e2",
+   "sf_r1": -716,
+   "sf_r2": -389
+  },
+  {
+   "id": "025/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201123.pgn#3/endgame/96",
+   "tables": "warm",
+   "r1": "h4g4",
+   "r2": "h4d4",
+   "sf_r1": 1,
+   "sf_r2": 2
+  },
+  {
+   "id": "025/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201123.pgn#5/opening/12",
+   "tables": "warm",
+   "r1": "d3f5",
+   "r2": "d1f2",
+   "sf_r1": 126,
+   "sf_r2": 177
+  },
+  {
+   "id": "025/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201123.pgn#6/opening/15",
+   "tables": "warm",
+   "r1": "d8e6",
+   "r2": "g8h6",
+   "sf_r1": -110,
+   "sf_r2": -143
+  },
+  {
+   "id": "025/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201123.pgn#7/opening/14",
+   "tables": "warm",
+   "r1": "f3e5",
+   "r2": "g2g3",
+   "sf_r1": -10,
+   "sf_r2": 36
+  },
+  {
+   "id": "025/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201123.pgn#9/opening/12",
+   "tables": "warm",
+   "r1": "g2g3",
+   "r2": "d3e5",
+   "sf_r1": 40,
+   "sf_r2": 25
+  },
+  {
+   "id": "025/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201123.pgn#11/opening/0",
+   "tables": "warm",
+   "r1": "d2d3",
+   "r2": "g2g4",
+   "sf_r1": 5,
+   "sf_r2": 32
+  },
+  {
+   "id": "025/pgn-1/sprt-my_bot-vs-stockfish2100-20261208-201146.pgn#1/opening/12",
+   "tables": "warm",
+   "r1": "d1e2",
+   "r2": "a1a3",
+   "sf_r1": -21,
+   "sf_r2": -26
+  },
+  {
+   "id": "025/pgn-1/sprt-my_bot-vs-stockfish2100-20261208-201146.pgn#3/opening/13",
+   "tables": "warm",
+   "r1": "d7d6",
+   "r2": "c6b7",
+   "sf_r1": 361,
+   "sf_r2": 499
+  },
+  {
+   "id": "025/pgn-1/sprt-my_bot-vs-stockfish2100-20261208-201146.pgn#5/opening/0",
+   "tables": "warm",
+   "r1": "a1b3",
+   "r2": "e2e4",
+   "sf_r1": 3,
+   "sf_r2": 24
+  },
+  {
+   "id": "025/pgn-1/sprt-my_bot-vs-stockfish2100-20261208-201146.pgn#7/opening/19",
+   "tables": "warm",
+   "r1": "e7e5",
+   "r2": "e7e6",
+   "sf_r1": -27,
+   "sf_r2": 103
+  },
+  {
+   "id": "025/pgn-1/sprt-my_bot-vs-stockfish2100-20261208-201146.pgn#9/opening/15",
+   "tables": "warm",
+   "r1": "a7a5",
+   "r2": "h8g7",
+   "sf_r1": -233,
+   "sf_r2": -221
+  },
+  {
+   "id": "025/pgn-1/sprt-my_bot-vs-stockfish2100-20261208-201146.pgn#11/opening/14",
+   "tables": "warm",
+   "r1": "d4d5",
+   "r2": "a2b1",
+   "sf_r1": -28,
+   "sf_r2": 30
+  },
+  {
+   "id": "025/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201141.pgn#2/middlegame/31",
+   "tables": "warm",
+   "r1": "b7f3",
+   "r2": "e6d7",
+   "sf_r1": 303,
+   "sf_r2": 35
+  },
+  {
+   "id": "025/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201141.pgn#5/opening/15",
+   "tables": "warm",
+   "r1": "d8e6",
+   "r2": "h8g6",
+   "sf_r1": 29,
+   "sf_r2": 36
+  },
+  {
+   "id": "025/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201141.pgn#5/middlegame/45",
+   "tables": "warm",
+   "r1": "d5c4",
+   "r2": "d5e4",
+   "sf_r1": -262,
+   "sf_r2": -331
+  },
+  {
+   "id": "025/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201141.pgn#7/opening/8",
+   "tables": "warm",
+   "r1": "d1c2",
+   "r2": "h2h4",
+   "sf_r1": -60,
+   "sf_r2": -41
+  },
+  {
+   "id": "025/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201141.pgn#8/opening/3",
+   "tables": "warm",
+   "r1": "b8a6",
+   "r2": "d7d5",
+   "sf_r1": -54,
+   "sf_r2": -29
+  },
+  {
+   "id": "025/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201141.pgn#10/opening/7",
+   "tables": "warm",
+   "r1": "e8d6",
+   "r2": "f8e6",
+   "sf_r1": -73,
+   "sf_r2": -87
+  },
+  {
+   "id": "025/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201141.pgn#11/opening/10",
+   "tables": "warm",
+   "r1": "h1g2",
+   "r2": "g1e3",
+   "sf_r1": 43,
+   "sf_r2": 73
+  },
+  {
+   "id": "025/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201141.pgn#11/middlegame/34",
+   "tables": "warm",
+   "r1": "a3b3",
+   "r2": "a3b4",
+   "sf_r1": 112,
+   "sf_r2": 102
+  },
+  {
+   "id": "025/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201141.pgn#12/middlegame/33",
+   "tables": "warm",
+   "r1": "e2d1",
+   "r2": "c6e7",
+   "sf_r1": -649,
+   "sf_r2": -672
+  },
+  {
+   "id": "025/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201141.pgn#12/endgame/105",
+   "tables": "warm",
+   "r1": "g7g6",
+   "r2": "a5a4",
+   "sf_r1": -573,
+   "sf_r2": -573
+  },
+  {
+   "id": "025/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201213.pgn#3/middlegame/26",
+   "tables": "warm",
+   "r1": "f2f4",
+   "r2": "f1c4",
+   "sf_r1": -461,
+   "sf_r2": -539
+  },
+  {
+   "id": "025/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201213.pgn#4/opening/5",
+   "tables": "warm",
+   "r1": "f6b6",
+   "r2": "d8c6",
+   "sf_r1": -130,
+   "sf_r2": -30
+  },
+  {
+   "id": "025/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201213.pgn#4/middlegame/21",
+   "tables": "warm",
+   "r1": "f6c3",
+   "r2": "c6e5",
+   "sf_r1": 151,
+   "sf_r2": 140
+  },
+  {
+   "id": "025/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201213.pgn#5/opening/5",
+   "tables": "warm",
+   "r1": "c7c5",
+   "r2": "a7a5",
+   "sf_r1": -119,
+   "sf_r2": -70
+  },
+  {
+   "id": "025/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201213.pgn#6/opening/0",
+   "tables": "warm",
+   "r1": "d2d4",
+   "r2": "e2e4",
+   "sf_r1": 19,
+   "sf_r2": 27
+  },
+  {
+   "id": "025/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201213.pgn#7/opening/4",
+   "tables": "warm",
+   "r1": "f2f4",
+   "r2": "f2f3",
+   "sf_r1": -56,
+   "sf_r2": -15
+  },
+  {
+   "id": "025/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201213.pgn#8/opening/7",
+   "tables": "warm",
+   "r1": "g8d5",
+   "r2": "b8a7",
+   "sf_r1": -60,
+   "sf_r2": -47
+  },
+  {
+   "id": "025/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201213.pgn#10/middlegame/47",
+   "tables": "warm",
+   "r1": "c6d8",
+   "r2": "f3f1",
+   "sf_r1": -924,
+   "sf_r2": 0
+  },
+  {
+   "id": "05/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201459.pgn#3/opening/14",
+   "tables": "warm",
+   "r1": "c4c5",
+   "r2": "e4e5",
+   "sf_r1": -14,
+   "sf_r2": -72
+  },
+  {
+   "id": "05/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201459.pgn#3/middlegame/28",
+   "tables": "warm",
+   "r1": "g1e2",
+   "r2": "e1f2",
+   "sf_r1": -623,
+   "sf_r2": -349
+  },
+  {
+   "id": "05/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201459.pgn#4/opening/3",
+   "tables": "warm",
+   "r1": "f7f5",
+   "r2": "c8d6",
+   "sf_r1": -63,
+   "sf_r2": -77
+  },
+  {
+   "id": "05/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201459.pgn#5/opening/4",
+   "tables": "warm",
+   "r1": "b2b3",
+   "r2": "g1f3",
+   "sf_r1": -7,
+   "sf_r2": -19
+  },
+  {
+   "id": "05/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201459.pgn#6/opening/13",
+   "tables": "warm",
+   "r1": "f6e4",
+   "r2": "c4c3",
+   "sf_r1": 43,
+   "sf_r2": 130
+  },
+  {
+   "id": "05/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201459.pgn#9/opening/15",
+   "tables": "warm",
+   "r1": "e6e2",
+   "r2": "a6d6",
+   "sf_r1": -430,
+   "sf_r2": -319
+  },
+  {
+   "id": "05/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201459.pgn#10/middlegame/21",
+   "tables": "warm",
+   "r1": "d5c4",
+   "r2": "c8b8",
+   "sf_r1": -57,
+   "sf_r2": 27
+  },
+  {
+   "id": "05/pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201459.pgn#11/opening/18",
+   "tables": "warm",
+   "r1": "h1f3",
+   "r2": "h1e4",
+   "sf_r1": -419,
+   "sf_r2": -40
+  },
+  {
+   "id": "05/pgn-1/sprt-my_bot-vs-stockfish2100-20261208-201550.pgn#1/opening/12",
+   "tables": "warm",
+   "r1": "f3e5",
+   "r2": "e1c3",
+   "sf_r1": 30,
+   "sf_r2": -84
+  },
+  {
+   "id": "05/pgn-1/sprt-my_bot-vs-stockfish2100-20261208-201550.pgn#2/middlegame/25",
+   "tables": "warm",
+   "r1": "f8h8",
+   "r2": "c8b6",
+   "sf_r1": 43,
+   "sf_r2": 67
+  },
+  {
+   "id": "05/pgn-1/sprt-my_bot-vs-stockfish2100-20261208-201550.pgn#4/opening/14",
+   "tables": "warm",
+   "r1": "e1f2",
+   "r2": "f1e2",
+   "sf_r1": -80,
+   "sf_r2": -103
+  },
+  {
+   "id": "05/pgn-1/sprt-my_bot-vs-stockfish2100-20261208-201550.pgn#4/middlegame/22",
+   "tables": "warm",
+   "r1": "a4b6",
+   "r2": "c1d1",
+   "sf_r1": -273,
+   "sf_r2": -288
+  },
+  {
+   "id": "05/pgn-1/sprt-my_bot-vs-stockfish2100-20261208-201550.pgn#5/opening/13",
+   "tables": "warm",
+   "r1": "d8c7",
+   "r2": "g5g4",
+   "sf_r1": -138,
+   "sf_r2": -187
+  },
+  {
+   "id": "05/pgn-1/sprt-my_bot-vs-stockfish2100-20261208-201550.pgn#6/opening/19",
+   "tables": "warm",
+   "r1": "g7g6",
+   "r2": "g7g5",
+   "sf_r1": -136,
+   "sf_r2": -93
+  },
+  {
+   "id": "05/pgn-1/sprt-my_bot-vs-stockfish2100-20261208-201550.pgn#7/opening/14",
+   "tables": "warm",
+   "r1": "d4a4",
+   "r2": "f5e6",
+   "sf_r1": 93,
+   "sf_r2": 255
+  },
+  {
+   "id": "05/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201536.pgn#2/middlegame/64",
+   "tables": "warm",
+   "r1": "e6e4",
+   "r2": "h1h4",
+   "sf_r1": -9994,
+   "sf_r2": -9995
+  },
+  {
+   "id": "05/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201536.pgn#4/endgame/101",
+   "tables": "warm",
+   "r1": "c6c5",
+   "r2": "c4d5",
+   "sf_r1": -653,
+   "sf_r2": -640
+  },
+  {
+   "id": "05/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201536.pgn#9/middlegame/33",
+   "tables": "warm",
+   "r1": "e6c7",
+   "r2": "f5e3",
+   "sf_r1": -828,
+   "sf_r2": -830
+  },
+  {
+   "id": "05/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201536.pgn#10/opening/9",
+   "tables": "warm",
+   "r1": "h7h5",
+   "r2": "e8c7",
+   "sf_r1": -49,
+   "sf_r2": -61
+  },
+  {
+   "id": "05/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201536.pgn#11/opening/2",
+   "tables": "warm",
+   "r1": "e2e4",
+   "r2": "d2d3",
+   "sf_r1": -52,
+   "sf_r2": 11
+  },
+  {
+   "id": "05/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201536.pgn#12/opening/13",
+   "tables": "warm",
+   "r1": "c6b4",
+   "r2": "e7e5",
+   "sf_r1": -34,
+   "sf_r2": 36
+  },
+  {
+   "id": "05/pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201536.pgn#12/middlegame/49",
+   "tables": "warm",
+   "r1": "e6f5",
+   "r2": "a5a1",
+   "sf_r1": -29,
+   "sf_r2": -45
+  },
+  {
+   "id": "05/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201527.pgn#1/endgame/148",
+   "tables": "warm",
+   "r1": "a6b5",
+   "r2": "a6a5",
+   "sf_r1": -9997,
+   "sf_r2": -9998
+  },
+  {
+   "id": "05/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201527.pgn#4/opening/10",
+   "tables": "warm",
+   "r1": "h2h3",
+   "r2": "d1c3",
+   "sf_r1": -100,
+   "sf_r2": -112
+  },
+  {
+   "id": "05/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201527.pgn#5/opening/2",
+   "tables": "warm",
+   "r1": "h1g3",
+   "r2": "d1h5",
+   "sf_r1": 37,
+   "sf_r2": 22
+  },
+  {
+   "id": "05/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201527.pgn#7/endgame/113",
+   "tables": "warm",
+   "r1": "e7e8",
+   "r2": "e7e4",
+   "sf_r1": -876,
+   "sf_r2": -829
+  },
+  {
+   "id": "05/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201527.pgn#8/opening/7",
+   "tables": "warm",
+   "r1": "a8a4",
+   "r2": "g8e6",
+   "sf_r1": -65,
+   "sf_r2": -37
+  },
+  {
+   "id": "05/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201527.pgn#9/middlegame/44",
+   "tables": "warm",
+   "r1": "c1b2",
+   "r2": "d2d4",
+   "sf_r1": -769,
+   "sf_r2": -694
+  },
+  {
+   "id": "05/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201527.pgn#10/middlegame/43",
+   "tables": "warm",
+   "r1": "c7c6",
+   "r2": "a8a6",
+   "sf_r1": -9993,
+   "sf_r2": -887
+  },
+  {
+   "id": "05/pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201527.pgn#11/opening/13",
+   "tables": "warm",
+   "r1": "a6b4",
+   "r2": "h7h5",
+   "sf_r1": -71,
+   "sf_r2": -101
+  }
+ ]
+}

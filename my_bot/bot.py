@@ -93,6 +93,7 @@ USE_ASP = True
 USE_NMP = True
 USE_LMR = True
 R2_PARAMS = {}       # R2a: Round 2 values (time_limit >= 0.45 s) of the SPSA parameters: name -> value
+POLICY_CLOCK = None       # replays / tests only: the clock whose policy applies (R2 overlay, verifier); None = time_limit
 USE_TT_KEEP = True   # an UPPER-bound store keeps the slot's old move for the same position (D1, night 2)
 USE_RFP = True
 USE_FUT = True
@@ -3414,7 +3415,7 @@ def _use_r2(time_limit):
 
 def get_move(board: chess.Board, time_limit: float) -> chess.Move:
     if R2_PARAMS or _R2_BASE[0] is not None:
-        _use_r2(time_limit)
+        _use_r2(time_limit if POLICY_CLOCK is None else POLICY_CLOCK)
     if USE_CORE and type(board) is chess.Board:
         start = time.perf_counter()
         try:
