@@ -3266,7 +3266,12 @@ def _choose_move(board, time_limit, start=None, core=False):
                 board.push(root_moves[0])
                 replies = list(board.legal_moves)
             if replies:
-                search(None if core else board, replies, {}, hard_deadline, soft_deadline)
+                global ROOT_PLY
+                ROOT_PLY += 1                  # C2c: the reply is one game ply later (200-ply rule)
+                try:
+                    search(None if core else board, replies, {}, hard_deadline, soft_deadline)
+                finally:
+                    ROOT_PLY -= 1
     except OutOfTime:
         pass
     except Exception as exc:            # a bug in the search must never cost the game
