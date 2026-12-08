@@ -79,6 +79,11 @@ WhatsApp group. Marked **[official]**, **[kit]**, **[organisers, WhatsApp]** or 
   it in the submission README; (2) the submission must be under 100 KB; (3) **keep it as a table evaluation**.
   Consequence: king-relative tables are fine as expanded lookup tables; runtime factor products / accumulator dot
   products (anything that computes like a network during the search) are out.
+- **8 Dec 2026** (answer to our question: bot.py produced from our readable source by an automatic build step that removes
+  comments, docstrings and extra whitespace; names unchanged; plain Python; no compression, encoding or exec; the tool
+  runs only on our machine): **allowed - "as long as the bot only needs numpy and chess to run, nothing else."**
+  Consequence: the compacted release build (python-minifier at build time) is fine; bot.py must import nothing beyond
+  the standard library, chess and numpy.
 - No other organiser rulings are recorded. Add new ones here with date and wording.
 
 ## 6. Team constraints and decisions [team] (ours, not organiser rules)
