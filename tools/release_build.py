@@ -12,7 +12,7 @@ Then (A1, 8 Dec) python-minifier 3.4.0 compacts the formatting with every name k
 data packed into strings). It writes code for the interpreter that runs it, so the build must run on Python 3.11.
 Gates on every build (the build fails loudly on any mismatch; --no-gates skips them for a quick size look):
 bench node count identical to the source, bench --selftest, check_bot 0 FAIL / 0 WARN, validate.py PASSED, size
-<= 97,000 bytes. The Docker smoke run (100 games at 0.25 s, 0 time losses) runs on the farm. The readable source stays in the repo (viva); dist/bot.py is what
+<= 97,000 bytes, imports only chess / numpy / standard library (organisers, 8 Dec). The Docker smoke run (100 games at 0.25 s, 0 time losses) runs on the farm. The readable source stays in the repo (viva); dist/bot.py is what
 gets tested in Docker and submitted.
 """
 
@@ -138,6 +138,26 @@ def run(cmd):
     return r.returncode, r.stdout + r.stderr
 
 
+def import_gate(code):
+    """Organisers' condition for the compacted build (8 Dec): the bot needs only chess, numpy and the standard
+    library. Every import in the final file, at any depth, must be one of those."""
+    allowed = {"chess", "numpy"} | set(sys.stdlib_module_names)
+    found = set()
+    for node in ast.walk(ast.parse(code)):
+        if isinstance(node, ast.Import):
+            found |= {a.name.split(".")[0] for a in node.names}
+        elif isinstance(node, ast.ImportFrom):
+            if node.level:
+                sys.exit("release gate FAILED: a relative import")
+            found.add((node.module or "").split(".")[0])
+        elif isinstance(node, ast.Call) and getattr(node.func, "id", None) == "__import__":
+            sys.exit("release gate FAILED: __import__() call")
+    bad = sorted(found - allowed)
+    if bad:
+        sys.exit(f"release gate FAILED: imports outside chess / numpy / standard library: {bad}")
+    print(f"  gate OK  imports: {', '.join(sorted(found))}")
+
+
 def gates(src_path, out_path):
     """Every release gate that runs here; exits non-zero on the first failure."""
     nodes = []
@@ -203,6 +223,7 @@ def main():
     print(f"{args.src}: {len(src.encode())} bytes -> stripped + W packed {stripped} -> minified {out}: {size} bytes")
     if size > MAX_BYTES:
         sys.exit(f"release gate FAILED: {size} bytes > {MAX_BYTES}")
+    import_gate(rel)
     if not args.no_gates:
         gates(Path(args.src), out)
         print(f"release build OK: {out} ({size} bytes)")
