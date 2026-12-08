@@ -56,4 +56,4 @@
 
 - r10 + r11: 12,000 games and 116,419 quiet positions (58,216 + 58,203). The r11 run used our engine at 3,000 nodes, recovered three failed runner jobs, skipped zero duplicates, and deleted all 20 artifacts after local verification. [r11 Actions](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48124481094)
 - Teacher 55c7221 passed 2,000/2,000 parity. Relabeling r10 at 16,000 nodes finished before r11 landed. C3 also passed parity and reproduced all 48 sampled labels and depths.
-- The next self-play batch uses only tuning starts under A1's updated workflow. [r12 Actions](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48150825801)
+- The next self-play batch uses only tuning starts. Replaced the four-game-per-runner attempt after runner shutdowns left it with zero artifacts. The replacement uses 20 shards of 300 games and two games per runner. [First attempt](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48150825801) · [Replacement](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48156397435)
