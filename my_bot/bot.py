@@ -2855,6 +2855,8 @@ def _c_insufficient(c):
 
 def _c_see(c, m):
     """see() on Core."""
+    if m >> 15 == 1:                   # castling (king onto its own rook's square) exchanges nothing
+        return 0
     f, to, promo = m & 63, m >> 6 & 63, m >> 12 & 7
     occ = (c.occ[0] | c.occ[1]) ^ _SQ[f]
     if m >> 15 == 2:
