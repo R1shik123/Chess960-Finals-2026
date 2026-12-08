@@ -1,0 +1,84 @@
+{
+ "positions": 300,
+ "nodes_per_search": 29800,
+ "clock": 0.25,
+ "total_nodes": 8664449,
+ "search_seconds": 161.2,
+ "eligible_quiets": 5654108,
+ "see_seconds": 13.33,
+ "unflagged_raised_alpha_rate": 0.0404,
+ "by_margin": {
+  "0": {
+   "flagged": 640786,
+   "flagged_share_of_eligible": 0.1133,
+   "subtree_nodes": 1593356,
+   "node_share": 0.1839,
+   "raised_alpha": 1877,
+   "cutoff": 1269,
+   "first_to_beat_a0": 1262,
+   "gives_check": 139559,
+   "pinned_attacker": 13526,
+   "raised_alpha_rate": 0.0029,
+   "raised_alpha_rate_pinned": 0.0222,
+   "raised_alpha_rate_check": 0.005,
+   "by_depth": {
+    "1": {
+     "flagged": 450515,
+     "raised_alpha": 1400
+    },
+    "2": {
+     "flagged": 190271,
+     "raised_alpha": 477
+    }
+   }
+  },
+  "50": {
+   "flagged": 602633,
+   "flagged_share_of_eligible": 0.1066,
+   "subtree_nodes": 1451118,
+   "node_share": 0.1675,
+   "raised_alpha": 1564,
+   "cutoff": 1043,
+   "first_to_beat_a0": 1045,
+   "gives_check": 137310,
+   "pinned_attacker": 12822,
+   "raised_alpha_rate": 0.0026,
+   "raised_alpha_rate_pinned": 0.0221,
+   "raised_alpha_rate_check": 0.0047,
+   "by_depth": {
+    "1": {
+     "flagged": 443141,
+     "raised_alpha": 1333
+    },
+    "2": {
+     "flagged": 159492,
+     "raised_alpha": 231
+    }
+   }
+  },
+  "100": {
+   "flagged": 535226,
+   "flagged_share_of_eligible": 0.0947,
+   "subtree_nodes": 1259302,
+   "node_share": 0.1453,
+   "raised_alpha": 852,
+   "cutoff": 620,
+   "first_to_beat_a0": 621,
+   "gives_check": 132219,
+   "pinned_attacker": 11528,
+   "raised_alpha_rate": 0.0016,
+   "raised_alpha_rate_pinned": 0.0207,
+   "raised_alpha_rate_check": 0.0038,
+   "by_depth": {
+    "1": {
+     "flagged": 381795,
+     "raised_alpha": 635
+    },
+    "2": {
+     "flagged": 153431,
+     "raised_alpha": 217
+    }
+   }
+  }
+ }
+}
