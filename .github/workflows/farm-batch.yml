@@ -91,8 +91,8 @@ jobs:
         run: |
           set -euo pipefail
           opts=()
-          for o in $A_OPTS; do [[ "$o" =~ ^[A-Z][A-Z0-9_]*=[0-9.]+$ ]] || { echo "bad option $o"; exit 1; }; opts+=(--a-opt "$o"); done
-          for o in $B_OPTS; do [[ "$o" =~ ^[A-Z][A-Z0-9_]*=[0-9.]+$ ]] || { echo "bad option $o"; exit 1; }; opts+=(--b-opt "$o"); done
+          for o in $A_OPTS; do [[ "$o" =~ ^[A-Z][A-Z0-9_]*=-?[0-9.]+$ ]] || { echo "bad option $o"; exit 1; }; opts+=(--a-opt "$o"); done
+          for o in $B_OPTS; do [[ "$o" =~ ^[A-Z][A-Z0-9_]*=-?[0-9.]+$ ]] || { echo "bad option $o"; exit 1; }; opts+=(--b-opt "$o"); done
           [[ "$ENGINE_A" =~ ^[A-Za-z0-9_./-]+$ && "$ENGINE_B" =~ ^[A-Za-z0-9_./-]+$ ]] || { echo "bad engine name"; exit 1; }
           [[ "$PAIRS" =~ ^[0-9]+$ && "$START" =~ ^[th]?[0-9]+$ ]] || { echo "bad pairs/start"; exit 1; }
           starts=""
