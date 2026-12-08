@@ -10,9 +10,9 @@ Actions runners. The farm tools take the repository from `FARM_REPO` (default: R
 |---|------|-------|--------|
 | 1 | Margin 0.010 + USE_TIME_GUARD: Docker smoke (100 games, pinned, fresh container per game), then merge | B1 | running |
 | 2 | DELTA 0.005 validation (pinned Docker, 1,000 g at 0.25 s + 500 at 0.5 s; every move <= limit + 40 ms) | B1 | running |
-| 3 | Scoreboard on the current main: stockfish2100 at 0.20 / 0.25 / 0.5 s, stockfish2300 at 0.25 / 0.5 s (400 games each; W / D / L, win %, score %, move times) | open (offered to Ishan) | starts after lane 1 merges |
-| 4 | Texel loop on the current main: every W merge needs H1 [0, 10] at 0.25 s AND [-10, 0] at 0.5 s (R2d), stockfish2400 at both clocks not worse than 1 SE, release-build gates | open (offered to Ishan) | waiting for Ishan |
-| 5 | Search-tweak SPRTs on the current main, [0, 10] at 0.25 s then [-10, 0] at 0.5 s: Q9 `USE_MTEXT=1`, Q7 `USE_WINCONT=1`, S6 one-reply extension when built | open (offered to Ishan) | waiting for Ishan |
+| 3 | Scoreboard on the current main: stockfish2100 at 0.20 / 0.25 / 0.5 s, stockfish2300 at 0.25 / 0.5 s (400 games each; W / D / L, win %, score %, move times) | Ishan | claimed; preparing fixed-length scoreboard on the public fork |
+| 4 | Texel loop on the current main: every W merge needs H1 [0, 10] at 0.25 s AND [-10, 0] at 0.5 s (R2d), stockfish2400 at both clocks not worse than 1 SE, release-build gates | Ishan | running 16,000-node Core relabel; both-clock and SF2400 gates on the public fork |
+| 5 | Search-tweak SPRTs on the current main, [0, 10] at 0.25 s then [-10, 0] at 0.5 s: Q9 `USE_MTEXT=1`, Q7 `USE_WINCONT=1`, S6 one-reply extension when built | Ishan | claimed; Q9 and Q7 queued for current-main checks on the public fork |
 | 6 | S4 lazy evaluation: timed CLOP of LAZY_MARGIN (150-600) at both clocks, then SPRT (branch p1/lazy2) | B1 | restarts after lane 1 merges |
 | 7 | E4 incremental king-relative tables: SPRT on the current main (branch p1/e4inc) | B1 | restarts after lane 1 merges |
 | 8 | CLOP, node-limited, S3 base: T0 (0.25 s) pruning + LMR/NMP; R2b (0.5 s) LMR + pruning | B1 | running |
