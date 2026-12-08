@@ -110,10 +110,6 @@ USE_CLOCK_BATCH = True    # S1: read the clock every CLOCK_BATCH nodes, every no
 CLOCK_BATCH = 256
 CLOCK_NEAR = 0.030
 USE_QS_TT = True          # Q1: quiescence probes and stores the main TT (depth-0 entries)
-USE_REP2 = False          # Q2: a history position is a draw if seen twice before, or once before at ply >= 2
-USE_PREWARM = False       # Q3: a clear best move after depth >= 6: play it, spend the rest on the replies
-PREWARM_GAP = 250
-USE_PTH = False           # Q4: quiet history indexed [turn][piece][to] instead of [turn][from][to]
 USE_HLMR = False          # Q4: LMR reduces history-good quiets one ply less, history-bad ones one more
 LMR_HIST_DIV = 1024
 USE_FSEE = False          # Q6: at depth <= 2 (non-PV, after one move) skip captures losing more than FSEE_MARGIN x depth
@@ -137,6 +133,72 @@ CASTLE_CENTER = 10        # ... extra per castling right while the king is still
 KFILE_SEMI = 10           # ... king-side file with no own pawn while the enemy has a rook or queen
 KFILE_OPEN = 20           # ... the same file with no pawns at all
 ROOK_TRAPPED = 40         # ... rook behind its own king on the back rank, no castling rights left
+# E4 king-relative tables (B1, trained by tools/e4_train.py on our own search labels, frozen eval): for each side,
+# its king square (flipped for Black, files mirrored when the king is on e-h) picks a row of U; every piece, seen
+# from that side (own / enemy x 6 types, same square transform, files folded to a-d) picks a row of V; the term is
+# sum_r U[kc][r][phase] * V[type * 32 + sq32][r] // 4096, White's sum minus Black's. Own constants, outside W.
+USE_KREL = False
+KREL_RANK = 4
+KREL_U = (
+    67,70,34,42,119,87,-68,-88,194,53,249,122,193,83,-193,-50,189,-6,-115,-25,160,-43,-244,-149,185,-42,-210,-2,224,104,-164,-57,
+    19,-6,94,67,98,89,-84,-77,46,60,51,19,48,1,-77,-87,-5,16,9,61,113,125,-88,-69,26,7,27,12,91,134,-20,-55,
+    -1,9,3,3,17,22,-20,-26,-6,55,-1,10,20,44,2,-22,11,24,-3,-6,8,27,-7,-44,26,21,10,23,16,52,-8,-24,
+    9,18,4,2,6,10,-6,-16,8,20,-3,1,5,-1,-6,-14,2,-6,-2,-14,4,9,-3,-4,0,-21,-3,-26,-2,-9,0,3,
+    -2,6,0,2,1,10,-1,-9,0,-8,0,-12,1,-5,-3,-7,-1,-7,0,-6,-1,-7,0,3,-2,-14,-1,-7,0,-7,0,9,
+    0,1,0,-4,1,-1,-1,-4,1,-1,1,-3,2,-2,-2,0,-1,-13,-1,-10,-1,-12,-1,7,2,-10,-1,-10,2,0,-2,2,
+    -1,-3,0,-2,-1,-4,1,3,-1,-3,-1,-2,-1,-5,0,2,0,9,-1,2,0,0,0,-5,1,2,0,0,1,2,-1,-4,
+    0,0,0,-1,0,1,-1,-1,0,1,0,1,0,2,0,-3,0,0,0,0,0,0,0,1,0,-1,0,0,0,0,0,1,
+)
+KREL_V = (
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,-111,-73,-93,90,-90,29,5,102,-90,6,-130,54,-125,29,-53,65,
+    -99,-41,-128,131,-67,-55,-103,69,-70,-98,-53,83,-86,44,-104,71,-76,-48,-102,94,-73,-24,-68,69,-45,-30,-76,52,-40,18,-67,105,
+    -62,-2,-69,76,-87,-79,-88,77,-63,-66,-80,107,-31,-41,-58,40,-49,51,-54,57,-55,-6,-59,62,-11,1,-37,32,-74,-38,-83,98,
+    -40,17,-45,57,-29,-14,-30,40,-7,3,-12,16,-22,-11,-26,28,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    6,-15,7,20,12,-26,3,10,7,25,22,-30,33,12,20,-20,14,-3,16,-16,-35,-3,-29,39,-5,30,4,22,-10,2,-11,-4,
+    6,-17,8,-11,-8,-26,12,30,6,-14,13,-14,31,-38,42,-22,0,41,9,13,-6,-13,19,-12,-32,-16,-35,1,-15,-2,16,13,
+    37,39,54,-44,-11,46,-13,9,-6,9,-4,8,-22,17,-2,-4,0,-19,13,3,4,-22,0,-5,-13,15,4,3,4,0,1,-10,
+    -8,-3,-15,12,-4,-16,-1,7,-4,13,-6,8,-8,-7,-16,1,5,0,4,-8,-11,8,-12,14,-6,3,-6,5,-15,-2,-20,18,
+    28,-11,43,-27,25,26,46,-24,38,25,1,-38,-11,14,14,-2,31,-15,43,-40,15,29,22,-20,15,53,19,-4,3,-57,-9,-6,
+    -20,-4,-9,14,6,-38,-3,-6,9,43,11,-3,-38,16,-32,13,-22,-19,-20,28,4,-36,11,-9,-11,-10,-10,9,-15,-6,9,9,
+    -28,-5,-32,35,-30,0,-38,45,-24,31,-23,26,-42,40,-24,27,15,-30,3,-27,5,7,3,-5,-7,-2,-12,0,7,19,16,-11,
+    -10,17,-12,6,19,-2,22,-21,11,5,16,-13,3,19,4,-8,-1,12,4,5,-1,3,-4,3,-15,-10,-14,15,0,-7,-7,-1,
+    -49,-151,18,36,-25,-24,-41,9,-9,-33,28,30,8,11,-23,-22,-6,4,-4,6,-15,3,-17,33,-10,-34,-13,16,-34,-5,-38,34,
+    9,8,14,-9,-8,79,-38,18,-8,-27,-15,-4,-15,-18,-17,12,-12,23,-9,16,1,53,-3,1,-29,-40,-14,18,-8,-5,-18,5,
+    5,-24,7,-5,0,1,-3,5,-23,-8,-32,27,-11,-5,-17,6,8,18,5,-7,-11,-7,-10,8,0,0,6,-1,-3,11,-6,6,
+    2,28,1,2,4,15,9,-6,-11,12,1,14,1,18,1,-2,3,-5,7,-13,7,11,21,-24,-3,2,1,-1,-3,0,-5,9,
+    26,-81,34,-31,32,9,46,-16,36,35,5,-39,26,69,23,-10,30,8,46,-33,35,-1,37,-23,39,29,22,-50,31,3,26,-22,
+    5,56,-5,-17,-10,-24,-15,-7,-4,21,-13,5,-17,26,-17,23,7,-27,-1,-15,-11,48,-5,3,-3,-3,4,-13,-1,-13,1,-9,
+    33,-29,34,-46,-25,-5,-17,22,-3,45,-4,-1,-38,30,-19,33,10,27,18,-11,5,58,18,3,7,25,19,-13,-43,4,-42,39,
+    -12,25,-1,11,-5,8,3,2,4,24,11,-14,-12,16,-1,6,14,-6,21,-20,3,4,7,-7,2,-5,-2,-5,5,-4,3,-6,
+    -1,0,-2,0,20,22,18,-20,-38,23,-33,46,-28,24,-9,10,1,23,27,-23,-2,2,3,2,1,8,26,-17,-2,-3,-14,5,
+    0,0,2,-3,-14,-3,-10,6,2,0,2,-4,-3,-2,-4,2,-2,0,-1,2,-2,0,0,2,0,0,0,0,1,1,0,0,
+    0,0,0,0,0,-1,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,-2,-1,-1,1,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,39,9,64,-59,21,33,42,-27,1,-4,12,-19,5,4,29,-24,
+    9,11,49,-41,32,0,35,-45,8,58,43,-24,41,44,84,-65,49,46,84,-62,48,69,75,-29,19,-4,61,-68,11,41,35,-40,
+    42,-17,61,-62,52,-10,9,-47,43,-32,14,-130,11,-8,67,-71,49,76,129,-84,4,34,20,-66,41,-43,11,-68,16,-38,57,-39,
+    55,53,119,-132,17,22,84,-45,36,-37,79,-49,66,-4,106,-35,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,
+    -1,-6,-3,4,10,-6,9,-11,4,2,5,-5,16,12,18,-18,10,31,10,-11,4,25,2,-7,-4,13,12,-1,8,7,15,-3,
+    6,42,-7,-2,-5,21,-20,11,-10,-18,-4,26,-2,11,-5,8,-26,-2,-42,31,13,20,18,-13,6,29,-6,1,30,-27,-2,-22,
+    -10,-13,-15,1,-18,-14,-27,25,36,-12,28,-14,10,10,-4,-23,-8,29,-12,5,-8,-8,6,18,-13,-40,13,20,34,-14,12,-52,
+    -16,-13,-21,14,42,17,32,-45,-12,18,17,8,-8,-25,-18,-13,-19,39,-10,17,11,30,16,-15,-38,17,-20,58,-26,-10,-9,8,
+    4,-7,5,-3,4,-3,2,-7,10,8,14,-9,0,1,2,-2,9,1,10,-6,-14,25,-18,18,-10,1,-10,8,0,7,-1,12,
+    -17,-16,-9,17,-21,4,-9,25,-9,8,1,7,-21,-6,-24,25,21,40,28,-24,38,9,29,-69,28,-35,39,-28,39,-57,19,-32,
+    27,-24,21,-38,-14,12,-5,18,-8,-43,14,6,3,-1,-3,11,21,-38,12,-22,-14,-11,-12,15,35,-21,-33,-53,-12,-50,-1,15,
+    -31,2,-34,46,-4,19,-5,-5,2,9,14,5,-2,-52,15,6,-38,-15,-27,44,-51,8,-34,63,-31,-11,-30,21,-6,32,-27,0,
+    -13,2,-17,11,-15,5,-9,21,-5,-8,-9,12,-1,7,11,-7,-7,5,-13,18,-13,-13,2,20,-1,-13,0,2,-5,20,11,7,
+    -9,-4,-14,16,15,27,4,-6,-6,-9,-9,5,-3,-12,7,0,-2,12,-2,0,-3,-6,-5,-2,21,6,24,-28,1,-8,6,-5,
+    16,-6,15,-16,10,-7,17,-4,19,11,19,-13,7,-10,18,-11,-7,15,-16,10,27,-54,37,-40,10,29,14,-1,-5,-30,-7,-12,
+    -3,12,-9,-1,13,16,20,-30,-23,35,4,14,22,-41,12,-38,3,58,-14,-45,10,36,30,4,-13,-6,3,31,-6,25,36,-40,
+    -23,14,-23,30,-3,21,-4,5,-5,2,-2,6,-1,5,-2,2,-3,74,2,26,8,29,-13,-16,-7,-4,-9,15,-4,-18,-12,-2,
+    -27,-14,-29,24,-18,9,-15,27,-19,2,-28,22,33,6,32,-28,-48,-12,-44,56,21,25,21,-15,15,2,16,0,4,-33,2,-4,
+    4,45,5,8,2,-17,-13,-3,8,4,-1,-2,-4,9,-14,11,12,23,9,2,0,15,17,5,11,-10,20,0,21,-10,23,-25,
+    -44,17,-46,51,-14,-38,-17,8,-7,31,-13,15,-13,-1,-23,-7,-26,-32,-34,29,-24,-26,-39,17,-31,28,-31,16,6,-9,15,11,
+    0,0,2,0,-1,0,0,1,0,0,1,0,0,0,1,0,0,0,1,0,0,0,-1,1,1,1,1,0,0,-1,-1,0,
+    0,3,5,2,0,0,-5,1,0,0,-9,9,1,-3,-2,1,0,0,-2,1,1,4,-2,1,2,3,1,-4,-3,0,-2,0,
+    3,6,13,-7,4,5,13,-2,-4,3,6,-2,2,4,1,-9,-14,-19,-21,18,5,-5,-1,-5,4,1,-9,0,2,-6,36,-16,
+    -20,-22,-28,33,-23,6,11,20,-19,-17,-11,-2,6,25,10,-17,-20,61,4,22,-25,30,-30,-9,11,-23,5,-14,21,37,18,-12,
+)
 USE_CORRIDOR = False      # E6: pieces standing where castling needs empty squares, per right still held
 CORRIDOR_BLOCK = 6
 USE_DEVDEF = False        # E7: development deficit (opponent's developed minors - own >= 2), squared
@@ -1353,6 +1415,61 @@ _CORRIDOR = {(k, r): _corridor(k, r) for base in (0, 56) for k in range(base, ba
              for r in range(base, base + 8) if k != r}
 
 
+def _krel_tables():
+    """E4: expand U . V into [king square 32][feature 384] mg and eg tables once, at import."""
+    U, V = KREL_U, KREL_V
+    r = KREL_RANK
+    mg = [[0] * 384 for _ in range(32)]
+    eg = [[0] * 384 for _ in range(32)]
+    for kc in range(32):
+        u = U[kc * r * 2:(kc + 1) * r * 2]
+        for f in range(384):
+            v = V[f * r:(f + 1) * r]
+            mg[kc][f] = sum(u[2 * i] * v[i] for i in range(r)) // 4096
+            eg[kc][f] = sum(u[2 * i + 1] * v[i] for i in range(r)) // 4096
+    return mg, eg
+
+
+_KR_MG, _KR_EG = _krel_tables()
+# _KR_SQ[t][sq]: square index (rank * 4 + folded file) after the transform t = flip (0 / 56) | mirror (0 / 7)
+_KR_SQ = {t: [((s ^ t) >> 3) * 4 + min((s ^ t) & 7, 7 - ((s ^ t) & 7)) for s in range(64)] for t in (0, 7, 56, 63)}
+
+
+def _krel(board, occ_w, occ_b):
+    """E4: (mg, eg) of the king-relative tables, White's view."""
+    mg = eg = 0
+    for side, own, sign in ((chess.WHITE, occ_w, 1), (chess.BLACK, occ_b, -1)):
+        k = board.king(side)
+        if k is None:
+            return 0, 0
+        flip = 0 if side else 56
+        ks = k ^ flip
+        mir = 7 if (ks & 7) > 3 else 0
+        ks ^= mir
+        kc = (ks >> 3) * 4 + (ks & 7)
+        tm, te, sqm = _KR_MG[kc], _KR_EG[kc], _KR_SQ[flip | mir]
+        smg = seg = 0
+        for t, bb in ((0, board.pawns), (32, board.knights), (64, board.bishops), (96, board.rooks),
+                      (128, board.queens), (160, board.kings)):
+            b = bb & own
+            while b:
+                lsb = b & -b
+                f = t + sqm[lsb.bit_length() - 1]
+                smg += tm[f]
+                seg += te[f]
+                b ^= lsb
+            b = bb & ~own & board.occupied
+            while b:
+                lsb = b & -b
+                f = t + 192 + sqm[lsb.bit_length() - 1]
+                smg += tm[f]
+                seg += te[f]
+                b ^= lsb
+        mg += sign * smg
+        eg += sign * seg
+    return mg, eg
+
+
 def _can_win(board, own):
     bishops = (board.bishops & own).bit_count()
     return own & (board.pawns | board.rooks | board.queens) or bishops >= 2 or (bishops and board.knights & own)
@@ -1481,6 +1598,10 @@ def evaluate(board):
         if USE_PASSER_KING and USE_EVAL_A4 and (wpass or bpass):
             eg += _passer_king(board, wpass, bpass, occ_w, occ_b)
 
+    if USE_KREL:
+        kmg, keg = _krel(board, occ_w, occ_b)
+        mg += kmg
+        eg += keg
     phase = knights.bit_count() + bishops.bit_count() + 2 * rooks.bit_count() + 4 * queens.bit_count()
     if phase > 24:
         phase = 24
@@ -1519,7 +1640,6 @@ _SEEN = [0.0, 0.0]           # S0c: the last clock reading, and when the deadlin
 KILLERS = [[0, 0] for _ in range(MAX_PLY)]                       # two quiet cutoff moves per ply
 HISTORY = [[[0] * 64 for _ in range(64)] for _ in (0, 1)]        # [turn][from][to] quiet-move scores
 REP = set()                  # keys of earlier game positions that can still repeat
-REP_CNT = {}                 # Q2: how often each of them occurred
 _CONT = [CONTEMPT]           # Q7: the contempt of the move being searched
 LAST_ROOT_SCORE = None       # Q7: the previous move's final root score (our point of view)
 _PANIC = [0.0, 0.0, False]   # P1: normal deadline, panic deadline, panic allowed in this search
@@ -1565,51 +1685,8 @@ on_options_changed()
 
 
 USE_FASTBOARD = True
-USE_ZOB = False           # S3a step 2: with FastBoard, an incremental Zobrist key replaces _key_std's tuple hash
-
-
-def _zobrist():
-    """Deterministic 64-bit keys (xorshift): pieces [color][type][square], castling-right squares,
-    en passant squares, side to move."""
-    x, out = 0x9E3779B97F4A7C15, []
-    for _ in range(2 * 7 * 64 + 64 + 64 + 1):
-        x ^= (x << 13) & 0xFFFFFFFFFFFFFFFF
-        x ^= x >> 7
-        x ^= (x << 17) & 0xFFFFFFFFFFFFFFFF
-        out.append(x)
-    zp = [[out[(c * 7 + t) * 64:(c * 7 + t + 1) * 64] for t in range(7)] for c in (0, 1)]
-    return zp, out[896:960], out[960:1024], out[1024]
-
-
-_ZP, _ZC, _ZE, _ZS = _zobrist()
-
-
-def _zep(b):
-    """En passant square that matters for the key: only when a pawn of the side to move can take."""
-    ep = b.ep_square
-    if ep is not None and chess.BB_PAWN_ATTACKS[not b.turn][ep] & b.pawns & b.occupied_co[b.turn]:
-        return ep
-    return None
-
-
-def _zob_full(b):
-    z = 0 if b.turn else _ZS
-    for c in (0, 1):
-        own = b.occupied_co[c]
-        for t, bb in ((1, b.pawns), (2, b.knights), (3, b.bishops), (4, b.rooks), (5, b.queens), (6, b.kings)):
-            zt = _ZP[c][t]
-            for sq in chess.scan_forward(bb & own):
-                z ^= zt[sq]
-    for sq in chess.scan_forward(b.castling_rights):
-        z ^= _ZC[sq]
-    e = _zep(b)
-    if e is not None:
-        z ^= _ZE[e]
-    return z
-
-
 class _Undo:
-    __slots__ = ("piece", "victim", "occupied", "rights", "ep", "clock", "checks", "memo", "psq", "zob")
+    __slots__ = ("piece", "victim", "occupied", "rights", "ep", "clock", "checks", "memo", "psq")
 
     def __init__(self, board, piece, victim):
         self.piece = piece
@@ -1621,7 +1698,6 @@ class _Undo:
         self.memo = board._memo
         self.checks = board._checks
         self.psq = board._psq
-        self.zob = board._zob
 
 
 class FastBoard(chess.Board):
@@ -1629,7 +1705,6 @@ class FastBoard(chess.Board):
     _checks = None
     _memo = None
     _psq = None                        # S3a: incremental (mg, eg) material + PST, White's view; None = recompute
-    _zob = None                        # S3a step 2: incremental Zobrist key; None = recompute
     _positions = {}
     _names = (None, "pawns", "knights", "bishops", "rooks", "queens", "kings")
 
@@ -1668,10 +1743,6 @@ class FastBoard(chess.Board):
         if not move:
             self._stack.append(_Undo(self, 0, 0))
             self.move_stack.append(move)
-            z = self._zob
-            if z is not None:
-                e = _zep(self)
-                self._zob = z ^ _ZS ^ (_ZE[e] if e is not None else 0)
             self.ep_square = None
             self.fullmove_number += not us
             self.halfmove_clock += 1
@@ -1688,19 +1759,13 @@ class FastBoard(chess.Board):
                 super().push(move)
             finally:
                 self._types_suspended = False
-            self._checks = self._memo = self._psq = self._zob = None
+            self._checks = self._memo = self._psq = None
             return
         pt = self.piece_type_at(src)
         name = self._names[pt]
         capture = bool(self.occupied & b)
         victim = self._names[self.piece_type_at(dst)] if capture else None
         vt = self._types[dst] or 0
-        z = self._zob
-        if z is not None:
-            e = _zep(self)
-            if e is not None:
-                z ^= _ZE[e]
-            rights0 = self.castling_rights
         self._stack.append(_Undo(self, pt, vt))
         self._types[src], self._types[dst] = None, pt
         ps = self._psq
@@ -1733,25 +1798,11 @@ class FastBoard(chess.Board):
         self.fullmove_number += not us
         self.turn = not us
         self._checks = self._memo = None
-        if z is not None:
-            zt = _ZP[us][pt]
-            z ^= _ZS ^ zt[src] ^ zt[dst]
-            if vt:
-                z ^= _ZP[not us][vt][dst]
-            d = rights0 ^ self.castling_rights
-            while d:
-                lsb = d & -d
-                z ^= _ZC[lsb.bit_length() - 1]
-                d ^= lsb
-            e = _zep(self)
-            if e is not None:
-                z ^= _ZE[e]
-            self._zob = z
 
     def pop(self):
         undo = self._stack[-1]
         if not isinstance(undo, _Undo):
-            self._checks = self._memo = self._psq = self._zob = None
+            self._checks = self._memo = self._psq = None
             self._types = None
             return super().pop()
         self._stack.pop()
@@ -1760,7 +1811,7 @@ class FastBoard(chess.Board):
             self.fullmove_number -= self.turn
             self.turn = not self.turn
             self.halfmove_clock, self.ep_square = undo.clock, undo.ep
-            self._checks, self._memo, self._psq, self._zob = undo.checks, undo.memo, undo.psq, undo.zob
+            self._checks, self._memo, self._psq = undo.checks, undo.memo, undo.psq
             return move
         if self._types is not None:
             self._types[move.from_square] = undo.piece
@@ -1779,7 +1830,7 @@ class FastBoard(chess.Board):
         self.occupied = undo.occupied
         self.castling_rights, self.ep_square = undo.rights, undo.ep
         self.halfmove_clock, self._checks, self._memo = undo.clock, undo.checks, undo.memo
-        self._psq, self._zob = undo.psq, undo.zob
+        self._psq = undo.psq
         return move
 
     def root(self):
@@ -2071,7 +2122,6 @@ class FastBoard(chess.Board):
                     (blockers & _SQ[src] and not chess.BB_RAYS[king][src] & _SQ[dst]))
 
 
-
 def _key_std(b):
     """Position key for standard boards (docs/ENGINE.md, "_key_std": en passant 64, top bits)."""
     p, n, bi, r, q, k, w = b.pawns, b.knights, b.bishops, b.rooks, b.queens, b.kings, b.occupied_co[chess.WHITE]
@@ -2082,11 +2132,6 @@ def _key_std(b):
 
 
 def _key_fast(board):
-    if USE_ZOB:
-        z = board._zob
-        if z is None:
-            board._zob = z = _zob_full(board)
-        return z
     memo = board._node()
     key = memo.get("repetition key")
     if key is None:
@@ -2151,14 +2196,9 @@ def _insufficient(board):
     return board.is_insufficient_material()
 
 
-def _hrow(board, m):
-    """History row of quiet move m: its from-square, or with USE_PTH the moving piece type."""
-    return (board.piece_type_at(m.from_square) or m.drop or 0) if USE_PTH else m.from_square
-
-
-def _hist_add(table, m, bonus, board=None):
+def _hist_add(table, m, bonus):
     """History update with gravity: entries saturate at +/-16384 instead of growing forever."""
-    row = table[_hrow(board, m) if USE_PTH else m.from_square]
+    row = table[m.from_square]
     h = row[m.to_square]
     row[m.to_square] = h + bonus - h * abs(bonus) // 16384
 
@@ -2269,7 +2309,7 @@ def order_moves(board, moves, ply):
             elif e == k2:
                 s = 990_000
             else:
-                s = hist[(piece_type_at(m.from_square) or m.drop or 0) if USE_PTH else m.from_square][m.to_square]
+                s = hist[m.from_square][m.to_square]
         scored.append((s, m))
     scored.sort(key=itemgetter(0), reverse=True)
     return [m for _, m in scored]
@@ -2457,7 +2497,7 @@ def negamax(board, depth, alpha, beta, ply, pv):
     # the current path counts as a draw by repetition; so do the 50-move rule, the 200-ply
     # game limit and insufficient material.
     key = KEY(board)
-    if key in PATH or (key in REP and (not USE_REP2 or ply >= 2 or REP_CNT[key] >= 2)):
+    if key in REP or key in PATH:
         return draw_score(ply)
     if board.halfmove_clock >= 100 or board.ply() >= 200:
         # The referee checks checkmate before these limits: a mate on the move that
@@ -2598,7 +2638,7 @@ def negamax(board, depth, alpha, beta, ply, pv):
                     if not checks:
                         r = LMR[min(depth, 63)][min(searched, 63)] + (0 if pv else 1) - improving
                         if USE_HLMR:       # Q4: history-good quiets one ply less, history-bad one more
-                            h = HISTORY[board.turn][_hrow(board, m)][m.to_square]
+                            h = HISTORY[board.turn][m.from_square][m.to_square]
                             r -= max(-1, min(1, int(h / LMR_HIST_DIV)))
                         r = max(0, min(r, depth - 2, 1 if depth < LMR_SHALLOW else depth))
                 board.push(m)
@@ -2627,9 +2667,9 @@ def negamax(board, depth, alpha, beta, ply, pv):
                                     killers[0] = best_move
                                 bonus = depth * depth
                                 hist = HISTORY[board.turn]
-                                _hist_add(hist, m, bonus, board)
+                                _hist_add(hist, m, bonus)
                                 for q in quiets:
-                                    _hist_add(hist, q, -bonus, board)
+                                    _hist_add(hist, q, -bonus)
                             cut = True
                             break
                 if quiet:
@@ -2701,13 +2741,10 @@ def _build_rep(board):
     STANDARD = type(board) in (chess.Board, FastBoard)
     KEY = _key_fast if type(board) is FastBoard else _key_std if STANDARD else _key_any
     REP.clear()
-    REP_CNT.clear()
     b = board.copy()
     for _ in range(min(b.halfmove_clock, len(b.move_stack))):
         b.pop()
-        k = KEY(b)
-        REP.add(k)
-        REP_CNT[k] = REP_CNT.get(k, 0) + 1
+        REP.add(KEY(b))
 
 
 def _iterate(board, root_moves, result, max_depth):
@@ -2763,11 +2800,6 @@ def _iterate(board, root_moves, result, max_depth):
         root_moves.remove(move)        # the best move is searched first next time
         root_moves.insert(0, move)
         TT[key & TT_MASK] = (key, depth, EXACT, score, enc(move), GEN, None)
-        if USE_PREWARM and depth >= 6 and len(scores) >= 2 and score > -500 and abs(score) < MATE_BOUND:
-            second = max(s for m, s in scores.items() if m != move)
-            if score - second >= PREWARM_GAP:
-                result["prewarm"] = True   # Q3: decided; get_move spends the rest on the replies
-                return
 
 
 def search(board, root_moves, result, hard_deadline, soft_deadline):
@@ -2886,19 +2918,11 @@ def _choose_move(board, time_limit, start=None):
     if sticky:                          # a FastBoard fallback stays recorded for the whole game
         LAST_INFO["fast_fallback"] = True
     stack_size = len(board.move_stack)
-    root_scores = None
     _SEEN[0] = _SEEN[1] = 0.0
     try:
         if len(root_moves) > 1:
             search(board, root_moves, result, hard_deadline, soft_deadline)
             _PANIC[2] = False
-            if result.get("prewarm") and result.get("move") in root_moves:
-                LAST_INFO["prewarm"] = result["depth"]
-                root_scores = dict(ROOT_SCORES)    # the draw guard needs the root's scores, not the replies'
-                board.push(result["move"])
-                replies = list(board.legal_moves)
-                if replies:
-                    search(board, replies, {}, hard_deadline, soft_deadline)
         else:
             _PANIC[2] = False
             # Forced move: spend the time searching the opponent's reply instead, which
@@ -2914,9 +2938,6 @@ def _choose_move(board, time_limit, start=None):
     finally:
         while len(board.move_stack) > stack_size:   # undo whatever the search left pushed
             board.pop()
-        if root_scores is not None:
-            ROOT_SCORES.clear()
-            ROOT_SCORES.update(root_scores)
 
     move = result.get("move")
     if move in root_moves and len(root_moves) > 1 and result.get("score", 0) >= GUARD_SCORE:
