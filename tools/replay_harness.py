@@ -68,10 +68,14 @@ with open(a.out, "w") as out:
         for x in mv: board.push(x)
         warm = None
         if any(arm.get("tables") == "warm" for arm in arms):        # one shared warm prefix for every warm arm
+            wclocks = {arm["clock"] for arm in arms if arm.get("tables") == "warm"}
+            if len(wclocks) != 1:
+                raise SystemExit("warm arms must share one clock (the shared warm prefix is played under it)")
+            wclock = wclocks.pop()
             cold(); reset_opts(); prefix = start.copy(); own = 0
             for i, x in enumerate(mv):
                 if prefix.turn == board.turn and i >= len(mv) - 2 * a.warm_moves:
-                    run(prefix, a.warm_nodes); own += 1
+                    run(prefix, a.warm_nodes, wclock); own += 1
                 prefix.push(x)
             warm = snapshot()
         for arm in arms:
