@@ -5,7 +5,7 @@ Main at the time of writing: a826f3e+ (bot.py play identical to 1130e73 + C3 a60
 ## 1. Corrected clock-selection replay
 - A1's POLICY_CLOCK (2dc6f87) merged; tools/test_policy_clock.py R2 -> R1 -> R2: PASS (R1 restores base values,
   0 verifier nodes). replay_harness arms must name clock 0.25 / 0.5; rows record clock, overlay, verify_eligible,
-  verify_nodes, actual_nodes. Warm prefixes now run under the warm arms' clock (B1 fix 7f…, mixed-clock warm arms
+  verify_nodes, actual_nodes. Warm prefixes now run under the warm arms' clock (B1 fix 39b9e8f, mixed-clock warm arms
   rejected). tools/review_steps.py replays under the game's clock.
 - The 264-root Round 2 budget comparison (12.6k vs 29.8k) stands: R2_PARAMS is empty on main, so the overlay could not
   differ. Result: 29.8k changes the move on 23.9% of roots; teacher-better 24 / worse 13 (cold), 23 / 9 (warm); the
