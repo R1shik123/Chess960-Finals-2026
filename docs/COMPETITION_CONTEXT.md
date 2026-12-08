@@ -84,6 +84,11 @@ WhatsApp group. Marked **[official]**, **[kit]**, **[organisers, WhatsApp]** or 
   runs only on our machine): **allowed - "as long as the bot only needs numpy and chess to run, nothing else."**
   Consequence: the compacted release build (python-minifier at build time) is fine; bot.py must import nothing beyond
   the standard library, chess and numpy.
+- **8 Dec 2026, 13:18 IST** (arena setup): **each bot gets its own container in which only the bot runs; a new container
+  every game; everything else (referee, opponent) runs outside it; moves alternate, so only our bot is thinking during
+  our move.** Consequences: CPU throttling from other busy processes in our container cannot happen (the runners'
+  ~100 ms freezes came from that); the time margin is validated in a bot-alone setup; every game starts in a fresh
+  process and container (cold first move: check first-move times in fresh containers).
 - No other organiser rulings are recorded. Add new ones here with date and wording.
 
 ## 6. Team constraints and decisions [team] (ours, not organiser rules)
