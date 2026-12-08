@@ -426,3 +426,13 @@ B1's report, decisions:
   freeze risk (~1 forfeit-sized freeze per 30k-70k moves; ~7-15% chance of one over Rounds 1 + 2) as negligible versus
   +94.6 (0.25 s) / +35.1 (0.5 s). No quota-avoiding sleeps. Freeze-caused losses in mirror-harness gates are reported
   as environment events, not code failures. The time push (D1-086) proceeds on the same terms.
+- D1-088 Governance (Rishik, 9 Dec ~01:00 IST): Codex's overall plan is the master plan (nothing removed without
+  Rishik's approval; A1 may add). BUILDER (B1) owns implementation, testing, packaging and the RELEASE DECISION; every
+  queued item keeps moving; the release gates select the ZIP. Codex reviews once per day, plus a second review only for
+  a concrete question (a reproducible mate / draw discrepancy; a combined build that loses despite individual wins; a
+  strength gain with more referee timeouts), sent with the smallest reproducing position or timing trace and the exact
+  release configuration. Work never waits for a review. THURSDAY FREEZE: fallback commit + ZIP hash, and one row per
+  candidate (switches, baseline, completed opening pairs, score and uncertainty at each clock, time losses, next
+  decision). FRIDAY 06:00 IST: select the finalist and start the combined match immediately; send the updated packet
+  for review once results can inform the RELEASE DECISION at 17:30 IST. A1 owns hardware use and builds assigned items
+  for B1 to test.
