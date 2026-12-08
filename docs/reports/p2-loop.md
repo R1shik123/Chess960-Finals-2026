@@ -51,3 +51,9 @@
 - Post-5B W versus 8503149 W reached H1 with +38.2 ± 20.7 Elo over 840 games, LLR +3.33, 0 time losses. [Final wave](https://github.com/R1shik123/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48090883164)
 - Reverse orientation was undecided after 1,080 games at -14.2 ± 18.4 Elo, LLR -0.98, with 0 time losses. This includes the recovered 30-game shard. Later waves reuse starts on the 240-position holdout.
 - The result so far favors the post-5B weights on this pinned search. The reverse direction continues on the public fork. [Resumed wave](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48125013368)
+
+## Round 7 data and relabeling (8 Dec)
+
+- r10 + r11: 12,000 games and 116,419 quiet positions (58,216 + 58,203). The r11 run used our engine at 3,000 nodes, recovered three failed runner jobs, skipped zero duplicates, and deleted all 20 artifacts after local verification. [r11 Actions](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48124481094)
+- Teacher 55c7221 passed 2,000/2,000 parity. Relabeling r10 at 16,000 nodes finished before r11 landed. C3 also passed parity and reproduced all 48 sampled labels and depths.
+- The next self-play batch uses only tuning starts under A1's updated workflow. [r12 Actions](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48150825801)
