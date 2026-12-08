@@ -1,0 +1,471 @@
+[
+ {
+  "index": 1,
+  "game_id": "ishan/review_fix.pgn#4",
+  "ply": 19,
+  "fen": "r2k2r1/bppbp1pp/5qn1/p2p1p2/P3nP1P/BPP1P1P1/3P1N2/RBK1NQR1 b kq - 0 10",
+  "clock": 0.25,
+  "class": "PERSISTENT-DISAGREEMENT",
+  "candidates": {
+   "played": {
+    "move": "a7e3",
+    "sf_root": -312,
+    "line": [
+     "a7e3",
+     "f2e4",
+     "f5e4",
+     "d2e3",
+     "f6c3",
+     "e1c2"
+    ],
+    "steps": [
+     {
+      "ply": 1,
+      "move": "a7e3",
+      "to_move": "them",
+      "sf": -304,
+      "sf_pv": [
+       "f2e4",
+       "f5e4",
+       "d2e3",
+       "f6c3",
+       "e1c2",
+       "e7e6"
+      ],
+      "our_free": {
+       "move": "f2e4",
+       "score": -21,
+       "depth": 8,
+       "score_us": 21
+      },
+      "our_forced": {
+       "move": "f2e4",
+       "score": -31,
+       "depth": 8,
+       "reply": "f2e4",
+       "score_us": 31
+      },
+      "static_us": 112,
+      "families_us": {
+       "MAT_P": 90,
+       "PST_P": -25,
+       "PST_N": 43,
+       "PST_B": 14,
+       "PST_Q": -25,
+       "PST_K": -24,
+       "MOB_N": -6,
+       "MOB_B": 21,
+       "MOB_R": 20,
+       "MOB_Q": 10,
+       "shelter": -6,
+       "castle_rights": 14,
+       "undeveloped": 18,
+       "tempo": -7,
+       "king_attack": 4,
+       "threats": -29
+      }
+     },
+     {
+      "ply": 2,
+      "move": "f2e4",
+      "to_move": "us",
+      "sf": -300,
+      "sf_pv": [
+       "f5e4",
+       "d2e3",
+       "f6c3",
+       "e1c2",
+       "e7e6",
+       "b1a2"
+      ],
+      "our_free": {
+       "move": "f5e4",
+       "score": 31,
+       "depth": 7,
+       "score_us": 31
+      },
+      "our_forced": {
+       "move": "f5e4",
+       "score": -2,
+       "depth": 8,
+       "reply": "f5e4",
+       "score_us": -2
+      },
+      "static_us": -195,
+      "families_us": {
+       "MAT_P": 91,
+       "MAT_N": -319,
+       "PST_P": -25,
+       "PST_N": -15,
+       "PST_B": 15,
+       "PST_Q": -21,
+       "PST_K": -23,
+       "MOB_N": -6,
+       "MOB_B": 28,
+       "MOB_R": 19,
+       "shelter": -6,
+       "castle_rights": 13,
+       "undeveloped": 17,
+       "tempo": 7,
+       "threats": 28
+      },
+      "family_delta": {
+       "MAT_N": -319,
+       "undeveloped": -1,
+       "MOB_R": -1,
+       "MOB_B": 7,
+       "MAT_P": 1,
+       "PST_K": 1,
+       "PST_B": 1,
+       "king_attack": -4,
+       "PST_N": -58,
+       "PST_Q": 4,
+       "threats": 57,
+       "MOB_Q": -10,
+       "tempo": 14,
+       "castle_rights": -1
+      }
+     },
+     {
+      "ply": 3,
+      "move": "f5e4",
+      "to_move": "them",
+      "sf": -275,
+      "sf_pv": [
+       "d2e3",
+       "f6c3",
+       "e1c2",
+       "e7e6",
+       "b1a2",
+       "g6e7"
+      ],
+      "our_free": {
+       "move": "d2e3",
+       "score": 2,
+       "depth": 7,
+       "score_us": -2
+      },
+      "our_forced": {
+       "move": "d2e3",
+       "score": 8,
+       "depth": 8,
+       "reply": "d2e3",
+       "score_us": -8
+      },
+      "static_us": 127,
+      "families_us": {
+       "MAT_P": 91,
+       "PST_P": -8,
+       "PST_N": -1,
+       "PST_B": 17,
+       "PST_Q": -17,
+       "PST_K": -22,
+       "MOB_B": 55,
+       "MOB_R": 19,
+       "MOB_Q": 16,
+       "doubled": -10,
+       "shelter": -6,
+       "castle_rights": 13,
+       "undeveloped": 16,
+       "tempo": -7,
+       "threats": -29
+      },
+      "family_delta": {
+       "MAT_N": 319,
+       "undeveloped": -1,
+       "MOB_B": 27,
+       "PST_K": 1,
+       "PST_B": 2,
+       "PST_N": 14,
+       "PST_Q": 4,
+       "MOB_Q": 16,
+       "threats": -57,
+       "tempo": -14,
+       "MOB_N": 6,
+       "doubled": -10,
+       "PST_P": 17
+      }
+     },
+     {
+      "ply": 4,
+      "move": "d2e3",
+      "to_move": "us",
+      "sf": -277,
+      "sf_pv": [
+       "f6c3",
+       "e1c2",
+       "e7e6",
+       "b1a2",
+       "g6e7",
+       "f1e2"
+      ],
+      "our_free": {
+       "move": "f6c3",
+       "score": -8,
+       "depth": 6,
+       "score_us": -8
+      },
+      "our_forced": {
+       "move": "f6c3",
+       "score": -8,
+       "depth": 6,
+       "reply": "f6c3",
+       "score_us": -8
+      },
+      "static_us": -198,
+      "families_us": {
+       "MAT_P": 93,
+       "MAT_B": -333,
+       "PST_P": -14,
+       "PST_N": -2,
+       "PST_B": 4,
+       "PST_Q": -13,
+       "PST_K": -21,
+       "MOB_B": 54,
+       "MOB_R": 18,
+       "MOB_Q": 21,
+       "doubled": -11,
+       "bishop_pair": -44,
+       "shelter": 14,
+       "castle_rights": 12,
+       "undeveloped": 16,
+       "tempo": 7
+      },
+      "family_delta": {
+       "MAT_B": -333,
+       "shelter": 20,
+       "MOB_R": -1,
+       "MOB_B": -1,
+       "MAT_P": 2,
+       "PST_K": 1,
+       "PST_B": -13,
+       "bishop_pair": -44,
+       "PST_N": -1,
+       "PST_Q": 4,
+       "MOB_Q": 5,
+       "threats": 29,
+       "tempo": 14,
+       "doubled": -1,
+       "castle_rights": -1,
+       "PST_P": -6
+      }
+     },
+     {
+      "ply": 5,
+      "move": "f6c3",
+      "to_move": "them",
+      "sf": -304,
+      "sf_pv": [
+       "e1c2",
+       "e7e6",
+       "b1a2",
+       "h7h6",
+       "f1e2",
+       "g6e7"
+      ],
+      "our_free": {
+       "move": "e1c2",
+       "score": -4,
+       "depth": 6,
+       "score_us": 4
+      },
+      "our_forced": {
+       "move": "e1c2",
+       "score": -4,
+       "depth": 6,
+       "reply": "e1c2",
+       "score_us": 4
+      },
+      "static_us": 8,
+      "families_us": {
+       "MAT_P": 186,
+       "MAT_B": -334,
+       "PST_P": -19,
+       "PST_N": -2,
+       "PST_B": 4,
+       "PST_Q": 24,
+       "PST_K": -21,
+       "MOB_B": 54,
+       "MOB_R": 18,
+       "MOB_Q": 42,
+       "doubled": -11,
+       "bishop_pair": -44,
+       "shelter": 33,
+       "castle_rights": 12,
+       "undeveloped": 16,
+       "tempo": -7,
+       "threats": 56
+      },
+      "family_delta": {
+       "MAT_B": -1,
+       "shelter": 19,
+       "MAT_P": 93,
+       "PST_Q": 37,
+       "MOB_Q": 21,
+       "threats": 56,
+       "tempo": -14,
+       "PST_P": -5
+      }
+     },
+     {
+      "ply": 6,
+      "move": "e1c2",
+      "to_move": "us",
+      "sf": -301,
+      "sf_pv": [
+       "e7e6",
+       "b1a2",
+       "g6e7",
+       "f1e2",
+       "a8a6",
+       "a3b2"
+      ],
+      "our_free": {
+       "move": "d8g8",
+       "score": -38,
+       "depth": 5,
+       "score_us": -38
+      },
+      "our_forced": {
+       "move": "e7e6",
+       "score": -82,
+       "depth": 7,
+       "reply": "e7e6",
+       "score_us": -82
+      },
+      "static_us": 9,
+      "families_us": {
+       "MAT_P": 186,
+       "MAT_B": -334,
+       "PST_P": -19,
+       "PST_N": 2,
+       "PST_B": 4,
+       "PST_Q": 24,
+       "PST_K": -21,
+       "MOB_B": 61,
+       "MOB_R": 18,
+       "MOB_Q": 26,
+       "doubled": -11,
+       "bishop_pair": -44,
+       "shelter": 33,
+       "castle_rights": 12,
+       "undeveloped": 8,
+       "tempo": 7,
+       "threats": 56
+      },
+      "family_delta": {
+       "undeveloped": -8,
+       "MOB_B": 7,
+       "PST_N": 4,
+       "MOB_Q": -16,
+       "tempo": 14
+      }
+     }
+    ],
+    "first_divergence_ply": 1
+   },
+   "best": {
+    "move": "e4c3",
+    "sf_root": 33,
+    "line": [
+     "e4c3",
+     "a3b2"
+    ],
+    "steps": [
+     {
+      "ply": 1,
+      "move": "e4c3",
+      "to_move": "them",
+      "sf": 49,
+      "sf_pv": [
+       "h4h5",
+       "g6f8"
+      ],
+      "our_free": {
+       "move": "a3b2",
+       "score": -77,
+       "depth": 6,
+       "score_us": 77
+      },
+      "our_forced": {
+       "move": "a3b2",
+       "score": -85,
+       "depth": 8,
+       "reply": "a3b2",
+       "score_us": 85
+      },
+      "static_us": 102,
+      "families_us": {
+       "MAT_P": 90,
+       "PST_P": -21,
+       "PST_N": 58,
+       "PST_B": -2,
+       "PST_Q": -25,
+       "PST_K": -24,
+       "MOB_N": -6,
+       "MOB_R": 10,
+       "MOB_Q": 10,
+       "shelter": 16,
+       "castle_rights": 14,
+       "undeveloped": 18,
+       "tempo": -7,
+       "threats": -29
+      }
+     },
+     {
+      "ply": 2,
+      "move": "a3b2",
+      "to_move": "us",
+      "sf": 56,
+      "sf_pv": [
+       "d5d4",
+       "e1c2",
+       "c3b1",
+       "c1b1",
+       "e7e5",
+       "h4h5"
+      ],
+      "our_free": {
+       "move": "d5d4",
+       "score": 85,
+       "depth": 6,
+       "score_us": 85
+      },
+      "our_forced": {
+       "move": "d5d4",
+       "score": 85,
+       "depth": 7,
+       "reply": "d5d4",
+       "score_us": 85
+      },
+      "static_us": 110,
+      "families_us": {
+       "MAT_P": 90,
+       "PST_P": -21,
+       "PST_N": 58,
+       "PST_B": -10,
+       "PST_Q": -25,
+       "PST_K": -24,
+       "MOB_N": -6,
+       "MOB_B": 7,
+       "MOB_R": 5,
+       "MOB_Q": 10,
+       "shelter": 16,
+       "castle_rights": 14,
+       "undeveloped": 18,
+       "tempo": 7,
+       "threats": -29
+      },
+      "family_delta": {
+       "MOB_R": -5,
+       "MOB_B": 7,
+       "PST_B": -8,
+       "tempo": 14
+      }
+     }
+    ],
+    "first_divergence_ply": null
+   }
+  }
+ }
+]

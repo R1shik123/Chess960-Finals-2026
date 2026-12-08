@@ -1,0 +1,1333 @@
+[
+ {
+  "game_id": "pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201527.pgn#10",
+  "clock": "0.5",
+  "ply": 19,
+  "fen": "rkn1r3/2pp2p1/p2bnp1q/Pp2p2p/7P/2NN2P1/1PPPPP2/RK2R1BQ b Kkq - 0 10",
+  "opponent": "stockfish2100",
+  "played": "h6d2",
+  "best": "c8e7",
+  "scan_cp": [
+   "-4",
+   "-584"
+  ],
+  "winchance_loss": 39.2,
+  "sf_root": {
+   "played": [
+    -539,
+    [
+     "h6d2",
+     "e2e3",
+     "d6b4",
+     "d3b4",
+     "d2d6",
+     "b4d3"
+    ]
+   ],
+   "best": [
+    -2,
+    [
+     "c8e7",
+     "c3e4"
+    ]
+   ],
+   "unstable": false,
+   "third": {}
+  },
+  "replay_12600": {
+   "returned": "h6d2",
+   "last_completed": [
+    5,
+    "h6d2",
+    77
+   ],
+   "interrupted": {
+    "depth": 6,
+    "window": [
+     -4,
+     158
+    ],
+    "adopted": null
+   },
+   "iterations": [
+    [
+     1,
+     "h6d2",
+     104
+    ],
+    [
+     2,
+     "h6d2",
+     72
+    ],
+    [
+     3,
+     "b5b4",
+     68
+    ],
+    [
+     4,
+     "h6d2",
+     28
+    ],
+    [
+     5,
+     "h6d2",
+     77
+    ]
+   ]
+  },
+  "replay_29800": {
+   "returned": "h6d2",
+   "last_completed": [
+    5,
+    "h6d2",
+    77
+   ],
+   "interrupted": {
+    "depth": 6,
+    "window": [
+     -4,
+     158
+    ],
+    "adopted": null
+   },
+   "iterations": [
+    [
+     1,
+     "h6d2",
+     104
+    ],
+    [
+     2,
+     "h6d2",
+     72
+    ],
+    [
+     3,
+     "b5b4",
+     68
+    ],
+    [
+     4,
+     "h6d2",
+     28
+    ],
+    [
+     5,
+     "h6d2",
+     77
+    ]
+   ]
+  },
+  "class": "PERSISTENT-DISAGREEMENT"
+ },
+ {
+  "game_id": "pgn-1/sprt-my_bot-vs-stockfish2100-20261208-201550.pgn#5",
+  "clock": "0.5",
+  "ply": 19,
+  "fen": "rkr3n1/pp2ppbp/3qn3/Pb1p2p1/6P1/R3pNN1/1PP2PBP/1KRQB3 b Kkq - 1 10",
+  "opponent": "stockfish2100",
+  "played": "e6f4",
+  "best": "e3e2",
+  "scan_cp": [
+   "14",
+   "-404"
+  ],
+  "winchance_loss": 32.9,
+  "sf_root": {
+   "played": [
+    -446,
+    [
+     "e6f4",
+     "f2e3",
+     "d6f6",
+     "a3b3",
+     "b5a4",
+     "e1c3"
+    ]
+   ],
+   "best": [
+    33,
+    [
+     "e3e2",
+     "g3e2"
+    ]
+   ],
+   "unstable": false,
+   "third": {}
+  },
+  "replay_12600": {
+   "returned": "e6f4",
+   "last_completed": [
+    5,
+    "e6f4",
+    192
+   ],
+   "interrupted": {
+    "depth": 6,
+    "window": [
+     111,
+     273
+    ],
+    "adopted": null
+   },
+   "iterations": [
+    [
+     1,
+     "e6f4",
+     288
+    ],
+    [
+     2,
+     "e6f4",
+     244
+    ],
+    [
+     3,
+     "e6f4",
+     270
+    ],
+    [
+     4,
+     "e6f4",
+     239
+    ],
+    [
+     5,
+     "e6f4",
+     192
+    ]
+   ]
+  },
+  "replay_29800": {
+   "returned": "e6f4",
+   "last_completed": [
+    6,
+    "e6f4",
+    173
+   ],
+   "interrupted": {
+    "depth": 7,
+    "window": [
+     92,
+     254
+    ],
+    "adopted": null
+   },
+   "iterations": [
+    [
+     1,
+     "e6f4",
+     288
+    ],
+    [
+     2,
+     "e6f4",
+     244
+    ],
+    [
+     3,
+     "e6f4",
+     270
+    ],
+    [
+     4,
+     "e6f4",
+     239
+    ],
+    [
+     5,
+     "e6f4",
+     192
+    ],
+    [
+     6,
+     "e6f4",
+     173
+    ]
+   ]
+  },
+  "class": "PERSISTENT-DISAGREEMENT"
+ },
+ {
+  "game_id": "pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201459.pgn#10",
+  "clock": "0.5",
+  "ply": 27,
+  "fen": "2kr1rb1/ppp1q2p/1n3np1/5p2/2PN1Q2/1P4P1/P1N1P2P/2KR1R1B b - - 4 14",
+  "opponent": "stockfish2100",
+  "played": "b6c4",
+  "best": "a7a6",
+  "scan_cp": [
+   "88",
+   "-292"
+  ],
+  "winchance_loss": 32.6,
+  "sf_root": {
+   "played": [
+    -319,
+    [
+     "b6c4",
+     "b3c4",
+     "f6g4",
+     "f1f3",
+     "c7c6",
+     "f3a3"
+    ]
+   ],
+   "best": [
+    86,
+    [
+     "a7a6",
+     "f4d2"
+    ]
+   ],
+   "unstable": false,
+   "third": {
+    "c8b8": [
+     -62,
+     [
+      "c8b8",
+      "f4f3",
+      "f6e4",
+      "f3e3",
+      "f8e8",
+      "h1e4"
+     ]
+    ]
+   }
+  },
+  "replay_12600": {
+   "returned": "c8b8",
+   "last_completed": [
+    4,
+    "c8b8",
+    30
+   ],
+   "interrupted": {
+    "depth": 5,
+    "window": [
+     -51,
+     111
+    ],
+    "adopted": null
+   },
+   "iterations": [
+    [
+     1,
+     "f6e4",
+     71
+    ],
+    [
+     2,
+     "g8c4",
+     12
+    ],
+    [
+     3,
+     "c8b8",
+     51
+    ],
+    [
+     4,
+     "c8b8",
+     30
+    ]
+   ]
+  },
+  "replay_29800": {
+   "returned": "b6c4",
+   "last_completed": [
+    5,
+    "b6c4",
+    32
+   ],
+   "interrupted": {
+    "depth": 6,
+    "window": [
+     -49,
+     113
+    ],
+    "adopted": null
+   },
+   "iterations": [
+    [
+     1,
+     "f6e4",
+     71
+    ],
+    [
+     2,
+     "g8c4",
+     12
+    ],
+    [
+     3,
+     "c8b8",
+     51
+    ],
+    [
+     4,
+     "c8b8",
+     30
+    ],
+    [
+     5,
+     "b6c4",
+     32
+    ]
+   ]
+  },
+  "class": "OTHER"
+ },
+ {
+  "game_id": "pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201536.pgn#9",
+  "clock": "0.5",
+  "ply": 15,
+  "fen": "qrkr1nbb/3pp1pp/1p3p2/2p2n2/P7/5NP1/2PPP2P/QRKR1NBB b Kkq - 0 8",
+  "opponent": "stockfish2100",
+  "played": "a8e4",
+  "best": "g7g6",
+  "scan_cp": [
+   "42",
+   "-250"
+  ],
+  "winchance_loss": 25.4,
+  "sf_root": {
+   "played": [
+    -287,
+    [
+     "a8e4",
+     "a4a5"
+    ]
+   ],
+   "best": [
+    27,
+    [
+     "g7g6",
+     "d2d4"
+    ]
+   ],
+   "unstable": false,
+   "third": {}
+  },
+  "replay_12600": {
+   "returned": "a8e4",
+   "last_completed": [
+    4,
+    "a8e4",
+    184
+   ],
+   "interrupted": {
+    "depth": 5,
+    "window": [
+     103,
+     265
+    ],
+    "adopted": null
+   },
+   "iterations": [
+    [
+     1,
+     "a8e4",
+     201
+    ],
+    [
+     2,
+     "g7g6",
+     159
+    ],
+    [
+     3,
+     "g8f7",
+     174
+    ],
+    [
+     4,
+     "a8e4",
+     184
+    ]
+   ]
+  },
+  "replay_29800": {
+   "returned": "a8e4",
+   "last_completed": [
+    5,
+    "a8e4",
+    178
+   ],
+   "interrupted": {
+    "depth": 6,
+    "window": [
+     97,
+     259
+    ],
+    "adopted": null
+   },
+   "iterations": [
+    [
+     1,
+     "a8e4",
+     201
+    ],
+    [
+     2,
+     "g7g6",
+     159
+    ],
+    [
+     3,
+     "g8f7",
+     174
+    ],
+    [
+     4,
+     "a8e4",
+     184
+    ],
+    [
+     5,
+     "a8e4",
+     178
+    ]
+   ]
+  },
+  "class": "PERSISTENT-DISAGREEMENT"
+ },
+ {
+  "game_id": "pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201459.pgn#3",
+  "clock": "0.5",
+  "ply": 20,
+  "fen": "r2b1k1r/1q2pp1p/2b2p2/pp6/2n5/1B1Q1P2/PP4PP/R1N1BKNR w KQkq - 2 11",
+  "opponent": "stockfish2100",
+  "played": "a1b1",
+  "best": "b3c4",
+  "scan_cp": [
+   "230",
+   "-35"
+  ],
+  "winchance_loss": 23.2,
+  "sf_root": {
+   "played": [
+    -105,
+    [
+     "a1b1",
+     "c4e5",
+     "d3f5",
+     "h7h5",
+     "e1f2",
+     "a5a4"
+    ]
+   ],
+   "best": [
+    225,
+    [
+     "b3c4",
+     "b5c4"
+    ]
+   ],
+   "unstable": false,
+   "third": {
+    "a2a4": [
+     12,
+     [
+      "a2a4",
+      "c4b2"
+     ]
+    ],
+    "c1e2": [
+     117,
+     [
+      "c1e2",
+      "c4e5",
+      "d3d2",
+      "d8b6",
+      "e1f2",
+      "a8d8"
+     ]
+    ]
+   }
+  },
+  "replay_12600": {
+   "returned": "a2a4",
+   "last_completed": [
+    4,
+    "b3c4",
+    234
+   ],
+   "interrupted": {
+    "depth": 5,
+    "window": [
+     153,
+     315
+    ],
+    "adopted": "a2a4"
+   },
+   "iterations": [
+    [
+     1,
+     "b3c4",
+     282
+    ],
+    [
+     2,
+     "b3c4",
+     282
+    ],
+    [
+     3,
+     "b3c4",
+     282
+    ],
+    [
+     4,
+     "b3c4",
+     234
+    ]
+   ]
+  },
+  "replay_29800": {
+   "returned": "c1e2",
+   "last_completed": [
+    5,
+    "c1e2",
+    202
+   ],
+   "interrupted": {
+    "depth": 6,
+    "window": [
+     121,
+     283
+    ],
+    "adopted": null
+   },
+   "iterations": [
+    [
+     1,
+     "b3c4",
+     282
+    ],
+    [
+     2,
+     "b3c4",
+     282
+    ],
+    [
+     3,
+     "b3c4",
+     282
+    ],
+    [
+     4,
+     "b3c4",
+     234
+    ],
+    [
+     5,
+     "c1e2",
+     202
+    ]
+   ]
+  },
+  "class": "INTERRUPT"
+ },
+ {
+  "game_id": "pgn-2/sprt-my_bot-vs-stockfish2100-20261208-201536.pgn#4",
+  "clock": "0.5",
+  "ply": 35,
+  "fen": "2k3r1/1pbbqnpp/r1p1p1n1/2P5/3PN3/p4NP1/P1B1QR1P/2KRB3 b k - 0 18",
+  "opponent": "stockfish2100",
+  "played": "c8g8",
+  "best": "e6e5",
+  "scan_cp": [
+   "-108",
+   "-388"
+  ],
+  "winchance_loss": 20.9,
+  "sf_root": {
+   "played": [
+    -390,
+    [
+     "c8g8",
+     "h2h4",
+     "h7h5",
+     "e1d2",
+     "e6e5",
+     "d1f1"
+    ]
+   ],
+   "best": [
+    -103,
+    [
+     "e6e5",
+     "d4e5"
+    ]
+   ],
+   "unstable": false,
+   "third": {
+    "g8f8": [
+     -213,
+     [
+      "g8f8",
+      "h2h4",
+      "f7h6",
+      "f2f1",
+      "e7d8",
+      "d1d3"
+     ]
+    ]
+   }
+  },
+  "replay_12600": {
+   "returned": "g8f8",
+   "last_completed": [
+    4,
+    "g8f8",
+    8
+   ],
+   "interrupted": {
+    "depth": 5,
+    "window": [
+     -73,
+     89
+    ],
+    "adopted": null
+   },
+   "iterations": [
+    [
+     1,
+     "c8g8",
+     29
+    ],
+    [
+     2,
+     "c8g8",
+     5
+    ],
+    [
+     3,
+     "c8g8",
+     30
+    ],
+    [
+     4,
+     "g8f8",
+     8
+    ]
+   ]
+  },
+  "replay_29800": {
+   "returned": "c8g8",
+   "last_completed": [
+    5,
+    "c8g8",
+    7
+   ],
+   "interrupted": {
+    "depth": 6,
+    "window": [
+     -74,
+     88
+    ],
+    "adopted": null
+   },
+   "iterations": [
+    [
+     1,
+     "c8g8",
+     29
+    ],
+    [
+     2,
+     "c8g8",
+     5
+    ],
+    [
+     3,
+     "c8g8",
+     30
+    ],
+    [
+     4,
+     "g8f8",
+     8
+    ],
+    [
+     5,
+     "c8g8",
+     7
+    ]
+   ]
+  },
+  "class": "OTHER"
+ },
+ {
+  "game_id": "pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201527.pgn#7",
+  "clock": "0.5",
+  "ply": 9,
+  "fen": "rnk1bbr1/pppp1ppp/6n1/4p3/3PPq2/2N4P/PPPB1PP1/R1KQ1BRN b KQkq - 2 5",
+  "opponent": "stockfish2100",
+  "played": "f4h2",
+  "best": "f4h4",
+  "scan_cp": [
+   "-152",
+   "-455"
+  ],
+  "winchance_loss": 20.6,
+  "sf_root": {
+   "played": [
+    -384,
+    [
+     "f4h2",
+     "c3e2",
+     "h7h5",
+     "h1g3",
+     "h5h4",
+     "g1h1"
+    ]
+   ],
+   "best": [
+    -167,
+    [
+     "f4h4",
+     "d4e5",
+     "f8c5",
+     "d1e2",
+     "g6e5",
+     "d2e3"
+    ]
+   ],
+   "unstable": false,
+   "third": {}
+  },
+  "replay_12600": {
+   "returned": "f4h2",
+   "last_completed": [
+    7,
+    "f4h2",
+    77
+   ],
+   "interrupted": {
+    "depth": 8,
+    "window": [
+     -4,
+     158
+    ],
+    "adopted": null
+   },
+   "iterations": [
+    [
+     1,
+     "f4h2",
+     -39
+    ],
+    [
+     2,
+     "f4h2",
+     88
+    ],
+    [
+     3,
+     "f4h2",
+     88
+    ],
+    [
+     4,
+     "f4h2",
+     40
+    ],
+    [
+     5,
+     "f4h2",
+     72
+    ],
+    [
+     6,
+     "f4h2",
+     43
+    ],
+    [
+     7,
+     "f4h2",
+     77
+    ]
+   ]
+  },
+  "replay_29800": {
+   "returned": "f4h2",
+   "last_completed": [
+    9,
+    "f4h2",
+    56
+   ],
+   "interrupted": {
+    "depth": 10,
+    "window": [
+     -25,
+     137
+    ],
+    "adopted": null
+   },
+   "iterations": [
+    [
+     1,
+     "f4h2",
+     -39
+    ],
+    [
+     2,
+     "f4h2",
+     88
+    ],
+    [
+     3,
+     "f4h2",
+     88
+    ],
+    [
+     4,
+     "f4h2",
+     40
+    ],
+    [
+     5,
+     "f4h2",
+     72
+    ],
+    [
+     6,
+     "f4h2",
+     43
+    ],
+    [
+     7,
+     "f4h2",
+     77
+    ],
+    [
+     8,
+     "f4h2",
+     57
+    ],
+    [
+     9,
+     "f4h2",
+     56
+    ]
+   ]
+  },
+  "class": "PERSISTENT-DISAGREEMENT"
+ },
+ {
+  "game_id": "pgn-0/sprt-my_bot-vs-stockfish2100-20261208-201459.pgn#11",
+  "clock": "0.5",
+  "ply": 24,
+  "fen": "2kr2rq/pp1bp2p/nbp1np2/4P1p1/1P1PQ1P1/P2P4/1B2NP1P/R2BKNR1 w KQ - 2 13",
+  "opponent": "stockfish2100",
+  "played": "d4d5",
+  "best": "f1e3",
+  "scan_cp": [
+   "12",
+   "-222"
+  ],
+  "winchance_loss": 20.5,
+  "sf_root": {
+   "played": [
+    -177,
+    [
+     "d4d5",
+     "c6d5",
+     "e4f3",
+     "f6e5",
+     "f3d5",
+     "g8f8"
+    ]
+   ],
+   "best": [
+    31,
+    [
+     "f1e3",
+     "c8b8"
+    ]
+   ],
+   "unstable": false,
+   "third": {}
+  },
+  "replay_12600": {
+   "returned": "d4d5",
+   "last_completed": [
+    5,
+    "d4d5",
+    205
+   ],
+   "interrupted": {
+    "depth": 6,
+    "window": [
+     124,
+     286
+    ],
+    "adopted": null
+   },
+   "iterations": [
+    [
+     1,
+     "d4d5",
+     194
+    ],
+    [
+     2,
+     "d4d5",
+     176
+    ],
+    [
+     3,
+     "d4d5",
+     205
+    ],
+    [
+     4,
+     "d4d5",
+     197
+    ],
+    [
+     5,
+     "d4d5",
+     205
+    ]
+   ]
+  },
+  "replay_29800": {
+   "returned": "d4d5",
+   "last_completed": [
+    7,
+    "d4d5",
+    208
+   ],
+   "interrupted": {
+    "depth": 8,
+    "window": [
+     127,
+     289
+    ],
+    "adopted": null
+   },
+   "iterations": [
+    [
+     1,
+     "d4d5",
+     194
+    ],
+    [
+     2,
+     "d4d5",
+     176
+    ],
+    [
+     3,
+     "d4d5",
+     205
+    ],
+    [
+     4,
+     "d4d5",
+     197
+    ],
+    [
+     5,
+     "d4d5",
+     205
+    ],
+    [
+     6,
+     "d4d5",
+     208
+    ],
+    [
+     7,
+     "d4d5",
+     208
+    ]
+   ]
+  },
+  "class": "PERSISTENT-DISAGREEMENT"
+ },
+ {
+  "game_id": "pgn-1/sprt-my_bot-vs-stockfish2100-20261208-201550.pgn#3",
+  "clock": "0.5",
+  "ply": 46,
+  "fen": "2kr4/1pp1rP2/7p/p2nP1Nb/7B/8/PPP5/RK4R1 w Q - 1 24",
+  "opponent": "stockfish2100",
+  "played": "g5f3",
+  "best": "g5e6",
+  "scan_cp": [
+   "523",
+   "196"
+  ],
+  "winchance_loss": 20.0,
+  "sf_root": {
+   "played": [
+    212,
+    [
+     "g5f3",
+     "e7f7"
+    ]
+   ],
+   "best": [
+    587,
+    [
+     "g5e6",
+     "e7f7"
+    ]
+   ],
+   "unstable": false,
+   "third": {
+    "g5e4": [
+     426,
+     [
+      "g5e4",
+      "e7f7",
+      "h4d8",
+      "c8d8",
+      "b2b3",
+      "f7f5"
+     ]
+    ]
+   }
+  },
+  "replay_12600": {
+   "returned": "g5e4",
+   "last_completed": [
+    6,
+    "g5e4",
+    204
+   ],
+   "interrupted": {
+    "depth": 7,
+    "window": [
+     123,
+     285
+    ],
+    "adopted": null
+   },
+   "iterations": [
+    [
+     1,
+     "g5e4",
+     235
+    ],
+    [
+     2,
+     "g5e4",
+     235
+    ],
+    [
+     3,
+     "g5e4",
+     235
+    ],
+    [
+     4,
+     "g5e4",
+     235
+    ],
+    [
+     5,
+     "g5e4",
+     252
+    ],
+    [
+     6,
+     "g5e4",
+     204
+    ]
+   ]
+  },
+  "replay_29800": {
+   "returned": "g5e4",
+   "last_completed": [
+    8,
+    "g5e4",
+    260
+   ],
+   "interrupted": {
+    "depth": 9,
+    "window": [
+     179,
+     341
+    ],
+    "adopted": null
+   },
+   "iterations": [
+    [
+     1,
+     "g5e4",
+     235
+    ],
+    [
+     2,
+     "g5e4",
+     235
+    ],
+    [
+     3,
+     "g5e4",
+     235
+    ],
+    [
+     4,
+     "g5e4",
+     235
+    ],
+    [
+     5,
+     "g5e4",
+     252
+    ],
+    [
+     6,
+     "g5e4",
+     204
+    ],
+    [
+     7,
+     "g5e4",
+     207
+    ],
+    [
+     8,
+     "g5e4",
+     260
+    ]
+   ]
+  },
+  "class": "OTHER"
+ },
+ {
+  "game_id": "pgn-3/sprt-my_bot-vs-stockfish2100-20261208-201527.pgn#2",
+  "clock": "0.5",
+  "ply": 13,
+  "fen": "rnqn1bkr/p1p3pp/1p3pb1/3p4/3P4/P1N1P3/1P1N1PPP/R1Q1BBKR b KQkq - 1 7",
+  "opponent": "stockfish2100",
+  "played": "c8d7",
+  "best": "g6f7",
+  "scan_cp": [
+   "-110",
+   "-373"
+  ],
+  "winchance_loss": 19.8,
+  "sf_root": {
+   "played": [
+    -374,
+    [
+     "c8d7",
+     "c3d5",
+     "c7c5",
+     "d4c5",
+     "g6f7",
+     "d5c3"
+    ]
+   ],
+   "best": [
+    -129,
+    [
+     "g6f7",
+     "h2h4"
+    ]
+   ],
+   "unstable": false,
+   "third": {}
+  },
+  "replay_12600": {
+   "returned": "c8d7",
+   "last_completed": [
+    5,
+    "c8d7",
+    -1
+   ],
+   "interrupted": {
+    "depth": 6,
+    "window": [
+     -82,
+     80
+    ],
+    "adopted": null
+   },
+   "iterations": [
+    [
+     1,
+     "c8d7",
+     16
+    ],
+    [
+     2,
+     "c8d7",
+     -7
+    ],
+    [
+     3,
+     "c8d7",
+     2
+    ],
+    [
+     4,
+     "c8d7",
+     -8
+    ],
+    [
+     5,
+     "c8d7",
+     -1
+    ]
+   ]
+  },
+  "replay_29800": {
+   "returned": "c8d7",
+   "last_completed": [
+    6,
+    "c8d7",
+    0
+   ],
+   "interrupted": {
+    "depth": 7,
+    "window": [
+     -81,
+     81
+    ],
+    "adopted": null
+   },
+   "iterations": [
+    [
+     1,
+     "c8d7",
+     16
+    ],
+    [
+     2,
+     "c8d7",
+     -7
+    ],
+    [
+     3,
+     "c8d7",
+     2
+    ],
+    [
+     4,
+     "c8d7",
+     -8
+    ],
+    [
+     5,
+     "c8d7",
+     -1
+    ],
+    [
+     6,
+     "c8d7",
+     0
+    ]
+   ]
+  },
+  "class": "PERSISTENT-DISAGREEMENT"
+ }
+]
