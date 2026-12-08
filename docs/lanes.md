@@ -1,48 +1,59 @@
-# Test lanes (who runs what)
+# Test lanes (Codex master plan, 8 Dec)
 
-One row per lane. To take a lane: put your name in **Owner**, set **Status**, commit, push. To give one back:
-set Owner to `open`. B1 updates its own rows; anyone may add a row.
+Owner and Codex status label per item: planned / implemented / locally verified / match-tested. Rishik's rule: every
+item is built and tested; only a measured Elo loss drops it; items still queued at the Fri 06:00 IST cutoff stay
+unmerged. B1 owns implementation, testing, packaging and the release decision (D1-088). Hardware (A1): runners for all
+matches, replays, labelling and teacher work (matrix batches); the Mac for fits, builds, orchestration and overflow.
+Teammates: `FARM_REPO=<you>/YSL-TWIZZY-IITB-CHESSBOT-EDITION` runs the farm on your fork (your runners, your API).
 
-Runs on your own account use your own API budget (5,000 requests / hour per user) and, on your own fork, your own
-Actions runners. The farm tools take the repository from `FARM_REPO` (default: R1shik123's repo).
+## Codex's lanes
 
-| # | Lane | Owner | Status |
-|---|------|-------|--------|
-| 1 | Margin: HARD_MARGIN 0.005 + USE_TIME_GUARD (merged 0b5662e); confirming SPRT 0.005 vs 0.060 at both clocks (pinned Docker) | B1 | running |
-| 2 | DELTA ladder (pinned, fresh container per game): 0.005 passed (1,024 g at 0.25 s + 512 at 0.5 s, 0 TL, slowest 263 / 505 ms) | B1 | done |
-| 3 | Scoreboard on the current main: stockfish2100 at 0.20 / 0.25 / 0.5 s (+ stockfish2300), Ishan's fork | Ishan | Both f6065e8 and 1130e73 scoreboards are complete. C3 scoreboard follows. |
-| 4 | Texel loop on the current main: every W merge needs H1 [0, 10] at 0.25 s AND [-10, 0] at 0.5 s (R2d), stockfish2400 at both clocks not worse than 1 SE, release-build gates | Ishan | Round 6 relabel completed at 16,000 nodes (116,273 rows). A passed offline and release checks. The 0.25 s gate is running. |
-| 5 | Search-tweak SPRTs: Q9 `USE_MTEXT=1`, Q7 `USE_WINCONT=1` on f6065e8 (margin 0.010); B1 does the R9 re-check on the current main before any merge | Ishan | running |
-| 6 | S4 lazy evaluation: timed CLOP of LAZY_MARGIN (150-600) at both clocks, then SPRT (branch p1/lazy3) | B1 | running |
-| 7 | E4 incremental king-relative tables: SPRT (branch p1/e4inc2) | B1 | running |
-| 8 | CLOP, node-limited, S3 base: T0 (0.25 s) pruning + LMR/NMP; R2b (0.5 s) LMR + pruning | B1 | running |
-| 9 | Mac lane (local, scaled by versions/nps_ref.py; no API budget): Q9 handed to Ishan; next: node-limited CLOP shards / residual-table fits | B1 | idle |
-| 11 | One-lookup rook / queen attacks (p1/rooktab): in-game nodes/s comparison, merge on a gain | B1 | running |
-| 10 | RC1, Wed 08:00 IST: release gates, Docker at both clocks, gauntlet SF1500-3000 at both clocks | B1 | scheduled |
+| lane | item | owner | status |
+|---|---|---|---|
+| shared | C1b quiescence mode tags (Core + python-chess fallback; branch p1/c1b, also in p1/buildA) | B1 | match-testing: [-10, 0] at 0.25 s and 0.5 s |
+| shared | C2 limits / draws, four switches (p1/c2): USE_C2_CAP, USE_C2_QSLIMIT, USE_C2_QSSTALE, USE_C2_FORCED | B1 | match-testing all-on [-10, 0] at both clocks; bisect by switch on a fail |
+| shared | EP key canonicalisation (p1/buildA) | B1 | locally verified (pinned case fixed, parity 0); rides the Build A combined test |
+| shared | C3 commit 1, direct quiet checks | A1 / B1 | match-tested, MERGED (a604a3b) |
+| shared | C3 commit 2, checking castles + checking knight promotions in quiescence | A1 | planned (A1 building) |
+| Round 2 | R2-1 root verifier (triggered vs random vs disabled replay) | A1 | planned (after the diagnostic build) |
+| Round 2 | R2-2 learn when one more iteration is worth starting (root records, offline rule) | B1 | planned (needs A1's diagnostic build) |
+| Round 2 | R2-4 aspiration policy (iteration logs, two small width tables) | B1 | planned (needs A1's diagnostic build) |
+| Round 2 | S11 quiet-evasion LMR: mode 1 (34c1ae2), modes 2 / 3 (b142048) | A1 builds / B1 tests | match-testing at 0.25 s |
+| reserve | R1-6 short-clock quiet-move ranker (late discoveries) | B1 | planned |
+| reserve | T1 defender quality (correction around E1) | B1 | planned (offline fit first) |
+| radical | Round 2 branch-allocation policy (counterfactual replays) | B1 | planned |
+
+## Everything else queued
+
+| item | owner | status |
+|---|---|---|
+| Diagnostic build (buffered counters, root iteration records, timing fields) + deterministic replay harness | A1 | implementing |
+| R1-7 SEE verification when it would discard a move | A1 | planned |
+| Codex #8 evasion ordering, #10 checking knight underpromotions + checking castles, #12 allocation micro-opts | A1 | planned |
+| Time push: deadline limit + 5 ms at both clocks (ladder passed: 0 code-caused losses, non-freeze p99.9 261 / 510 ms) | B1 | match-testing: confirming SPRTs vs 0.005 at both clocks (mirror Docker) |
+| CLOP winners, 0.25 s (path A): RFP 112 / RFP_IMPROVING 44 / FUT 140 / LMR_BASE 0.8329 / LMR_DIV 2.5341 / NMP_BASE 3 | B1 | match-testing |
+| CLOP winners, 0.5 s into R2_PARAMS (path C): LMR_BASE 0.8917 / LMR_DIV 2.4876 / LMR_SHALLOW 4 / RFP 107 / FUT 132 / NMP_BASE 3 | B1 | match-testing |
+| CLOP groups t0_qs, r2_qs, r2_eval (node-limited) | B1 | running (resumed) |
+| Lazy evaluation, quiescence only (p1/lazyqs), timed CLOP LAZY_MARGIN 150-350 | B1 | running (~255 recommended, no gain yet) |
+| T2 mobility tables, T3 king-danger table (+ safe entry squares), T4 shelter / storm, coarse 6-region E4 option | B1 | planned (residual fits on the Mac) |
+| Evaluation knowledge: overloaded defender, safe mobility for attacked majors, passed-pawn races, conversion near ply 200 | B1 | planned (conversion: tools/books/conversion_audit.epd) |
+| F1-F4 structure terms | A1 fitted | parked (held-out -0.2%, weights tiny) |
+| Q9 mate-threat extension, Q7 win contempt on current main; S6 one-reply extension | B1 (Ishan out) | planned |
+| One Texel round with tools/loop_round.py, labels at 16,000 nodes | B1 | planned |
+| Scoreboard: SF2100 / SF2300 at 0.20 / 0.25 / 0.5 s after merges; Codex #18 SF2100 / SF2400 paired checks | B1 | planned (after merges) |
+| Game review protocol: fixed tools, 24-pair refresh per clock, steps 2-4 (tools/review_steps.py) | B1 | running (0.5 s scan, then steps) |
+| Data: self-play 12,000 games at 4,000 nodes (runners, datagen batch 48140434297); decision dataset; 807k salvage; curation; blunder suite | B1 | generating / planned |
+| RC1 Wed 08:00 IST; Thursday freeze packet; Friday 06:00 IST finalist + combined match | B1 | scheduled |
+
+## Done or dropped (for the record)
+- Merged: S3 core, QS_STATIC, E1 threats, margin 0.005 + time guard, rook tables, arenafix, integrity fixes, C3.
+- Dropped on a measured loss: C1 strict (-14.4), Q10 PV flag (-43.2), E6 corridor, P1 panic / Q4 HLMR (no decision
+  after 6,200 games), E4 king-relative tables (removed), packed sort keys and knight / king tuples (no speed gain).
 
 ## How to run a lane on your own account
+1. Fork, enable Actions on the fork, keep its `main` in sync with ours.
+2. `gh auth login` as yourself; push the commit you test to your fork; `--ref` is its full SHA.
+3. Prefix every farm command with `FARM_REPO=<you>/YSL-TWIZZY-IITB-CHESSBOT-EDITION`.
 
-1. Fork the repo, enable Actions on the fork (Settings -> Actions), keep the fork's `main` in sync with ours.
-2. `gh auth login` as yourself. Push the commit you test to your fork; `--ref` must be its full SHA.
-3. Every command with `FARM_REPO=<you>/YSL-TWIZZY-IITB-CHESSBOT-EDITION`. Examples:
-
-```bash
-# scoreboard (lane 3)
-FARM_REPO=<you>/YSL-TWIZZY-IITB-CHESSBOT-EDITION python tools/farm/farm.py run --name ish-sf2100-025 \
-  --a my_bot --b stockfish2100 --st 0.25 --no-sprt --max-games 400 --actions-shards 4 --actions-pairs 50 \
-  --ts 2 --nps-ref 29000 --ref <SHA> --actions --only '' --starts holdout --save-pgn
-# search tweak (lane 5)
-FARM_REPO=<you>/YSL-TWIZZY-IITB-CHESSBOT-EDITION python tools/farm/farm.py run --name ish-q9-025 \
-  --a my_bot --b my_bot --a-opt USE_MTEXT=1 --st 0.25 --elo0 0 --elo1 10 --max-games 6000 --actions-shards 6 \
-  --ts 2 --nps-ref 29000 --ref <SHA> --actions --only '' --starts holdout --save-pgn
-```
-
-## Rules for every lane
-
-- Test on the current main and its margin (never the old HARD_MARGIN 0.060). The commit must contain
-  `versions/nps_ref.py` (the fixed clock-scale bot).
-- Merge rules R4: SPRT H1 at one clock and [-10, 0] at the other; stockfish2400 at both clocks; check_bot and the
-  release build (`python tools/release_build.py`, Python 3.11: all gates OK); a CHANGELOG line; one merge at a time;
-  re-check (R9) if main changed under you.
-- Any time loss or crash in a test: stop all merging and tell B1.
-- Results go in `versions/CHANGELOG.md` (merges and rejects) with games, Elo +/- and the commit.
+Rules: test on the current main and its margin; the commit must contain `versions/nps_ref.py`; R4 merge paths A / B / C
++ R9; any code-caused time loss or crash stops all merging (quota freezes are environment events, Rishik 8 Dec).
