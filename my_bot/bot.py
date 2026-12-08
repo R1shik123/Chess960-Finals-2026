@@ -119,6 +119,18 @@ LMR_HIST_DIV = 1024
 
 
 # ===== CONSTANTS: EVAL =====
+# Track E switches (B1, day 4): own weights, outside W, each default off.
+USE_THREATS = False       # E1: own pieces attacked by enemy pawns; hanging pieces
+THREAT_MINOR = 30
+THREAT_MAJOR = 45
+HANGING = 20
+USE_PASSER_KING = False   # E2: passed pawns score by both kings' distance to their stop square
+PASSER_KING = 2
+USE_SHELTER960 = False    # E3: Chess960-aware king shelter
+CASTLE_CENTER = 10        # ... extra per castling right while the king is still on the d or e file
+KFILE_SEMI = 10           # ... king-side file with no own pawn while the enemy has a rook or queen
+KFILE_OPEN = 20           # ... the same file with no pawns at all
+ROOK_TRAPPED = 40         # ... rook behind its own king on the back rank, no castling rights left
 USE_EVAL_A4 = True
 USE_EVAL_A5 = True
 USE_EVAL_A6 = True
@@ -1139,15 +1151,16 @@ def _pawn_terms(wp, bp):
     mg = doubled * _DOUBLED[0] + isolated * _ISOLATED[0]
     eg = doubled * _DOUBLED[1] + isolated * _ISOLATED[1]
     pmg = peg = 0                                   # passed pawns, kept apart for EVAL_SCALE_PASSED
-    for sq in chess.scan_forward(wp & ~(bfront | _adjacent(bfront))):
+    wpass, bpass = wp & ~(bfront | _adjacent(bfront)), bp & ~(wfront | _adjacent(wfront))
+    for sq in chess.scan_forward(wpass):
         rank = sq >> 3
         pmg += _PASSED_MG[rank]
         peg += _PASSED_EG[rank]
-    for sq in chess.scan_forward(bp & ~(wfront | _adjacent(wfront))):
+    for sq in chess.scan_forward(bpass):
         rank = 7 - (sq >> 3)
         pmg -= _PASSED_MG[rank]
         peg -= _PASSED_EG[rank]
-    saved = (mg, eg, pmg, peg, ~(wf | bf) & _FULL, bf & ~wf, wf & ~bf)
+    saved = (mg, eg, pmg, peg, ~(wf | bf) & _FULL, bf & ~wf, wf & ~bf, wpass, bpass)
     if len(PAWN_HASH) > PAWN_HASH_MAX:
         PAWN_HASH.clear()
     PAWN_HASH[key] = saved
@@ -1159,7 +1172,7 @@ def _mobility(board, own, enemy_pawn_attacks, enemy_king):
     occupied = board.occupied
     safe = ~(own | enemy_pawn_attacks)
     zone = 0 if enemy_king is None else _KA[enemy_king] | _SQ[enemy_king]
-    attackers = units = 0
+    attackers = units = union = 0
 
     bb = board.knights & own
     knight = -4 * bb.bit_count()
@@ -1167,6 +1180,7 @@ def _mobility(board, own, enemy_pawn_attacks, enemy_king):
         bit = bb & -bb
         bb ^= bit
         attacks = _NA[bit.bit_length() - 1]
+        union |= attacks
         knight += (attacks & safe).bit_count()
         hits = attacks & zone
         if hits:
@@ -1180,6 +1194,7 @@ def _mobility(board, own, enemy_pawn_attacks, enemy_king):
         bb ^= bit
         sq = bit.bit_length() - 1
         attacks = _DA[sq][_DM[sq] & occupied]
+        union |= attacks
         bishop += (attacks & safe).bit_count()
         hits = attacks & zone
         if hits:
@@ -1193,6 +1208,7 @@ def _mobility(board, own, enemy_pawn_attacks, enemy_king):
         bb ^= bit
         sq = bit.bit_length() - 1
         attacks = _RA[sq][_RM[sq] & occupied] | _FA[sq][_FM[sq] & occupied]
+        union |= attacks
         rook += (attacks & safe).bit_count()
         hits = attacks & zone
         if hits:
@@ -1206,6 +1222,7 @@ def _mobility(board, own, enemy_pawn_attacks, enemy_king):
         bb ^= bit
         sq = bit.bit_length() - 1
         attacks = _DA[sq][_DM[sq] & occupied] | _RA[sq][_RM[sq] & occupied] | _FA[sq][_FM[sq] & occupied]
+        union |= attacks
         queen += (attacks & safe).bit_count()
         hits = attacks & zone
         if hits:
@@ -1215,7 +1232,7 @@ def _mobility(board, own, enemy_pawn_attacks, enemy_king):
     mg = _MOB_MG[2] * knight + _MOB_MG[3] * bishop + _MOB_MG[4] * rook + _MOB_MG[5] * queen
     eg = _MOB_EG[2] * knight + _MOB_EG[3] * bishop + _MOB_EG[4] * rook + _MOB_EG[5] * queen
     king = min(500, units * units // 4) if attackers >= 2 else 0
-    return mg, eg, king
+    return mg, eg, king, union
 
 
 def _shelter_masks(color, sq):
@@ -1243,6 +1260,69 @@ def _shelter(color, king, pawns):
         elif not pawns & file:
             mg += _SHELTER_OPEN
     return mg
+
+
+def _threats(minors, majors, occ_w, occ_b, wa, ba, wu, bu, wk, bk):
+    """E1, white's view: pieces attacked by enemy pawns, and non-pawn pieces the enemy attacks
+    that no own pawn defends (enemy attacks = pawns + pieces + king)."""
+    wka = 0 if wk is None else _KA[wk]
+    bka = 0 if bk is None else _KA[bk]
+    s = (THREAT_MINOR * ((minors & occ_b & wa).bit_count() - (minors & occ_w & ba).bit_count())
+         + THREAT_MAJOR * ((majors & occ_b & wa).bit_count() - (majors & occ_w & ba).bit_count()))
+    hang_w = (minors | majors) & occ_w & (ba | bu | bka) & ~wa
+    hang_b = (minors | majors) & occ_b & (wa | wu | wka) & ~ba
+    return s + HANGING * (hang_b.bit_count() - hang_w.bit_count())
+
+
+def _passer_king(board, wpass, bpass, occ_w, occ_b):
+    """E2, white's view (endgame): a passed pawn is worth more with the enemy king far from its stop
+    square and our king near; a blocked stop square halves the pawn's own bonus."""
+    wk, bk = board.king(chess.WHITE), board.king(chess.BLACK)
+    if wk is None or bk is None:
+        return 0
+    dist = chess.square_distance
+    eg = 0
+    for sq in chess.scan_forward(wpass):
+        rank = sq >> 3
+        if rank < 7:
+            stop = sq + 8
+            if rank > 2:
+                eg += (rank - 2) * PASSER_KING * (5 * dist(bk, stop) - 3 * dist(wk, stop))
+            if occ_b >> stop & 1:
+                eg -= _PASSED_EG[rank] * EVAL_SCALE_PASSED // 200
+    for sq in chess.scan_forward(bpass):
+        rank = 7 - (sq >> 3)
+        if rank < 7:
+            stop = sq - 8
+            if rank > 2:
+                eg -= (rank - 2) * PASSER_KING * (5 * dist(wk, stop) - 3 * dist(bk, stop))
+            if occ_w >> stop & 1:
+                eg += _PASSED_EG[rank] * EVAL_SCALE_PASSED // 200
+    return eg
+
+
+def _shelter960(color, king, shelter, rights, pawns, own_pawns, enemy_heavy, own_rooks):
+    """E3: (shelter, castling bonus) for one side; central king with rights, king-side files,
+    rook trapped behind the king."""
+    extra = 0
+    if king is None:
+        return shelter, extra
+    file = king & 7
+    if rights and file in (3, 4):
+        shelter = shelter // 2 if shelter >= 0 else -(-shelter // 2)
+        extra += CASTLE_CENTER * rights
+    if enemy_heavy:
+        for f in range(max(0, file - 1), min(8, file + 2)):
+            fb = chess.BB_FILES[f]
+            if not own_pawns & fb:
+                extra -= KFILE_OPEN if not pawns & fb else KFILE_SEMI
+    back = chess.BB_RANK_1 if color else chess.BB_RANK_8
+    if not rights and _SQ[king] & back:
+        if file >= 1 and own_rooks & back & ((_SQ[king] - 1) & 0x0303030303030303 & back):   # a/b file, left of the king
+            extra -= ROOK_TRAPPED
+        if file <= 6 and own_rooks & back & ~((_SQ[king] << 1) - 1) & 0xC0C0C0C0C0C0C0C0:  # g/h file, right of it
+            extra -= ROOK_TRAPPED
+    return shelter, extra
 
 
 def _can_win(board, own):
@@ -1307,7 +1387,7 @@ def evaluate(board):
     if USE_EVAL_A4 or USE_EVAL_A5 or USE_EVAL_A6 or USE_EVAL_A7:
         wp, bp = pawns & occ_w, pawns & occ_b
         if USE_EVAL_A4 or USE_EVAL_A7:
-            pawn_mg, pawn_eg, pass_mg, pass_eg, open_files, semi_w, semi_b = _pawn_terms(wp, bp)
+            pawn_mg, pawn_eg, pass_mg, pass_eg, open_files, semi_w, semi_b, wpass, bpass = _pawn_terms(wp, bp)
             if USE_EVAL_A4:
                 # x * S // 100 is exactly x at S = 100, so the default scales change nothing
                 mg += pawn_mg * EVAL_SCALE_PAWNS // 100 + pass_mg * EVAL_SCALE_PASSED // 100
@@ -1328,15 +1408,27 @@ def evaluate(board):
             if USE_EVAL_A5:
                 wa = (((wp & ~_FILE_A) << 7) | ((wp & ~_FILE_H) << 9)) & _FULL
                 ba = ((bp & ~_FILE_A) >> 9) | ((bp & ~_FILE_H) >> 7)
-                wm, we, wka = _mobility(board, occ_w, ba, bk)
-                bm, be, bka = _mobility(board, occ_b, wa, wk)
+                wm, we, wka, wu = _mobility(board, occ_w, ba, bk)
+                bm, be, bka, bu = _mobility(board, occ_b, wa, wk)
                 mg += (wm - bm) * EVAL_SCALE_MOB // 100 + (wka - bka) * EVAL_SCALE_KING // 100
                 eg += (we - be) * EVAL_SCALE_MOB // 100
+                if USE_THREATS:
+                    t = _threats(knights | bishops, rooks | queens, occ_w, occ_b, wa, ba, wu, bu, wk, bk)
+                    mg += t
+                    eg += t
             if USE_EVAL_A6:
-                mg += (_shelter(chess.WHITE, wk, wp) - _shelter(chess.BLACK, bk, bp)) * EVAL_SCALE_SHELTER // 100
+                ws, bs = _shelter(chess.WHITE, wk, wp), _shelter(chess.BLACK, bk, bp)
                 rights = board.castling_rights
-                mg += _CASTLE_RIGHTS * ((rights & chess.BB_RANK_1).bit_count()
-                                        - (rights & chess.BB_RANK_8).bit_count())
+                wr, br = (rights & chess.BB_RANK_1).bit_count(), (rights & chess.BB_RANK_8).bit_count()
+                if USE_SHELTER960:
+                    ws, wr2 = _shelter960(chess.WHITE, wk, ws, wr, wp | bp, wp, bool((rooks | queens) & occ_b), rooks & occ_w)
+                    bs, br2 = _shelter960(chess.BLACK, bk, bs, br, wp | bp, bp, bool((rooks | queens) & occ_w), rooks & occ_b)
+                    mg += wr2 - br2
+                mg += (ws - bs) * EVAL_SCALE_SHELTER // 100
+                mg += _CASTLE_RIGHTS * (wr - br)
+
+        if USE_PASSER_KING and USE_EVAL_A4 and (wpass or bpass):
+            eg += _passer_king(board, wpass, bpass, occ_w, occ_b)
 
     phase = knights.bit_count() + bishops.bit_count() + 2 * rooks.bit_count() + 4 * queens.bit_count()
     if phase > 24:
@@ -1391,7 +1483,8 @@ def _tick():
     t = _clock()
     if t > HARD:
         raise OutOfTime
-    _CHK = NODES + (CLOCK_BATCH if USE_CLOCK_BATCH and HARD - t > CLOCK_NEAR else 1)
+    # variant boards have slow nodes: they keep reading the clock every node
+    _CHK = NODES + (CLOCK_BATCH if USE_CLOCK_BATCH and STANDARD and HARD - t > CLOCK_NEAR else 1)
 
 
 def on_options_changed():
