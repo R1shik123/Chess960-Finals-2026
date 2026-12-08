@@ -1562,10 +1562,51 @@ on_options_changed()
 
 
 USE_FASTBOARD = False
+USE_ZOB = False           # S3a step 2: with FastBoard, an incremental Zobrist key replaces _key_std's tuple hash
+
+
+def _zobrist():
+    """Deterministic 64-bit keys (xorshift): pieces [color][type][square], castling-right squares,
+    en passant squares, side to move."""
+    x, out = 0x9E3779B97F4A7C15, []
+    for _ in range(2 * 7 * 64 + 64 + 64 + 1):
+        x ^= (x << 13) & 0xFFFFFFFFFFFFFFFF
+        x ^= x >> 7
+        x ^= (x << 17) & 0xFFFFFFFFFFFFFFFF
+        out.append(x)
+    zp = [[out[(c * 7 + t) * 64:(c * 7 + t + 1) * 64] for t in range(7)] for c in (0, 1)]
+    return zp, out[896:960], out[960:1024], out[1024]
+
+
+_ZP, _ZC, _ZE, _ZS = _zobrist()
+
+
+def _zep(b):
+    """En passant square that matters for the key: only when a pawn of the side to move can take."""
+    ep = b.ep_square
+    if ep is not None and chess.BB_PAWN_ATTACKS[not b.turn][ep] & b.pawns & b.occupied_co[b.turn]:
+        return ep
+    return None
+
+
+def _zob_full(b):
+    z = 0 if b.turn else _ZS
+    for c in (0, 1):
+        own = b.occupied_co[c]
+        for t, bb in ((1, b.pawns), (2, b.knights), (3, b.bishops), (4, b.rooks), (5, b.queens), (6, b.kings)):
+            zt = _ZP[c][t]
+            for sq in chess.scan_forward(bb & own):
+                z ^= zt[sq]
+    for sq in chess.scan_forward(b.castling_rights):
+        z ^= _ZC[sq]
+    e = _zep(b)
+    if e is not None:
+        z ^= _ZE[e]
+    return z
 
 
 class _Undo:
-    __slots__ = ("piece", "victim", "occupied", "rights", "ep", "clock", "checks", "memo", "psq")
+    __slots__ = ("piece", "victim", "occupied", "rights", "ep", "clock", "checks", "memo", "psq", "zob")
 
     def __init__(self, board, piece, victim):
         self.piece = piece
@@ -1577,6 +1618,7 @@ class _Undo:
         self.memo = board._memo
         self.checks = board._checks
         self.psq = board._psq
+        self.zob = board._zob
 
 
 class FastBoard(chess.Board):
@@ -1584,6 +1626,7 @@ class FastBoard(chess.Board):
     _checks = None
     _memo = None
     _psq = None                        # S3a: incremental (mg, eg) material + PST, White's view; None = recompute
+    _zob = None                        # S3a step 2: incremental Zobrist key; None = recompute
     _positions = {}
     _names = (None, "pawns", "knights", "bishops", "rooks", "queens", "kings")
 
@@ -1620,6 +1663,10 @@ class FastBoard(chess.Board):
         if not move:
             self._stack.append(_Undo(self, 0, 0))
             self.move_stack.append(move)
+            z = self._zob
+            if z is not None:
+                e = _zep(self)
+                self._zob = z ^ _ZS ^ (_ZE[e] if e is not None else 0)
             self.ep_square = None
             self.fullmove_number += not us
             self.halfmove_clock += 1
@@ -1636,13 +1683,19 @@ class FastBoard(chess.Board):
                 super().push(move)
             finally:
                 self._types_suspended = False
-            self._checks = self._memo = self._psq = None
+            self._checks = self._memo = self._psq = self._zob = None
             return
         pt = self.piece_type_at(src)
         name = self._names[pt]
         capture = bool(self.occupied & b)
         victim = self._names[self.piece_type_at(dst)] if capture else None
         vt = self._types[dst] or 0
+        z = self._zob
+        if z is not None:
+            e = _zep(self)
+            if e is not None:
+                z ^= _ZE[e]
+            rights0 = self.castling_rights
         self._stack.append(_Undo(self, pt, vt))
         self._types[src], self._types[dst] = None, pt
         ps = self._psq
@@ -1675,11 +1728,25 @@ class FastBoard(chess.Board):
         self.fullmove_number += not us
         self.turn = not us
         self._checks = self._memo = None
+        if z is not None:
+            zt = _ZP[us][pt]
+            z ^= _ZS ^ zt[src] ^ zt[dst]
+            if vt:
+                z ^= _ZP[not us][vt][dst]
+            d = rights0 ^ self.castling_rights
+            while d:
+                lsb = d & -d
+                z ^= _ZC[lsb.bit_length() - 1]
+                d ^= lsb
+            e = _zep(self)
+            if e is not None:
+                z ^= _ZE[e]
+            self._zob = z
 
     def pop(self):
         undo = self._stack[-1]
         if not isinstance(undo, _Undo):
-            self._checks = self._memo = self._psq = None
+            self._checks = self._memo = self._psq = self._zob = None
             self._types = None
             return super().pop()
         self._stack.pop()
@@ -1688,7 +1755,7 @@ class FastBoard(chess.Board):
             self.fullmove_number -= self.turn
             self.turn = not self.turn
             self.halfmove_clock, self.ep_square = undo.clock, undo.ep
-            self._checks, self._memo, self._psq = undo.checks, undo.memo, undo.psq
+            self._checks, self._memo, self._psq, self._zob = undo.checks, undo.memo, undo.psq, undo.zob
             return move
         if self._types is not None:
             self._types[move.from_square] = undo.piece
@@ -1707,7 +1774,7 @@ class FastBoard(chess.Board):
         self.occupied = undo.occupied
         self.castling_rights, self.ep_square = undo.rights, undo.ep
         self.halfmove_clock, self._checks, self._memo = undo.clock, undo.checks, undo.memo
-        self._psq = undo.psq
+        self._psq, self._zob = undo.psq, undo.zob
         return move
 
     def root(self):
@@ -2008,6 +2075,11 @@ def _key_std(b):
 
 
 def _key_fast(board):
+    if USE_ZOB:
+        z = board._zob
+        if z is None:
+            board._zob = z = _zob_full(board)
+        return z
     memo = board._node()
     key = memo.get("repetition key")
     if key is None:
