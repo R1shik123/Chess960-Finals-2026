@@ -112,6 +112,8 @@ USE_CLOCK_BATCH = True    # S1: read the clock every CLOCK_BATCH nodes, every no
 CLOCK_BATCH = 256
 CLOCK_NEAR = 0.030
 USE_QS_TT = True          # Q1: quiescence probes and stores the main TT (depth-0 entries)
+USE_LAZY = False          # S4: lazy evaluation in the Core search (material + PST + pawns when far outside the window)
+LAZY_MARGIN = 300
 USE_QS_STATIC = True      # A1: quiescence reuses a TT-stored static eval for stand-pat and stores its own (pure speed)
 USE_HLMR = False          # Q4: LMR reduces history-good quiets one ply less, history-bad ones one more
 LMR_HIST_DIV = 1024
@@ -1544,7 +1546,10 @@ def _psq_sums(pieces, occ_w, occ_b):
     return mg, eg
 
 
-def evaluate(board):
+LAZY = [False]                # S4: the last evaluate() call returned the lazy estimate (not to be stored)
+
+
+def evaluate(board, alpha=None, beta=None):
     """Static score in centipawns, from the side to move's point of view.
 
     Tapered evaluation: a middlegame and an endgame score are summed separately and
@@ -1574,6 +1579,19 @@ def evaluate(board):
                 # x * S // 100 is exactly x at S = 100, so the default scales change nothing
                 mg += pawn_mg * EVAL_SCALE_PAWNS // 100 + pass_mg * EVAL_SCALE_PASSED // 100
                 eg += pawn_eg * EVAL_SCALE_PAWNS // 100 + pass_eg * EVAL_SCALE_PASSED // 100
+            if beta is not None:               # S4 lazy evaluation (Core search only): material + PST + pawns
+                LAZY[0] = False
+                if not (wpass | bpass):
+                    ph = knights.bit_count() + bishops.bit_count() + 2 * rooks.bit_count() + 4 * queens.bit_count()
+                    if ph >= 6:
+                        if ph > 24:
+                            ph = 24
+                        lz = mg * ph + eg * (24 - ph)
+                        lz = lz // 24 if lz >= 0 else -(-lz // 24)
+                        lz = (lz if white else -lz) + TEMPO
+                        if lz - LAZY_MARGIN >= beta or lz + LAZY_MARGIN <= alpha:
+                            LAZY[0] = True
+                            return lz
             if USE_EVAL_A7:
                 pair = ((bishops & occ_w).bit_count() >= 2) - ((bishops & occ_b).bit_count() >= 2)
                 rooks_w, rooks_b = rooks & occ_w, rooks & occ_b
@@ -3011,6 +3029,10 @@ def _c_qs(c, alpha, beta, ply, qply, info, ttm, chk):
         if DEBUG_TT_EVAL:
             TT_EVAL_CHECKED[0] += 1
             assert stand == evaluate(c), (stand, evaluate(c))
+    elif USE_LAZY:
+        stand = evaluate(c, alpha, beta)
+        if not LAZY[0]:
+            info[2] = stand                # only an exact static eval goes into the TT
     else:
         stand = info[2] = evaluate(c)
     if stand >= beta:
@@ -3146,7 +3168,9 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
             TT_EVAL_CHECKED[0] += 1
             assert static == evaluate(c), (static, evaluate(c))
     else:
-        static = evaluate(c)
+        static = evaluate(c, alpha, beta) if USE_LAZY else evaluate(c)
+        if USE_LAZY and LAZY[0]:
+            clock_ok = False               # S4: a lazy estimate is never stored as the TT's static eval
     STATIC[ply] = static
     improving = not in_check and ply >= 2 and static > STATIC[ply - 2]
     prune_ok = not pv and not in_check
