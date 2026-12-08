@@ -8,15 +8,16 @@ Actions runners. The farm tools take the repository from `FARM_REPO` (default: R
 
 | # | Lane | Owner | Status |
 |---|------|-------|--------|
-| 1 | Margin 0.010 + USE_TIME_GUARD: Docker smoke (100 games, pinned, fresh container per game), then merge | B1 | running |
-| 2 | DELTA 0.005 validation (pinned Docker, 1,000 g at 0.25 s + 500 at 0.5 s; every move <= limit + 40 ms) | B1 | running |
-| 3 | Scoreboard on the current main: stockfish2100 and stockfish2300 at 0.20 / 0.25 / 0.5 s (400 games each; W / D / L, win %, score %, move times) | Ishan | 0.20 s booked for both ratings on the public fork, base f6065e8 |
+| 1 | Margin: HARD_MARGIN 0.005 + USE_TIME_GUARD (merged 0b5662e); confirming SPRT 0.005 vs 0.060 at both clocks (pinned Docker) | B1 | running |
+| 2 | DELTA ladder (pinned, fresh container per game): 0.005 passed (1,024 g at 0.25 s + 512 at 0.5 s, 0 TL, slowest 263 / 505 ms) | B1 | done |
+| 3 | Scoreboard on the current main: stockfish2100 at 0.20 / 0.25 / 0.5 s (+ stockfish2300), Ishan's fork | Ishan | running |
 | 4 | Texel loop on the current main: every W merge needs H1 [0, 10] at 0.25 s AND [-10, 0] at 0.5 s (R2d), stockfish2400 at both clocks not worse than 1 SE, release-build gates | Ishan | running 16,000-node Core relabel; both-clock and SF2400 gates on the public fork |
-| 5 | Search-tweak SPRTs on the current main, [0, 10] at 0.25 s then [-10, 0] at 0.5 s: Q9 `USE_MTEXT=1`, Q7 `USE_WINCONT=1`, S6 one-reply extension when built | Ishan | Q9 and Q7 at 0.25 s running on the public fork, base f6065e8 |
+| 5 | Search-tweak SPRTs: Q9 `USE_MTEXT=1`, Q7 `USE_WINCONT=1` on f6065e8 (margin 0.010); B1 does the R9 re-check on the current main before any merge | Ishan | running |
 | 6 | S4 lazy evaluation: timed CLOP of LAZY_MARGIN (150-600) at both clocks, then SPRT (branch p1/lazy2) | B1 | restarts after lane 1 merges |
 | 7 | E4 incremental king-relative tables: SPRT on the current main (branch p1/e4inc) | B1 | restarts after lane 1 merges |
 | 8 | CLOP, node-limited, S3 base: T0 (0.25 s) pruning + LMR/NMP; R2b (0.5 s) LMR + pruning | B1 | running |
-| 9 | Mac lane (local self-play, scaled by versions/nps_ref.py; no API budget) | B1 | idle until lane 1 merges |
+| 9 | Mac lane (local, scaled by versions/nps_ref.py; no API budget): Q9 handed to Ishan; next: node-limited CLOP shards / residual-table fits | B1 | idle |
+| 11 | One-lookup rook / queen attacks (p1/rooktab): in-game nodes/s comparison, merge on a gain | B1 | running |
 | 10 | RC1, Wed 08:00 IST: release gates, Docker at both clocks, gauntlet SF1500-3000 at both clocks | B1 | scheduled |
 
 ## How to run a lane on your own account
