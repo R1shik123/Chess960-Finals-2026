@@ -1652,6 +1652,8 @@ class FastBoard(chess.Board):
 
     @classmethod
     def from_board(cls, board):
+        if len(cls._positions) > 4096:     # between moves, before the clock-checked search starts
+            cls._positions.clear()
         copy = board.copy()
         copy.__class__ = cls
         return copy
@@ -1838,7 +1840,9 @@ class FastBoard(chess.Board):
                    self.ep_square, self.promoted, self.chess960)
             memo = self._positions.get(key)
             if memo is None:
-                if len(self._positions) >= 16384:
+                # Emptying a big cache frees every entry at once (gc is off): ~15 ms inside one node at
+                # 16k entries. It is emptied between moves (from_board); this cap is only a memory guard.
+                if len(self._positions) >= 131072:
                     self._positions.clear()
                 self._positions[key] = memo = {}
             self._memo = memo
@@ -2830,7 +2834,8 @@ def get_move(board: chess.Board, time_limit: float) -> chess.Move:
     if USE_FASTBOARD and type(board) is chess.Board:
         start = time.perf_counter()
         try:
-            move = _choose_move(FastBoard.from_board(board), time_limit)
+            # the clock started before the copy: from_board's time counts against this move's deadline
+            move = _choose_move(FastBoard.from_board(board), time_limit, start)
             if "error" not in LAST_INFO and "fallback" not in LAST_INFO and move in board.legal_moves:
                 return move
         except Exception:
@@ -2855,9 +2860,10 @@ def get_move(board: chess.Board, time_limit: float) -> chess.Move:
     return _choose_move(board, time_limit)
 
 
-def _choose_move(board, time_limit):
+def _choose_move(board, time_limit, start=None):
     global LAST_ROOT_SCORE
-    start = time.perf_counter()
+    if start is None:
+        start = time.perf_counter()
     hard_deadline = start + min(HARD_STOP * time_limit, time_limit - HARD_MARGIN)
     soft_deadline = start + SOFT_STOP * time_limit
     if USE_WINCONT:                     # Q7: fixed for the whole move
