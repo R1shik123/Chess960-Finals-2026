@@ -15,7 +15,7 @@ Teammates: `FARM_REPO=<you>/YSL-TWIZZY-IITB-CHESSBOT-EDITION` runs the farm on y
 | shared | EP key canonicalisation (p1/buildA) | B1 | locally verified (pinned case fixed, parity 0); rides the Build A combined test |
 | shared | C3 commit 1, direct quiet checks | A1 / B1 | match-tested, MERGED (a604a3b) |
 | shared | C3 commit 2, checking castles + checking knight promotions in quiescence | A1 | planned (A1 building) |
-| Round 2 | R2-1 root verifier (triggered vs random vs disabled replay) | A1 | planned (after the diagnostic build) |
+| Round 2 | R2-1 root verifier (p1/a1-r2verify d25583c; triggered vs random vs off replay at clock 0.5) | A1 builds / B1 tests | implemented, locally verified (A1); three-way replay running |
 | Round 2 | R2-2 learn when one more iteration is worth starting (root records, offline rule) | B1 | planned (needs A1's diagnostic build) |
 | Round 2 | R2-4 aspiration policy (iteration logs, two small width tables) | B1 | planned (needs A1's diagnostic build) |
 | Round 2 | S11 quiet-evasion LMR: mode 1 (34c1ae2), modes 2 / 3 (b142048) | A1 builds / B1 tests | match-testing at 0.25 s |
