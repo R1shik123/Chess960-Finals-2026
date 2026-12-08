@@ -113,6 +113,10 @@ USE_CLOCK_BATCH = True    # S1: read the clock every CLOCK_BATCH nodes, every no
 CLOCK_BATCH = 256
 CLOCK_NEAR = 0.030
 USE_QS_TT = True          # Q1: quiescence probes and stores the main TT (depth-0 entries)
+USE_C2_CAP = True         # C2 (Codex, separately measurable): no TT score reuse where the 200-ply / 50-move limit is in range
+USE_C2_QSLIMIT = True     # C2: quiescence returns the draw at the game limits (mate first)
+USE_C2_QSSTALE = True     # C2: quiescence stalemate for a king (+ pawns) with no legal move (any_legal stops at the first)
+USE_C2_FORCED = True      # C2: the forced-reply search runs at ROOT_PLY + 1
 USE_QS_STATIC = True      # A1: quiescence reuses a TT-stored static eval for stand-pat and stores its own (pure speed)
 USE_HLMR = False          # Q4: LMR reduces history-good quiets one ply less, history-bad ones one more
 LMR_HIST_DIV = 1024
@@ -3026,9 +3030,9 @@ def _c_qs(c, alpha, beta, ply, qply, info, ttm, chk):
         chk = c.attacked(ks, o)
     # C2: the game limits are draws here too (a mate on the move that reaches them still counts); a king (+ pawns)
     # with no legal move and not in check is stalemate, not its static eval
-    if c.half >= 100 or ROOT_PLY + ply >= 200:
+    if USE_C2_QSLIMIT and (c.half >= 100 or ROOT_PLY + ply >= 200):
         return ply - MATE if chk and not c.any_legal() else draw_score(ply)
-    if not chk and not c.occ[side] & ~(c.t[1] | c.t[6]) and not c.any_legal():
+    if USE_C2_QSSTALE and not chk and not c.occ[side] & ~(c.t[1] | c.t[6]) and not c.any_legal():
         return draw_score(ply)
     if chk:
         best = -INF
@@ -3173,7 +3177,7 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
     if entry is not None and entry[0] == key:
         tt_move = entry[4]
         # C2: no score cutoff where the game limits (200 plies, 50 moves) fall inside the stored search's horizon
-        if not pv and entry[1] >= depth and ROOT_PLY + ply + depth < 200 and c.half + depth < 100:
+        if not pv and entry[1] >= depth and (not USE_C2_CAP or (ROOT_PLY + ply + depth < 200 and c.half + depth < 100)):
             s = from_tt(entry[3], ply)
             flag = entry[2]
             if flag == EXACT or (flag == LOWER and s >= beta) or (flag == UPPER and s <= alpha):
@@ -3463,11 +3467,12 @@ def _choose_move(board, time_limit, start=None, core=False):
                 replies = list(board.legal_moves)
             if replies:
                 global ROOT_PLY
-                ROOT_PLY += 1                  # C2: the reply is one game ply later (200-ply rule)
+                step = 1 if USE_C2_FORCED else 0
+                ROOT_PLY += step               # C2: the reply is one game ply later (200-ply rule)
                 try:
                     search(None if core else board, replies, {}, hard_deadline, soft_deadline)
                 finally:
-                    ROOT_PLY -= 1
+                    ROOT_PLY -= step
     except OutOfTime:
         pass
     except Exception as exc:            # a bug in the search must never cost the game
