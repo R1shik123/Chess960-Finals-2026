@@ -350,6 +350,8 @@ class Farm:
         a_opt, b_opt = list(t["a_opt"]), list(t["b_opt"])
         if t.get("docker"):
             value, mode = str(t["st"]), "dockerpin" if t.get("docker_pin") else "docker"   # p1-12: arena emulation
+            if t.get("docker_noisy"):
+                mode = "dockerpinhog"              # A1: a CPU hog shares the bot's pinned CPU
             if t.get("conc", 2) != 2:
                 mode += f"x{t['conc']}"          # A1 margin diagnosis: overload, 3 or 4 Docker games per runner
         elif t["mode"] == "timed":
@@ -537,6 +539,8 @@ def main():
     r.add_argument("--max-games", type=int, default=20000)
     r.add_argument("--batch-pairs", type=int, default=0, help="pairs per batch (default 2 x concurrency)")
     r.add_argument("--adjudicate", action="store_true")
+    r.add_argument("--docker-noisy", action="store_true",
+                   help="with --docker: pinned, plus a busy loop on the same CPU outside the container (noisy host)")
     r.add_argument("--docker-pin", action="store_true",
                    help="with --docker: each bot container on a dedicated CPU (--cpuset-cpus) instead of --cpus=1")
     r.add_argument("--ts", type=int, choices=(1, 2), default=2,
@@ -608,7 +612,7 @@ def main():
                           "mode": mode, "st": args.st, "nodes": args.nodes, "elo0": args.elo0, "elo1": args.elo1,
                           "alpha": args.alpha, "beta": args.beta, "sprt": not args.no_sprt,
                           "max_games": args.max_games, "batch_pairs": args.batch_pairs,
-                          "adjudicate": args.adjudicate, "save_pgn": args.save_pgn, "ts": args.ts, "conc": args.actions_conc, "docker": args.docker, "docker_pin": args.docker_pin, "starts": args.starts,
+                          "adjudicate": args.adjudicate, "save_pgn": args.save_pgn, "ts": args.ts, "conc": args.actions_conc, "docker": args.docker, "docker_pin": args.docker_pin, "docker_noisy": args.docker_noisy, "starts": args.starts,
                           "book": args.book or (str(book) if args.starts != "all" else None), "nps_ref": args.nps_ref, "ref": ref,
                           "budgets": budgets},
                  "book_size": sum(1 for line in book.open() if line.strip()),
