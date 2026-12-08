@@ -1318,9 +1318,10 @@ def _shelter960(color, king, shelter, rights, pawns, own_pawns, enemy_heavy, own
                 extra -= KFILE_OPEN if not pawns & fb else KFILE_SEMI
     back = chess.BB_RANK_1 if color else chess.BB_RANK_8
     if not rights and _SQ[king] & back:
-        if file >= 1 and own_rooks & back & ((_SQ[king] - 1) & 0x0303030303030303 & back):   # a/b file, left of the king
+        # king on b/c with a rook on a/b to its left, or king on f/g with a rook on g/h to its right
+        if file in (1, 2) and own_rooks & back & (_SQ[king] - 1) & 0x0303030303030303:
             extra -= ROOK_TRAPPED
-        if file <= 6 and own_rooks & back & ~((_SQ[king] << 1) - 1) & 0xC0C0C0C0C0C0C0C0:  # g/h file, right of it
+        if file in (5, 6) and own_rooks & back & ~((_SQ[king] << 1) - 1) & 0xC0C0C0C0C0C0C0C0:
             extra -= ROOK_TRAPPED
     return shelter, extra
 
