@@ -269,6 +269,25 @@ _NA, _KA, _SQ = chess.BB_KNIGHT_ATTACKS, chess.BB_KING_ATTACKS, chess.BB_SQUARES
 _DA, _DM = chess.BB_DIAG_ATTACKS, chess.BB_DIAG_MASKS
 _RA, _RM = chess.BB_RANK_ATTACKS, chess.BB_RANK_MASKS
 _FA, _FM = chess.BB_FILE_ATTACKS, chess.BB_FILE_MASKS
+_RQM = [_RM[s] | _FM[s] for s in range(64)]      # rook relevance mask: rank and file blockers together
+
+
+def _rook_tables():
+    """A1 eval speed: rook attacks in one lookup, _RQA[sq][occupancy & _RQM[sq]] (python-chess's rank and file
+    tables combined, every blocker subset enumerated once at import)."""
+    out = []
+    for sq in range(64):
+        mask, table, sub = _RQM[sq], {}, 0
+        while True:
+            table[sub] = _RA[sq][sub & _RM[sq]] | _FA[sq][sub & _FM[sq]]
+            sub = (sub - mask) & mask
+            if not sub:
+                break
+        out.append(table)
+    return out
+
+
+_RQA = _rook_tables()
 
 W = {
     'MAT_MG[P]': 90,
@@ -1273,7 +1292,7 @@ def _mobility(occupied, knights, bishops, rooks, queens, own, enemy_pawn_attacks
         bit = bb & -bb
         bb ^= bit
         sq = bit.bit_length() - 1
-        attacks = _RA[sq][_RM[sq] & occupied] | _FA[sq][_FM[sq] & occupied]
+        attacks = _RQA[sq][occupied & _RQM[sq]]
         union |= attacks
         rook += (attacks & safe).bit_count()
         hits = attacks & zone
@@ -1287,7 +1306,7 @@ def _mobility(occupied, knights, bishops, rooks, queens, own, enemy_pawn_attacks
         bit = bb & -bb
         bb ^= bit
         sq = bit.bit_length() - 1
-        attacks = _DA[sq][_DM[sq] & occupied] | _RA[sq][_RM[sq] & occupied] | _FA[sq][_FM[sq] & occupied]
+        attacks = _DA[sq][_DM[sq] & occupied] | _RQA[sq][occupied & _RQM[sq]]
         union |= attacks
         queen += (attacks & safe).bit_count()
         hits = attacks & zone
@@ -1738,7 +1757,7 @@ def _batt(s, occ):
 
 
 def _ratt(s, occ):
-    return _RA[s][occ & _RM[s]] | _FA[s][occ & _FM[s]]
+    return _RQA[s][occ & _RQM[s]]
 
 
 class Core:
@@ -1788,7 +1807,7 @@ class Core:
         if x and _DA[s][occ & _DM[s]] & x:
             return True
         x = b[4] | b[5]
-        return bool(x and (_RA[s][occ & _RM[s]] | _FA[s][occ & _FM[s]]) & x)
+        return bool(x and _RQA[s][occ & _RQM[s]] & x)
 
     def pins(self, side, k):
         """Pieces that alone stand between king square k (of `side`) and an enemy slider: moving one of them,
