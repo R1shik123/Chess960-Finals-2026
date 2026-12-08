@@ -92,7 +92,7 @@ IIR_DEPTH = 4
 USE_ASP = True
 USE_NMP = True
 USE_LMR = True
-R2_PARAMS = {}       # R2a: Round 2 values (time_limit >= 0.45 s) of the SPSA parameters: name -> value
+R2_PARAMS = {"USE_QSEE": False}       # R2a: Round 2 values (time_limit >= 0.45 s) of the SPSA parameters: name -> value
 POLICY_CLOCK = None       # replays / tests only: the clock whose policy applies (R2 overlay, verifier); None = time_limit
 USE_TT_KEEP = True   # an UPPER-bound store keeps the slot's old move for the same position (D1, night 2)
 USE_RFP = True
@@ -123,10 +123,13 @@ DIAG_NAMES = ("main_nodes", "main_tt_hit", "main_cut_exact", "main_cut_lower", "
 DIAG_STATS = [0] * len(DIAG_NAMES)  # counters: incremented only in the diagnostic build (tools/diag_build.py)
 DIAG_ROOT = []                       # diagnostic build: one record per completed root iteration
 DIAG_NOW = {}                        # diagnostic build: the root iteration in progress
+DIAG_QSEE = [0, 0]                   # diagnostic build: quiet-SEE prunes in [1]
 USE_HLMR = False          # Q4: LMR reduces history-good quiets one ply less, history-bad ones one more
 LMR_HIST_DIV = 1024
 USE_FSEE = False          # Q6: at depth <= 2 (non-PV, after one move) skip captures losing more than FSEE_MARGIN x depth
 FSEE_MARGIN = 100
+USE_QSEE = True           # quiet SEE (Codex audit 9 Dec): at depth <= 2 (non-PV, not in check, after one move)
+                          # skip a quiet N/B/R/Q move onto an enemy pawn's attack (SEE <= -220 < -100 x depth); off at 0.5 s
 USE_WINCONT = False       # Q7: contempt rises when the previous move's root score was clearly winning
 USE_PANIC = False         # P1: a fail-low at depth >= 5 moves the deadline to limit - PANIC_MARGIN until it recovers
 PANIC_DROP = 50
@@ -3123,6 +3126,7 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
     pinned = -1 if in_check else c.pins(side, ks)  # in check: test every move
     PATH.append(key)
     geo = None
+    epin = None
     first = tt_move if tt_move and _c_pseudo(c, tt_move) else 0
     stage = 0 if first else 1
     batch = [first]
@@ -3142,6 +3146,21 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
             if USE_FSEE and prune_ok and searched and depth <= 2 and capture and not promo:
                 if SEE_VAL[box[m & 63] & 7] > SEE_VAL[box[t] & 7 or 1] and _c_see(c, m) < -FSEE_MARGIN * depth:
                     continue
+            if (USE_QSEE and prune_ok and searched and depth <= 2 and quiet and flag != 1 and m != first
+                    and m != killers[0] and m != killers[1] and 1 < box[f] & 7 < 6):
+                # quiet SEE, cheap form: a knight, bishop, rook or queen stepping onto a square an enemy pawn
+                # attacks loses at least piece - pawn >= 220 > 100 x depth by SEE (the audit's margin), so no exchange is
+                # computed; kept: checks and squares whose only attacking pawns are pinned to their king
+                pa = _PA[side][t] & c.bb[o][1]
+                if pa:
+                    if epin is None:
+                        epin = c.pins(o, eks)
+                    if pa & ~epin:
+                        if geo is None:
+                            geo = _c_check_geo(c)
+                        if not _c_gives_check(c, m, geo):
+                            # DIAG: DIAG_QSEE[1] += 1
+                            continue
             if (USE_FUT and prune_ok and quiet and flag != 1 and depth <= FUT_DEPTH and best > -MATE_BOUND
                     and static + FUT_MARGIN * depth <= alpha):
                 if geo is None:
@@ -3245,14 +3264,14 @@ def _r2_values():
             "IIR_DEPTH": IIR_DEPTH, "DELTA_MARGIN": DELTA_MARGIN, "ASP_WINDOW": ASP_WINDOW,
             "QS_CHECK_MARGIN": QS_CHECK_MARGIN, "CONTEMPT": CONTEMPT, "TEMPO": TEMPO, "EVAL_SCALE_MOB": EVAL_SCALE_MOB,
             "EVAL_SCALE_KING": EVAL_SCALE_KING, "EVAL_SCALE_PAWNS": EVAL_SCALE_PAWNS,
-            "EVAL_SCALE_PASSED": EVAL_SCALE_PASSED, "EVAL_SCALE_SHELTER": EVAL_SCALE_SHELTER}
+            "EVAL_SCALE_PASSED": EVAL_SCALE_PASSED, "EVAL_SCALE_SHELTER": EVAL_SCALE_SHELTER, "USE_QSEE": USE_QSEE}
 
 
 def _r2_set(p):
     """Set the R2 parameters from p (missing names keep their value)."""
     global RFP_MARGIN, RFP_IMPROVING, NMP_BASE, NMP_DIV, FUT_MARGIN, LMR_BASE, LMR_DIV, LMR_SHALLOW
     global IIR_DEPTH, DELTA_MARGIN, CONTEMPT, TEMPO, EVAL_SCALE_MOB, EVAL_SCALE_KING, EVAL_SCALE_PAWNS
-    global EVAL_SCALE_PASSED, EVAL_SCALE_SHELTER, ASP_WINDOW, QS_CHECK_MARGIN
+    global EVAL_SCALE_PASSED, EVAL_SCALE_SHELTER, ASP_WINDOW, QS_CHECK_MARGIN, USE_QSEE
     RFP_MARGIN = p.get("RFP_MARGIN", RFP_MARGIN)
     RFP_IMPROVING = p.get("RFP_IMPROVING", RFP_IMPROVING)
     NMP_BASE = p.get("NMP_BASE", NMP_BASE)
@@ -3272,6 +3291,7 @@ def _r2_set(p):
     EVAL_SCALE_PAWNS = p.get("EVAL_SCALE_PAWNS", EVAL_SCALE_PAWNS)
     EVAL_SCALE_PASSED = p.get("EVAL_SCALE_PASSED", EVAL_SCALE_PASSED)
     EVAL_SCALE_SHELTER = p.get("EVAL_SCALE_SHELTER", EVAL_SCALE_SHELTER)
+    USE_QSEE = p.get("USE_QSEE", USE_QSEE)
     on_options_changed()                # the LMR table from LMR_BASE / LMR_DIV (evaluate reads the scales directly)
 
 
