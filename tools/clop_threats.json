@@ -1,0 +1,5 @@
+{
+ "THREAT_MINOR": {"min": 0, "max": 60, "int": true},
+ "THREAT_MAJOR": {"min": 0, "max": 60, "int": true},
+ "HANGING": {"min": 0, "max": 60, "int": true}
+}

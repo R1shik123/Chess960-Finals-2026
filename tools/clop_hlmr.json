@@ -1,0 +1,3 @@
+{
+ "LMR_HIST_DIV": {"min": 512, "max": 4096, "int": true}
+}

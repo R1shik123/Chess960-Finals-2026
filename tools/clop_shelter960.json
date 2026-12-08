@@ -1,0 +1,6 @@
+{
+ "CASTLE_CENTER": {"min": 0, "max": 30, "int": true},
+ "KFILE_SEMI": {"min": 0, "max": 30, "int": true},
+ "KFILE_OPEN": {"min": 0, "max": 40, "int": true},
+ "ROOK_TRAPPED": {"min": 0, "max": 80, "int": true}
+}
