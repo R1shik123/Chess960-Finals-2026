@@ -2888,6 +2888,13 @@ def _c_quiet_checks(c):
 
 def _c_qsearch(alpha, beta, ply, qply=0, chk=None):
     """qsearch() on Core: probe the TT, search, store a depth-0 entry (USE_QS_TT; off: neither)."""
+    c = C
+    if c.half >= 100 or ROOT_PLY + ply >= 200:
+        # C2b at the ENTRY (Codex review 9 Dec): a game limit is decided before any TT use and never stored, since the
+        # position key ignores the game counters; a mate delivered on the boundary still wins
+        if chk is None:
+            chk = c.attacked(c.bb[c.side][6].bit_length() - 1, c.side ^ 1)
+        return ply - MATE if chk and not c.any_legal() else draw_score(ply)
     if not USE_QS_TT:
         return _c_qs(C, alpha, beta, ply, qply, [0, False, None], 0, chk)
     key = C.key
@@ -2949,10 +2956,8 @@ def _c_qs(c, alpha, beta, ply, qply, info, ttm, chk):
     ks = c.bb[side][6].bit_length() - 1
     if chk is None:
         chk = c.attacked(ks, o)
-    # C2b: the game limits are draws here too (a mate on the move that reaches them still counts); a king (+ pawns)
-    # with no legal move and not in check is stalemate, not its static eval
-    if c.half >= 100 or ROOT_PLY + ply >= 200:
-        return ply - MATE if chk and not c.any_legal() else draw_score(ply)
+    # C2b: a king (+ pawns) with no legal move and not in check is stalemate, not its static eval (the game limits are
+    # decided at _c_qsearch's entry, before the TT)
     if not chk and not c.occ[side] & ~(c.t[1] | c.t[6]) and not c.any_legal():
         return draw_score(ply)
     if chk:
