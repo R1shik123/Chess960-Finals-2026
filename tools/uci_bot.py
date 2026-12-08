@@ -187,7 +187,7 @@ def main():
                                            "legal": board.legal_moves.count(),
                                            "ms": round(1000 * (time.perf_counter() - t0), 2),
                                            **{k: v for k, v in (getattr(bot, "LAST_INFO", None) or {}).items()
-                                              if k in ("late_ms", "gap_ms", "post_ms", "depth", "nodes", "prewarm",
+                                              if k in ("late_ms", "gap_ms", "post_ms", "depth", "nodes", "prewarm", "panic",
                                                        "fallback")}}) + "\n")
             info = getattr(bot, "LAST_INFO", None) or {}
             parts = [f"info time {ms}"]

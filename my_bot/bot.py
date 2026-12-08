@@ -116,6 +116,12 @@ PREWARM_GAP = 250
 USE_PTH = False           # Q4: quiet history indexed [turn][piece][to] instead of [turn][from][to]
 USE_HLMR = False          # Q4: LMR reduces history-good quiets one ply less, history-bad ones one more
 LMR_HIST_DIV = 1024
+USE_FSEE = False          # Q6: at depth <= 2 (non-PV, after one move) skip captures losing more than FSEE_MARGIN x depth
+FSEE_MARGIN = 100
+USE_WINCONT = False       # Q7: contempt rises when the previous move's root score was clearly winning
+USE_PANIC = False         # P1: a fail-low at depth >= 5 moves the deadline to limit - PANIC_MARGIN until it recovers
+PANIC_DROP = 50
+USE_MTEXT = False         # Q9: extend one ply when the null move shows a mate threat (once per path)
 
 
 # ===== CONSTANTS: EVAL =====
@@ -131,6 +137,10 @@ CASTLE_CENTER = 10        # ... extra per castling right while the king is still
 KFILE_SEMI = 10           # ... king-side file with no own pawn while the enemy has a rook or queen
 KFILE_OPEN = 20           # ... the same file with no pawns at all
 ROOK_TRAPPED = 40         # ... rook behind its own king on the back rank, no castling rights left
+USE_CORRIDOR = False      # E6: pieces standing where castling needs empty squares, per right still held
+CORRIDOR_BLOCK = 6
+USE_DEVDEF = False        # E7: development deficit (opponent's developed minors - own >= 2), squared
+DEVDEF = 3
 USE_EVAL_A4 = True
 USE_EVAL_A5 = True
 USE_EVAL_A6 = True
@@ -1326,6 +1336,23 @@ def _shelter960(color, king, shelter, rights, pawns, own_pawns, enemy_heavy, own
     return shelter, extra
 
 
+def _corridor(king, rook):
+    """E6: squares that castling with this king and rook needs empty (both paths, destinations included,
+    the two pieces' own squares excluded)."""
+    base = king & 56
+    left = (rook & 7) < (king & 7)
+    kdest, rdest = base + (2 if left else 6), base + (3 if left else 5)
+    mask = 0
+    for a, b in ((king, kdest), (rook, rdest)):
+        for sq in range(min(a, b), max(a, b) + 1):
+            mask |= 1 << sq
+    return mask & ~(1 << king) & ~(1 << rook)
+
+
+_CORRIDOR = {(k, r): _corridor(k, r) for base in (0, 56) for k in range(base, base + 8)
+             for r in range(base, base + 8) if k != r}
+
+
 def _can_win(board, own):
     bishops = (board.bishops & own).bit_count()
     return own & (board.pawns | board.rooks | board.queens) or bishops >= 2 or (bishops and board.knights & own)
@@ -1403,6 +1430,16 @@ def evaluate(board):
                         - (minors & occ_b & chess.BB_RANK_8).bit_count())
                 mg += pair * _BISHOP_PAIR[0] + open_count * _ROOK_OPEN[0] + semi_count * _ROOK_SEMI[0]
                 mg += back * _UNDEVELOPED
+                if USE_DEVDEF:
+                    ph = knights.bit_count() + bishops.bit_count() + 2 * rooks.bit_count() + 4 * queens.bit_count()
+                    if ph >= 16:
+                        dev_w = (minors & occ_w & ~chess.BB_RANK_1).bit_count()
+                        dev_b = (minors & occ_b & ~chess.BB_RANK_8).bit_count()
+                        d = dev_b - dev_w
+                        if d >= 2:
+                            mg -= DEVDEF * d * d
+                        elif d <= -2:
+                            mg += DEVDEF * d * d
                 eg += pair * _BISHOP_PAIR[1] + open_count * _ROOK_OPEN[1] + semi_count * _ROOK_SEMI[1]
         if USE_EVAL_A5 or USE_EVAL_A6:
             wk, bk = board.king(chess.WHITE), board.king(chess.BLACK)
@@ -1421,6 +1458,13 @@ def evaluate(board):
                 ws, bs = _shelter(chess.WHITE, wk, wp), _shelter(chess.BLACK, bk, bp)
                 rights = board.castling_rights
                 wr, br = (rights & chess.BB_RANK_1).bit_count(), (rights & chess.BB_RANK_8).bit_count()
+                if USE_CORRIDOR and rights:
+                    occ = board.occupied
+                    for r in chess.scan_forward(rights & (chess.BB_RANK_1 | chess.BB_RANK_8)):
+                        k = wk if r < 8 else bk
+                        if k is not None and (k >> 3) == (r >> 3) and k != r:
+                            n = (occ & _CORRIDOR[(k, r)]).bit_count()
+                            mg -= CORRIDOR_BLOCK * n if r < 8 else -CORRIDOR_BLOCK * n
                 if USE_SHELTER960:
                     ws, wr2 = _shelter960(chess.WHITE, wk, ws, wr, wp | bp, wp, bool((rooks | queens) & occ_b), rooks & occ_w)
                     bs, br2 = _shelter960(chess.BLACK, bk, bs, br, wp | bp, bp, bool((rooks | queens) & occ_w), rooks & occ_b)
@@ -1470,6 +1514,11 @@ KILLERS = [[0, 0] for _ in range(MAX_PLY)]                       # two quiet cut
 HISTORY = [[[0] * 64 for _ in range(64)] for _ in (0, 1)]        # [turn][from][to] quiet-move scores
 REP = set()                  # keys of earlier game positions that can still repeat
 REP_CNT = {}                 # Q2: how often each of them occurred
+_CONT = [CONTEMPT]           # Q7: the contempt of the move being searched
+LAST_ROOT_SCORE = None       # Q7: the previous move's final root score (our point of view)
+_PANIC = [0.0, 0.0, False]   # P1: normal deadline, panic deadline, panic allowed in this search
+MTP = [0] * (MAX_PLY + 2)    # Q9: a mate-threat extension was used on the path down to this ply
+MT_FIRES = [0]
 PATH = []                    # keys of the positions on the current search path (root first)
 ROOT_SCORES = {}             # root move -> score in the last finished iteration (draw guard)
 TT_EVAL_CHECKED = [0]        # DEBUG_TT_EVAL: how many reused evals were checked
@@ -1551,7 +1600,8 @@ def from_tt(s, ply):
 def draw_score(ply):
     """Contempt: a draw is slightly bad for the side to move at the root (even plies) and
     slightly good for the opponent, so we avoid draws when roughly level."""
-    return -CONTEMPT if ply % 2 == 0 else CONTEMPT
+    c = _CONT[0] if USE_WINCONT else CONTEMPT
+    return -c if ply % 2 == 0 else c
 
 
 def terminal_score(board, ply):
@@ -1920,6 +1970,8 @@ def negamax(board, depth, alpha, beta, ply, pv):
     # "Improving": our static eval is better than two plies ago, so prune and reduce less.
     improving = not in_check and ply >= 2 and static > STATIC[ply - 2]
     prune_ok = not pv and not in_check and STANDARD
+    if USE_MTEXT:
+        MTP[ply + 1] = MTP[ply]        # Q9: children inherit whether the path already extended
 
     if prune_ok and abs(beta) < MATE_BOUND:
         # Reverse futility pruning: near the leaves, if the static eval beats beta by a margin
@@ -1943,6 +1995,10 @@ def negamax(board, depth, alpha, beta, ply, pv):
                 board.pop()
             if s >= beta:
                 return beta if s >= MATE_BOUND else s   # don't trust a mate score from a null line
+            if USE_MTEXT and s <= -MATE_BOUND and not MTP[ply]:
+                depth += 1                 # Q9: passing gets us mated: look one ply deeper here
+                MTP[ply + 1] = 1           # MTP[ply] is the parent's flag for this ply; children see ply + 1
+                MT_FIRES[0] += 1
 
     a0 = alpha
     best = -INF
@@ -1967,6 +2023,12 @@ def negamax(board, depth, alpha, beta, ply, pv):
             for m in batch:
                 quiet = not m.promotion and not is_capture(m)
                 checks = None
+                # Q6: shallow SEE pruning of clearly losing captures
+                if USE_FSEE and prune_ok and searched and depth <= 2 and not quiet and not m.promotion:
+                    att = SEE_VAL[board.piece_type_at(m.from_square)]
+                    vic = SEE_VAL[board.piece_type_at(m.to_square) or chess.PAWN]
+                    if att > vic and see(board, m) < -FSEE_MARGIN * depth:
+                        continue
                 # Futility pruning: a quiet move that doesn't give check can't lift a static
                 # eval this far below alpha within the remaining depth.
                 if (USE_FUT and prune_ok and quiet and depth <= FUT_DEPTH and best > -MATE_BOUND
@@ -2077,6 +2139,15 @@ def _root(board, root_moves, depth, alpha, beta, result, scores):
     return best, best_move
 
 
+def _panic(on):
+    """P1: switch the running search's deadline between normal and panic."""
+    global HARD, _CHK
+    HARD = _PANIC[1] if on else _PANIC[0]
+    _CHK = NODES + 1                   # re-read the clock against the new deadline at the next node
+    if on:
+        LAST_INFO["panic"] = LAST_INFO.get("panic", 0) + 1
+
+
 def _build_rep(board):
     """REP = keys of the earlier game positions that can still recur: walk back through the
     move history up to the last capture or pawn move (the halfmove clock counts them)."""
@@ -2122,6 +2193,8 @@ def _iterate(board, root_moves, result, max_depth):
             score, move = _root(board, root_moves, depth, alpha, beta, result, scores)
             if alpha < score < beta:
                 break
+            if score <= alpha and _PANIC[2] and depth >= 5:
+                _panic(True)               # P1: the root failed low: take extra time
             fails += 1
             delta *= 4
             if score <= alpha:
@@ -2130,6 +2203,13 @@ def _iterate(board, root_moves, result, max_depth):
                 beta = INF if fails >= 3 else min(INF, prev + delta)
                 root_moves.remove(move)    # the move that failed high goes first in the re-search
                 root_moves.insert(0, move)
+        if _PANIC[2] and depth >= 5 and prev is not None:
+            if score <= prev - PANIC_DROP:
+                if LAST_INFO.get("panic_ref") is None:
+                    LAST_INFO["panic_ref"] = prev
+                _panic(True)
+            elif LAST_INFO.get("panic_ref") is not None and score >= LAST_INFO["panic_ref"] - PANIC_DROP:
+                _panic(False)              # recovered: back to the normal deadline
         prev = score
         ROOT_SCORES.clear()
         ROOT_SCORES.update(scores)
@@ -2157,6 +2237,7 @@ def search(board, root_moves, result, hard_deadline, soft_deadline):
         for row in side:
             row[:] = [h // 2 if h >= 0 else -(-h // 2) for h in row]
     _build_rep(board)
+    MTP[1] = 0
     try:
         _iterate(board, root_moves, result, MAX_PLY - 1)
     finally:
@@ -2205,9 +2286,16 @@ def _draw_guard(board, move, score):
 
 
 def get_move(board: chess.Board, time_limit: float) -> chess.Move:
+    global LAST_ROOT_SCORE
     start = time.perf_counter()
     hard_deadline = start + min(HARD_STOP * time_limit, time_limit - HARD_MARGIN)
     soft_deadline = start + SOFT_STOP * time_limit
+    if USE_WINCONT:                     # Q7: fixed for the whole move
+        last = LAST_ROOT_SCORE
+        _CONT[0] = CONTEMPT if last is None or last <= 150 else CONTEMPT + min(25, (last - 150) // 8)
+    # P1: panic deadline limit - (HARD_MARGIN - 10 ms), never closer than 20 ms to the limit
+    _PANIC[0], _PANIC[1] = hard_deadline, max(hard_deadline, start + time_limit - max(0.020, HARD_MARGIN - 0.010))
+    _PANIC[2] = USE_PANIC
 
     root_moves = list(board.legal_moves)
     if not root_moves:                  # never happens: the referee only asks while the game is on
@@ -2221,6 +2309,7 @@ def get_move(board: chess.Board, time_limit: float) -> chess.Move:
     try:
         if len(root_moves) > 1:
             search(board, root_moves, result, hard_deadline, soft_deadline)
+            _PANIC[2] = False
             if result.get("prewarm") and result.get("move") in root_moves:
                 LAST_INFO["prewarm"] = result["depth"]
                 root_scores = dict(ROOT_SCORES)    # the draw guard needs the root's scores, not the replies'
@@ -2229,6 +2318,7 @@ def get_move(board: chess.Board, time_limit: float) -> chess.Move:
                 if replies:
                     search(board, replies, {}, hard_deadline, soft_deadline)
         else:
+            _PANIC[2] = False
             # Forced move: spend the time searching the opponent's reply instead, which
             # fills the transposition table for our next move.
             board.push(root_moves[0])
@@ -2255,6 +2345,9 @@ def get_move(board: chess.Board, time_limit: float) -> chess.Move:
     for key in ("depth", "nodes", "score"):
         if key in result:
             LAST_INFO[key] = result[key]
+    _PANIC[2] = False
+    if isinstance(result.get("score"), int):
+        LAST_ROOT_SCORE = result["score"]
     end = time.perf_counter()
     LAST_INFO["seconds"] = end - start
     if _SEEN[1]:                       # S0c: deadline seen how late (slow node or stall), and time after it
