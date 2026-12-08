@@ -112,6 +112,7 @@ USE_CLOCK_BATCH = True    # S1: read the clock every CLOCK_BATCH nodes, every no
 CLOCK_BATCH = 256
 CLOCK_NEAR = 0.030
 USE_QS_TT = True          # Q1: quiescence probes and stores the main TT (depth-0 entries)
+USE_QS_STATIC = False     # A1: quiescence reuses a TT-stored static eval for stand-pat and stores its own (pure speed)
 USE_HLMR = False          # Q4: LMR reduces history-good quiets one ply less, history-bad ones one more
 LMR_HIST_DIV = 1024
 USE_FSEE = False          # Q6: at depth <= 2 (non-PV, after one move) skip captures losing more than FSEE_MARGIN x depth
@@ -2183,7 +2184,9 @@ def _c_qsearch(alpha, beta, ply, qply=0, chk=None):
         flag = entry[2]
         if flag == EXACT or (flag == LOWER and s >= beta) or (flag == UPPER and s <= alpha):
             return s
-    info = [0, False]
+    info = [0, False, None]            # best move, whether pruning skipped a move, stand-pat eval
+    if USE_QS_STATIC and entry is not None and entry[0] == key and entry[6] is not None and C.half <= 20:
+        info[2] = entry[6]             # the same position's static eval, stored by negamax or qsearch
     best = _c_qs(C, alpha, beta, ply, qply, info, ttm, chk)
     flag = LOWER if best >= beta else EXACT if best > alpha else UPPER
     score = best
@@ -2194,7 +2197,8 @@ def _c_qsearch(alpha, beta, ply, qply=0, chk=None):
             flag = LOWER
     old = TT[slot]
     if old is None or old[1] <= 0:
-        TT[slot] = (key, 0, flag, to_tt(score, ply), info[0], GEN, None)
+        TT[slot] = (key, 0, flag, to_tt(score, ply), info[0], GEN,
+                    info[2] if USE_QS_STATIC and C.half <= 20 else None)
     return best
 
 
@@ -2231,7 +2235,13 @@ def _c_qs(c, alpha, beta, ply, qply, info, ttm, chk):
                         break
         return best if best > -INF else ply - MATE
 
-    stand = evaluate(c)
+    if info[2] is not None:
+        stand = info[2]
+        if DEBUG_TT_EVAL:
+            TT_EVAL_CHECKED[0] += 1
+            assert stand == evaluate(c), (stand, evaluate(c))
+    else:
+        stand = info[2] = evaluate(c)
     if stand >= beta:
         return stand
     if stand > alpha:
@@ -2361,6 +2371,9 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
         static = -INF
     elif clock_ok and entry is not None and entry[0] == key and entry[6] is not None:
         static = entry[6]
+        if DEBUG_TT_EVAL:
+            TT_EVAL_CHECKED[0] += 1
+            assert static == evaluate(c), (static, evaluate(c))
     else:
         static = evaluate(c)
     STATIC[ply] = static
