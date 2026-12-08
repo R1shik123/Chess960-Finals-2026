@@ -27,6 +27,7 @@ Local tooling only (engines are banned inside bot.py, not on our machines). Need
 
 import argparse
 import csv
+import json
 import datetime as dt
 import importlib.util
 import math
@@ -89,14 +90,20 @@ def move_kind(board, m):
     return "capture+check" if cap and chk else "capture" if cap else "check" if chk else "quiet"
 
 
+SEE_FAILS = [0]                     # SEE calls that raised: the tag they fed is "unknown", never "no" (Codex)
+
+
 def worst_hanging(board):
-    """Best SEE gain the side to move has by a capture (material left hanging by the other side)."""
+    """Best SEE gain the side to move has by a capture (material left hanging by the other side); None if a SEE call
+    failed (the move is then unclassified, not silently 'not hanging')."""
     bot = load_bot()
     best = 0
     for m in board.generate_legal_captures():
         try:
             best = max(best, bot.see(board, m))
         except Exception:
+            SEE_FAILS[0] += 1
+            return None
             pass
     return best
 
@@ -133,13 +140,14 @@ def shelter(board, color):
 
 
 def analyse_game(job):
-    gi, game_text, bot_name, depth, nodes, sf_path = job
+    gi, game_text, bot_name, depth, nodes, sf_path, game_id, clock = job
     import io
     game = chess.pgn.read_game(io.StringIO(game_text))
     names = {chess.WHITE: game.headers.get("White", ""), chess.BLACK: game.headers.get("Black", "")}
     ours = {c for c, n in names.items() if bot_name.lower() in n.lower()}
     if not ours or game.headers.get("Variant", "Chess960").lower() not in ("chess960", "standard", "fischerandom"):
         return []
+    opponent = next((n for c, n in names.items() if c not in ours), "")
     engine = chess.engine.SimpleEngine.popen_uci(sf_path)
     engine.configure({"Threads": 1, "Hash": 32})
     limit = chess.engine.Limit(nodes=nodes) if nodes else chess.engine.Limit(depth=depth)
@@ -184,30 +192,41 @@ def analyse_game(job):
                 our_depth = int(mc.group(4))
             # Material left hanging NET of what our move just captured (a recapture after our
             # capture is an exchange, not a blunder).
-            gained = 0
+            gained, see_failed = 0, False
             if b.is_capture(m):
                 try:
                     gained = max(0, load_bot().see(b, m))
                 except Exception:
-                    gained = 0
-            hanging = (worst_hanging(after) - gained) if not after.is_game_over() else 0
+                    gained, see_failed = 0, True
+            wh = worst_hanging(after) if not after.is_game_over() else 0
+            see_failed = see_failed or wh is None
+            hanging = 0 if wh is None else wh - gained
             best_cap_see = 0
             if best is not None and b.is_capture(best):
                 try:
                     best_cap_see = load_bot().see(b, best)
                 except Exception:
-                    pass
+                    see_failed = True
             balance = material(b, mover) - material(b, not mover)
+            b_sc = infos[i]["score"].pov(mover)
+            a_sc = None if infos[i + 1] is None else infos[i + 1]["score"].pov(mover)
+            mate_tr = ("mate for us" if b_sc.is_mate() and b_sc.mate() > 0 else "mate against" if b_sc.is_mate()
+                       else "none") + " -> " + ("game over" if a_sc is None else "mate for us" if a_sc.is_mate()
+                                                and a_sc.mate() > 0 else "mate against" if a_sc.is_mate() else "none")
+            same = best is not None and best == m
             rows.append({
-                "game": gi, "ply": b.ply(), "color": "white" if mover else "black", "fen": b.fen(),
+                "game": gi, "game_id": game_id, "opponent": opponent, "clock": clock, "ply": b.ply(), "color": "white" if mover else "black", "fen": b.fen(),
                 "played": b.san(m), "best": b.san(best) if best else "", "best_uci": best.uci() if best else "",
                 "played_uci": m.uci(), "cp_before": before_cp, "cp_after": after_cp, "loss": round(loss, 1),
+                "cp_loss": 0 if same else max(0, min(1000, before_cp - after_cp)),   # comparative regret, cp
+                "winchance_loss": 0.0 if same else round(loss, 1),                   # lichess win-chance points
+                "mate_transition": mate_tr, "see_failed": see_failed,
                 "class": cls, "phase": phase_of(b),
                 "balance": "<=-3" if balance <= -3 else "-1..-2" if balance < 0 else "0" if balance == 0
                            else "+1..+2" if balance < 3 else ">=+3",
                 "piece": chess.piece_name(b.piece_type_at(m.from_square) or chess.PAWN),
                 "kind": move_kind(b, m), "best_kind": move_kind(b, best) if best else "",
-                "left_hanging": hanging >= 100, "hanging_value": hanging,
+                "left_hanging": "unknown" if see_failed else hanging >= 100, "hanging_value": hanging,
                 "missed_capture": best is not None and best != m and best_cap_see >= 100,
                 "missed_mate": before_mate_for and not (infos[i + 1] is not None
                                                        and infos[i + 1]["score"].pov(mover).is_mate()
@@ -247,6 +266,8 @@ def main():
     ap.add_argument("--workers", type=int, default=os.cpu_count() or 1)
     ap.add_argument("--stockfish")
     ap.add_argument("--out", help="output folder (default runs/analysis/<timestamp>)")
+    ap.add_argument("--build", default="", help="our bot's commit SHA (written into meta.json and every row)")
+    ap.add_argument("--clock", default="", help="seconds per move of these games")
     args = ap.parse_args()
     sf = args.stockfish or os.environ.get("STOCKFISH_PATH") or shutil.which("stockfish") or "/usr/games/stockfish"
     if not Path(sf).exists():
@@ -255,10 +276,16 @@ def main():
     jobs, gi = [], 0
     for path in args.pgn:
         with open(path, encoding="utf-8", errors="replace") as f:
+            k = 0
             while (game := chess.pgn.read_game(f)) is not None:
                 gi += 1
+                k += 1
                 exporter = chess.pgn.StringExporter(headers=True, variations=False, comments=True)
-                jobs.append((gi, game.accept(exporter), args.bot, args.depth, args.nodes, sf))
+                gid = f"{Path(path).parent.name}/{Path(path).name}#{k}"     # stable: source file + index
+                jobs.append((gi, game.accept(exporter), args.bot, args.depth, args.nodes, sf, gid, args.clock))
+    eng = chess.engine.SimpleEngine.popen_uci(sf)
+    sf_version = eng.id.get("name", "?")
+    eng.quit()
     with Pool(args.workers) as pool:
         rows = [r for rs in pool.imap(analyse_game, jobs) for r in rs]
     if not rows:
@@ -266,6 +293,14 @@ def main():
 
     out = Path(args.out) if args.out else KIT / "runs" / "analysis" / dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     out.mkdir(parents=True, exist_ok=True)
+    (out / "meta.json").write_text(json.dumps({
+        "build": args.build, "clock": args.clock, "engine": sf_version,
+        "limit": f"{args.nodes} nodes" if args.nodes else f"depth {args.depth}", "bot_name": args.bot,
+        "games": gi, "moves": len(rows), "pgn": [str(p) for p in args.pgn],
+        "metrics": {"cp_loss": "centipawns, Stockfish before minus after our move, capped 1000, 0 if our move = its best",
+                    "winchance_loss": "lichess win-chance points lost (0-100), 0 if our move = its best",
+                    "class": "lichess classes on winchance_loss: inaccuracy >= 10, mistake >= 20, blunder >= 30"},
+        "moves_with_failed_see": sum(1 for r in rows if r["see_failed"])}, indent=1))   # counted per row (workers are processes)
     with open(out / "moves.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
         w.writeheader()
