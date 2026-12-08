@@ -3,8 +3,8 @@
   python tools/mistake_report.py --clock 0.25 runs/analysis/a1-025 <pgn files in the order analyze_games read them> \
       [--clock 0.5 runs/analysis/a1-05 <pgns> ...] --gauntlet docs/night/gauntlet-765d918.md --out docs/analysis/mistakes-DATE.html
 
-Centipawn loss = Stockfish's score before our move minus after it (our side), capped at 1000; a blunder is a loss
->= 150 cp. Opponent levels come from the PGN headers, matched to analyze_games' game numbers by file order.
+Centipawn loss = Stockfish's score before our move minus after it (our side), capped at 1000, and 0 when our move IS
+Stockfish's best move (comparative regret, Codex); a blunder is a loss >= 150 cp. Opponent levels come from the PGN headers, matched to analyze_games' game numbers by file order.
 """
 
 import argparse
@@ -57,7 +57,8 @@ def main():
                 r["level"] = levels[g] if 0 <= g < len(levels) else "?"
                 r["clock"] = clock
                 b, a = int(float(r["cp_before"])), int(float(r["cp_after"]))
-                r["cpl"] = max(0, min(1000, b - a))
+                # comparative regret (Codex): our move = the teacher's best move costs nothing, whatever the eval drop
+                r["cpl"] = 0 if r.get("played") and r["played"] == r.get("best") else max(0, min(1000, b - a))
                 rows.append(r)
     by = lambda key: (lambda d: [d[key(r)].append(r["cpl"]) for r in rows] and d)(defaultdict(list))
     parts = [f"<h1>Mistake report: {len(rows)} of our moves, Stockfish depth 14</h1>",
