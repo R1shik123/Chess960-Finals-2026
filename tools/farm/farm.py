@@ -411,8 +411,19 @@ class Farm:
                 if ghapi.run_status(run_id) == "completed":
                     break
             dest = KIT / "runs" / "farm" / t["name"] / str(run_id)
-            ghapi.gh("run", "download", str(run_id), "-R", REPO, "-D", str(dest), kind="download",
-                    *([] if t.get("save_pgn") else ["-p", "results-*"]))
+            download_args = ["run", "download", str(run_id), "-R", REPO]
+            ghapi.gh(*download_args, "-D", str(dest), *([] if t.get("save_pgn") else ["-p", "results-*"]), kind="download")
+            for attempt in range(2):
+                missing = [f"results-{i}" for i in range(shards)
+                           if not (dest / f"results-{i}" / "results.json").is_file()]
+                if t.get("save_pgn"):
+                    missing += [f"pgn-{i}" for i in range(shards)
+                                if not any((dest / f"pgn-{i}").rglob("*.pgn"))]
+                if not missing or self.stop.wait(5 * (attempt + 1)):
+                    break
+                print(f"[actions] wave {run_id}: retrying missing artifacts {', '.join(missing)}", flush=True)
+                for name in missing:
+                    ghapi.gh(*download_args, "-D", str(dest / name), "--name", name, kind="download")
             results = [json.loads(p.read_text()) for p in dest.glob("results-*/results.json")]
             good = [res for res in results if res.get("ptnml") and res.get("games")]
             failures = 0 if good else failures + 1
@@ -433,7 +444,7 @@ class Farm:
                 cfg["wave_minutes"] = round((time.time() - t0) / 60, 1)
                 self.decide()
                 self.save()
-                print(f"[actions] wave {run_id}: {len(good)}/{len(results)} shards ok in "
+                print(f"[actions] wave {run_id}: {len(good)}/{shards} shards ok in "
                       f"{cfg['wave_minutes']} min | {self.line()}", flush=True)
             if failures >= 3:
                 print("[actions] dropped after 3 empty waves", flush=True)
