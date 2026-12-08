@@ -16,7 +16,7 @@ import time
 from pathlib import Path
 
 KIT = Path(__file__).resolve().parents[2]
-REPO = "R1shik123/YSL-TWIZZY-IITB-CHESSBOT-EDITION"
+REPO = os.environ.get("FARM_REPO", "R1shik123/YSL-TWIZZY-IITB-CHESSBOT-EDITION")   # a teammate's fork: his runners and API budget
 POLL = 180
 LOG = KIT / "runs" / "api-usage.log"
 LANE = os.environ.get("FARM_LANE", "?")

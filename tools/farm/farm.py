@@ -53,7 +53,7 @@ KIT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import LLRcalc  # noqa: E402  (vendored fishtest reference; imports scipy)
 
-REPO = "R1shik123/YSL-TWIZZY-IITB-CHESSBOT-EDITION"
+REPO = os.environ.get("FARM_REPO", "R1shik123/YSL-TWIZZY-IITB-CHESSBOT-EDITION")   # a teammate's fork: his runners and API budget
 REMOTE_DIR = "/workspaces/YSL-TWIZZY-IITB-CHESSBOT-EDITION"
 BOOKS = {"timed": KIT / "tools" / "books" / "chess960.epd", "nodes": KIT / "tools" / "books" / "chess960_r6.epd"}
 ACCOUNT_JOBS = 40     # concurrent Actions jobs on the account (GitHub Pro, p1-10)
