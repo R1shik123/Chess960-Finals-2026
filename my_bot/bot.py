@@ -125,10 +125,10 @@ USE_MTEXT = False         # Q9: extend one ply when the null move shows a mate t
 
 # ===== CONSTANTS: EVAL =====
 # Track E switches (B1, day 4): own weights, outside W, each default off.
-USE_THREATS = False       # E1: own pieces attacked by enemy pawns; hanging pieces
-THREAT_MINOR = 30
-THREAT_MAJOR = 45
-HANGING = 20
+USE_THREATS = True        # E1: own pieces attacked by enemy pawns; hanging pieces
+THREAT_MINOR = 29
+THREAT_MAJOR = 29
+HANGING = 28
 USE_PASSER_KING = False   # E2: passed pawns score by both kings' distance to their stop square
 PASSER_KING = 2
 USE_SHELTER960 = False    # E3: Chess960-aware king shelter
