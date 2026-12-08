@@ -109,7 +109,7 @@ GUARD_LOSS = 250
 USE_CLOCK_BATCH = True    # S1: read the clock every CLOCK_BATCH nodes, every node within CLOCK_NEAR s of the deadline
 CLOCK_BATCH = 256
 CLOCK_NEAR = 0.030
-USE_QS_TT = False         # Q1: quiescence probes and stores the main TT (depth-0 entries)
+USE_QS_TT = True          # Q1: quiescence probes and stores the main TT (depth-0 entries)
 USE_REP2 = False          # Q2: a history position is a draw if seen twice before, or once before at ply >= 2
 USE_PREWARM = False       # Q3: a clear best move after depth >= 6: play it, spend the rest on the replies
 PREWARM_GAP = 250
