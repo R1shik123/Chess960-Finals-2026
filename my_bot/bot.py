@@ -79,7 +79,12 @@ NMP_MIN_DEPTH = 3
 NMP_BASE = 2       # R = 2 below depth 8 (Heinz 1999: adaptive null-move R)
 NMP_DIV = 4
 LMR_MIN_DEPTH = 3
-S11_MODE = 0              # A1 S11: 0 off; 1 no LMR at in-check nodes; 2 first reducible quiet evasion unreduced
+S11_MODE = 0              # A1 S11 (Codex): 0 off; 1 no LMR at in-check nodes; 2 first reducible quiet evasion unreduced
+                          # at depth <= S11_MAXDEPTH; 3 = mode 2 + full-depth re-search of a quiet evasion whose reduced
+                          # probe says we get mated (at most one such verification along a path)
+S11_MAXDEPTH = 4          # mode 2 / 3 depth window: LMR_MIN_DEPTH (3) .. S11_MAXDEPTH (Codex: depth 3 or 4)
+S11_STATS = [0, 0, 0, 0]  # spared interpositions, spared king retreats, mate re-searches, re-searches that changed the score
+_S11_VERIFYING = [0]      # >0 while a mate re-search is active on the current path
 LMR_BASE = 0.75
 LMR_DIV = 2.25
 LMR_SHALLOW = 6     # below this depth a late move is reduced by at most one ply (p1-07)
@@ -3059,8 +3064,9 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
             r = 0
             if (USE_LMR and quiet and not checks and depth >= LMR_MIN_DEPTH and searched >= (3 if pv else 2)
                     and m not in killers and not (in_check and S11_MODE == 1)):
-                if in_check and S11_MODE == 2 and not spared:
+                if in_check and S11_MODE >= 2 and not spared and depth <= S11_MAXDEPTH:
                     spared = True                    # the first reducible quiet evasion keeps full depth
+                    S11_STATS[1 if c.box[m & 63] & 7 == 6 else 0] += 1
                 else:
                     r = LMR[min(depth, 63)][min(searched, 63)] + (0 if pv else 1) - improving
                     if USE_HLMR:
@@ -3070,6 +3076,16 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
                 s = -_c_negamax(depth - 1, -beta, -alpha, ply + 1, pv, checks)
             elif r > 0:
                 s = -_c_negamax(depth - 1 - r, -alpha - 1, -alpha, ply + 1, False, checks)
+                if S11_MODE == 3 and in_check and s <= -MATE_BOUND and not _S11_VERIFYING[0]:
+                    S11_STATS[2] += 1                 # reduced probe says this quiet defence gets mated: verify once
+                    _S11_VERIFYING[0] += 1
+                    try:
+                        s2 = -_c_negamax(depth - 1, -beta, -alpha, ply + 1, False, checks)
+                    finally:
+                        _S11_VERIFYING[0] -= 1
+                    if s2 != s:
+                        S11_STATS[3] += 1
+                    s = s2
                 if s > alpha:
                     s = -_c_negamax(depth - 1, -beta, -alpha, ply + 1, False, checks)
             else:
