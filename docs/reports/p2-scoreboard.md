@@ -25,3 +25,4 @@ The next scoreboard started after the arena fixes merged. All clocks use the sam
 | 0.20 | Stockfish 2300 | 121 / 50 / 229 | 30.2% | 36.5% | 141 / 213 / 233 | 71 / 108 / 111 | [48128271442](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48128271442) |
 | 0.25 | Stockfish 2100 | 172 / 53 / 175 | 43.0% | 49.6% | 219 / 261 / 288 | 118 / 132 / 133 | [48132029794](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48132029794) |
 | 0.25 | Stockfish 2300 | 114 / 59 / 227 | 28.5% | 35.9% | 223 / 268 / 287 | 113 / 136 / 137 | [48136288982](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48136288982) |
+| 0.50 | Stockfish 2100 | 216 / 43 / 141 | 54.0% | 59.4% | 347 / 532 / 565 | 174 / 268 / 269 | [48140592594](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48140592594) |
