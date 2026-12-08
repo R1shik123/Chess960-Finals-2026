@@ -44,3 +44,10 @@
 - Stopped round 6 before fitting or timed gates. The next W merge requires parity plus the existing 0.25 s H1 and the new 0.5 s [-10, 0] H1. The standalone I1 trials use their pinned pre-E1 Core baseline.
 - E1 trace support restored 2000/2000 parity with E1 on, E1 off, and A5 off. Tune self-test correlation 0.979. Eval-bias self-test passed and E1 contributions matched the bot in the mirror checks.
 - Restarted the 16,000-node fit window with the E1 teacher. Archived the 25,989 pre-E1 labels separately so the training window uses one teacher.
+
+## I1 weights at 0.50 s (8 Dec)
+
+- Same pinned Core/QS_STATIC search before E1 and the margin changes, ref 1ffd423. Only W differs. Both directions use timed holdout self-play and bounds [-10, 0].
+- Post-5B W versus 8503149 W reached H1 with +38.2 ± 20.7 Elo over 840 games, LLR +3.33, 0 time losses. [Final wave](https://github.com/R1shik123/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48090883164)
+- Reverse orientation was undecided after 1,080 games at -14.2 ± 18.4 Elo, LLR -0.98, with 0 time losses. This includes the recovered 30-game shard. Later waves reuse starts on the 240-position holdout.
+- The result so far favors the post-5B weights on this pinned search. The reverse direction continues on the public fork. [Resumed wave](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48125013368)
