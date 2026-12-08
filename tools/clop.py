@@ -99,6 +99,8 @@ def main():
     ap.add_argument("--save-pgn", action="store_true")
     ap.add_argument("--resume")
     ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--nodes", type=int, dest="nodes_mode", default=None,
+                    help="T0: node-limited fit games (farm mode 'nodes', 4 per runner) instead of timed st")
     args = ap.parse_args()
     from spsa import farm_wave
     rng = random.Random(args.seed)

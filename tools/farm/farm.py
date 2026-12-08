@@ -356,7 +356,7 @@ class Farm:
                 for _ in range(30):                       # the run shows up within seconds
                     if self.stop.wait(6):
                         break
-                    lst = self.gh("run", "list", "-R", REPO, "--workflow", "farm-batch.yml", "--limit", "20",
+                    lst = self.gh("run", "list", "-R", REPO, "--workflow", "farm-batch.yml", "--limit", "100",
                                   "--json", "databaseId,displayTitle,createdAt")
                     for run in json.loads(lst.stdout or "[]"):
                         created = dt.datetime.fromisoformat(run["createdAt"].replace("Z", "+00:00")).timestamp()

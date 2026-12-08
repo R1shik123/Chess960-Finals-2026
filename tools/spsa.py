@@ -82,7 +82,9 @@ def farm_wave(groups, args, state):
             (plus, minus), b, start = g, state["bot"], f"t{random.randrange(book) + 1}"
         fmt = lambda th: " ".join(f"{k}={round(v) if isinstance(v, int) else round(v, 4)}" for k, v in th.items())
         fields = {"ref": state["ref"], "a": state["bot"], "b": b, "a_opts": fmt(plus), "b_opts": fmt(minus),
-                  "mode": "st2", "value": f"{args.st}@{state['nps_ref']}", "pairs": args.farm_pairs,
+                  "mode": "nodes" if getattr(args, "nodes_mode", None) else "st2",   # T0: node-limited, 4 per runner
+                  "value": str(args.nodes_mode) if getattr(args, "nodes_mode", None) else f"{args.st}@{state['nps_ref']}",
+                  "pairs": args.farm_pairs,
                   "shards": args.farm_shards, "start": start}
         t0 = time.time()
         argv = ["workflow", "run", "farm-batch.yml", "-R", REPO, "--ref", "main"]
@@ -93,7 +95,7 @@ def farm_wave(groups, args, state):
         run_id = None
         for _ in range(30 if r.returncode == 0 else 0):
             time.sleep(5)
-            lst = gh("run", "list", "-R", REPO, "--workflow", "farm-batch.yml", "--limit", "40",
+            lst = gh("run", "list", "-R", REPO, "--workflow", "farm-batch.yml", "--limit", "200",
                      "--json", "databaseId,displayTitle,createdAt")
             for run in json.loads(lst.stdout or "[]"):
                 created = dt.datetime.fromisoformat(run["createdAt"].replace("Z", "+00:00")).timestamp()
