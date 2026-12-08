@@ -318,6 +318,7 @@ class Farm:
     def work_actions(self):
         """Dispatch waves of farm-batch.yml shards until the test is decided."""
         t, cfg = self.s["test"], self.s["actions"]
+        ghapi.LANE = t["name"]                         # per-lane request log
         pairs = cfg["pairs"]
         own = set()
         a_opt, b_opt = list(t["a_opt"]), list(t["b_opt"])

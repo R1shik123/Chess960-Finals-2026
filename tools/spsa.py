@@ -74,6 +74,7 @@ def farm_wave(groups, args, state):
     gh = lambda *a: subprocess.run(["gh", *a], capture_output=True, text=True)
     book = sum(1 for line in open(KIT / "tools" / "books" / "chess960_tune.epd") if line.strip())   # D1-061
     from farm import ghapi                         # A1: cheaper API use (one list for the wave, ETag polls, back-off)
+    ghapi.LANE = Path(args.state).stem             # per-lane request log
     ghapi.wait_budget()
     t0 = time.time()
     titles, errors = [], []
