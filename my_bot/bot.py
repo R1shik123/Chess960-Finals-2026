@@ -1781,9 +1781,10 @@ class Core:
             key ^= Z_PC[pc][f] ^ Z_PC[npc][t]
             mg += _PM[npc][t] - _PM[pc][f]
             eg += _PE[npc][t] - _PE[pc][f]
-            if flag == 3:                          # double push: an en passant square only if a pawn can take
-                es = (f + t) >> 1
-                if _PA[c][es] & bb[o][1]:
+            if flag == 3:                          # double push: an en passant square only if a pawn can LEGALLY take
+                es = (f + t) >> 1                  # (Build A: canonical key, as python-chess's legal-ep rule)
+                cap_from = _PA[c][es] & bb[o][1]
+                if cap_from and self._ep_legal(cap_from, es, t, o):
                     self.ep = es
                     key ^= Z_EP[es & 7]
             self.half = 0 if (pt == 1 or cap) else self.half + 1
@@ -1799,6 +1800,21 @@ class Core:
         self.side = o
         self.key = key ^ Z_SIDE
         self.mg, self.eg = mg, eg
+
+    def _ep_legal(self, cap_from, es, t, us):
+        """Can a pawn of colour `us` on a square of cap_from take en passant on es (the double-pushed pawn on t),
+        leaving its king safe? Called inside make() after the push, before the side to move changes."""
+        k = self.bb[us][6].bit_length() - 1
+        them = self.bb[us ^ 1]
+        base = (self.occ[0] | self.occ[1]) ^ _SQ[t] | _SQ[es]
+        for f in chess.scan_forward(cap_from):
+            occ = base ^ _SQ[f]
+            if ((_NA[k] & them[2]) or (_KA[k] & them[6]) or (_PA[us][k] & them[1] & ~_SQ[t])
+                    or (_DA[k][occ & _DM[k]] & (them[3] | them[5]))
+                    or (_RQA[k][occ & _RQM[k]] & (them[4] | them[5]))):
+                continue
+            return True
+        return False
 
     def make_null(self):
         self.stack.append((0, self.castle, self.ep, self.half, self.key, 0, self.mg, self.eg))
