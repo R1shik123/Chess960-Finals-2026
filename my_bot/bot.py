@@ -112,7 +112,7 @@ USE_CLOCK_BATCH = True    # S1: read the clock every CLOCK_BATCH nodes, every no
 CLOCK_BATCH = 256
 CLOCK_NEAR = 0.030
 USE_QS_TT = True          # Q1: quiescence probes and stores the main TT (depth-0 entries)
-USE_QS_STATIC = False     # A1: quiescence reuses a TT-stored static eval for stand-pat and stores its own (pure speed)
+USE_QS_STATIC = True      # A1: quiescence reuses a TT-stored static eval for stand-pat and stores its own (pure speed)
 USE_HLMR = False          # Q4: LMR reduces history-good quiets one ply less, history-bad ones one more
 LMR_HIST_DIV = 1024
 USE_FSEE = False          # Q6: at depth <= 2 (non-PV, after one move) skip captures losing more than FSEE_MARGIN x depth
