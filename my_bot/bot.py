@@ -1655,7 +1655,8 @@ def order_moves(board, moves, ply):
     hist = HISTORY[board.turn]
     piece_type_at = board.piece_type_at
     is_capture = board.is_capture
-    scored = []
+    keys = []                          # S2b: score * 256 + (255 - index): plain ints sort fast, ties keep list order
+    i = 255
     for m in moves:
         if is_capture(m):
             victim = piece_type_at(m.to_square) or chess.PAWN       # empty target: en passant
@@ -1677,9 +1678,10 @@ def order_moves(board, moves, ply):
                 s = 990_000
             else:
                 s = hist[(piece_type_at(m.from_square) or m.drop or 0) if USE_PTH else m.from_square][m.to_square]
-        scored.append((s, m))
-    scored.sort(key=itemgetter(0), reverse=True)
-    return [m for _, m in scored]
+        keys.append((s << 8) + i)
+        i -= 1
+    keys.sort(reverse=True)
+    return [moves[255 - (k & 255)] for k in keys]
 
 
 def qsearch(board, alpha, beta, ply, qply=0):
@@ -1801,7 +1803,9 @@ def _qs(board, alpha, beta, ply, qply=0, info=None, ttm=0):
                 if king is None:
                     king = board.king(turn)
                     blockers = board._slider_blockers(king)
-                if not board._is_safe(king, blockers, m):
+                # S2c: a non-king, unpinned, non-en-passant capture is legal when not in check
+                if (m.from_square == king or blockers >> m.from_square & 1 or board.is_en_passant(m)) \
+                        and not board._is_safe(king, blockers, m):
                     continue
         board.push(m)
         try:
