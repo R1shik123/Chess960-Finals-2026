@@ -1796,7 +1796,7 @@ class Core:
         """Pieces of colour `by` attacking square s through the occupancy occ (any of them may be gone from occ)."""
         b = self.bb[by]
         return ((_NA[s] & b[2]) | (_KA[s] & b[6]) | (_PA[by ^ 1][s] & b[1])
-                | (_batt(s, occ) & (b[3] | b[5])) | (_ratt(s, occ) & (b[4] | b[5]))) & occ
+                | (_DA[s][occ & _DM[s]] & (b[3] | b[5])) | (_RQA[s][occ & _RQM[s]] & (b[4] | b[5]))) & occ
 
     def attacked(self, s, by):
         b = self.bb[by]
@@ -1893,11 +1893,11 @@ class Core:
                 if pt == 2:
                     a = _NA[f]
                 elif pt == 3:
-                    a = _batt(f, occ)
+                    a = _DA[f][occ & _DM[f]]
                 elif pt == 4:
-                    a = _ratt(f, occ)
+                    a = _RQA[f][occ & _RQM[f]]
                 elif pt == 5:
-                    a = _batt(f, occ) | _ratt(f, occ)
+                    a = _DA[f][occ & _DM[f]] | _RQA[f][occ & _RQM[f]]
                 else:
                     a = _KA[f]
                 a &= tgt
@@ -1926,7 +1926,7 @@ class Core:
             occ2 = occ & ~_SQ[r] & ~_SQ[k]          # king and rook move: attacks pass through their squares
             for s in chess.scan_forward(_BETWEEN[k][kd] | _SQ[kd]):
                 if ((_NA[s] & b[2]) or (_KA[s] & b[6]) or (_PA[c][s] & b[1])
-                        or (_batt(s, occ2) & (b[3] | b[5])) or (_ratt(s, occ2) & (b[4] | b[5]))):
+                        or (_DA[s][occ2 & _DM[s]] & (b[3] | b[5])) or (_RQA[s][occ2 & _RQM[s]] & (b[4] | b[5]))):
                     break
             else:
                 ap(k | r << 6 | 32768)
