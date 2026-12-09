@@ -1,5 +1,5 @@
 # T1-safety
-chat: 7c3a      started: 2026-12-09 11:00 UTC      status: active (12:56 UTC: P12 done; B1 items in Ready for owners / Asks / issue #2)
+chat: 7c3a      started: 2026-12-09 11:00 UTC      status: active (13:03 UTC: P13, T3's OCB term; B1 items in Ready for owners / Asks / issue #2)
 Note (12:35 UTC): the clock times I wrote from 11:12 on had drifted up to ~65 min late; they are corrected above
 from the commit times. The commit order (each pre-registration lands before its results) is the evidence.
 Scope: crashes, illegal moves, time losses, nondeterminism in main and the release build (docs/release), odd FENs,
@@ -68,6 +68,13 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   --seed 31; t1_ep_repro (information); on dist/bot.py: t1_oddpos main + guard and t1_fault at 0.25 and 0.5 s, plus
   t1_sweep 600 boards at 0.25 s for speedstack and fin10-s3 | as P2 / P3 / P8 / P11 | gates OK; 0 parity mismatches apart
   from the known ep-key class; 0 castling mismatches; 0 FAIL in the suites; over-limit counted (fin10-s3: by design)
+- P13 (added 13:03 UTC, before measuring) T3's ready OCB term keeps the contract with its switch ON | w/t3-ocb d0e4a9a
+  + USE_OCB_SCALE=True written with a1-stack.sh's switch code | release build on Py 3.11 (gates incl. check_bot's eval
+  mirror test); s3_parity.py --games 500 --seed 41; tools/t1_ocb_check.py on w/t1-ocb-check: (a) every position of 500
+  seed-41 playouts (s3_parity's move rule) where T3's condition holds, (b) 2,000 random legal opposite-bishop boards
+  (seed 41): evaluate(Core) == evaluate(board), evaluate(board) == evaluate(board.mirror()), term fires (on != off);
+  on dist/bot.py: t1_oddpos main + guard and t1_fault at 0.25 and 0.5 s | as named | gates OK; parity 0 apart from the
+  ep-key class; 0 Core / mirror failures on OCB boards (counts and fire rate reported); 0 FAIL in the suites
 ## Trials (every one, failures too)
 - 2026-12-09 11:07-11:12 main@6a1ea58 (bot.py = b4e5253) `PYTHONHASHSEED=0|0|4242|4242 py3.11 tools/bench.py`, then
   `python3.12 tools/bench.py` -> 80642 nodes in all 5 runs, per-position lines identical (one md5 for 5 runs) -> P4 PASS
