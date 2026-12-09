@@ -150,11 +150,16 @@ fits and choices use our own self-play on tuning starts (calib runs, YslStart in
   with king + pawns only, clear path, first-to-promote when both), so the number does not transfer as is.
   `git grep -n -i -E 'OCB|PAWNLESS|opposite.col|drawish|unstoppable|USE_SQUARE' <every origin branch> -- my_bot/bot.py`
   finds no other collision (A1's mop-up 3 is the lone-king case; the pawnless scale needs a piece on each side).
+- 2026-12-09 21:15 UTC w/t3-parity@b5956e5: features.py also mirrors A1's rule of the square (USE_SQUARE with
+  _unstoppable, p1/a1-nmpev-square), in case it is merged. `python tools/tune.py --check <bot>` -> A1's branch with
+  USE_SQUARE on 2000/2000 (main's features.py: 1756); m3-spd-cb-ec + A1's square, both on, 2000/2000 (main's: 1552);
+  m3, m3-spd, m3-spd-cb, m3-spd-ec, m3-spd-cb-ec and main still 2000/2000; `python tools/t3/parity_archive.py --bot
+  <m3-spd-cb-ec + square>` 55,176/55,176 -> pass.
 ## Ready for owners
-- B2 / A2 / B1: w/t3-parity@9d17c2d (tools only, bot.py untouched; replaces w/t3-pack-parity): tools/features.py
-  traces mop-up part 3 (in every freeze candidate but fallback) and the corner bishop (m3-spd-cb, m3-spd-cb-ec), plus
-  the dropped pack terms, as fixed offsets read from the bot. Without it tools/loop_round.py's parity gate stops the
-  Texel loop after the freeze merge (1970/2000 or 1793/2000). Evidence: the 16:22 trial. Decision test: none (no
+- B2 / A2 / B1: w/t3-parity@b5956e5 (tools only, bot.py untouched; replaces w/t3-pack-parity): tools/features.py
+  traces mop-up part 3 (in every freeze candidate but fallback), the corner bishop (m3-spd-cb, m3-spd-cb-ec), A1's
+  rule of the square (if merged) and the dropped pack terms, as fixed offsets read from the bot. Without it tools/loop_round.py's parity gate stops the
+  Texel loop after the freeze merge (1970/2000 or 1793/2000). Evidence: the 16:22 and 21:15 trials. Decision test: none (no
   play change); merge it with the chosen candidate, then `python tools/tune.py --check my_bot` must read 2000/2000.
 - B1: two endgame scales, one flag each, off by default, fitted on today's-engine playout labels from tuning-start
   self-play, stacked on w/t3-parity. Test each flag on the stack head w/t3-pawnless-r@3c0bba3 (the other stays off):
