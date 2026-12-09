@@ -207,6 +207,12 @@ Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/
   mean -0.01 ms; batch 2 base max 0.2638 (0), new max 0.2618 (0), paired mean -0.02 ms. Pooled with S8f, 900 moves a
   side: 1 move over 0.265 s on each side (base 0.2685, new 0.2742), p50 0.2602 on both, paired means within 0.03 ms
   -> no timing difference from the bundle; the rare slow moves come from the sandbox, on both sides
+- 2026-12-09 23:08-23:11 UTC S9 (informational) -> base = main 9ba49b7 + p1/a1-speedstack f00e797, new = that +
+  w/t2-attackers-filter, both merges clean (the shared _DLINE / _RLINE tables once), bench nodes 80642 on both;
+  `t2_ab_bench.py --runs 5`: 50461/50836 53158/52816 52303/47829 49312/49550 50048/53742 -> medians +0.74% (paired
+  +0.7 -0.6 -8.6 +0.5 +7.4%: the sandbox was slow and noisy); `t2_game_nodes.py --time 0.25 --rounds 3`: +0.55%,
+  -1.13%, -0.13% per round, pooled -0.24%, per-position median +0.06% -> on top of the tested stack attackers-filter
+  adds nothing measurable in timed moves (as S6b): not worth a farm slot
 - Reading S3 / S6 / S7 together: their informational checks scatter from -1.5% to +2.5% around the bench results, as
   expected if each is worth about +1-2% under +-2% noise. Only a bundle of all four Core changes (S2 + S3 + S4 + S6)
   would clearly stand out of the noise
@@ -233,7 +239,8 @@ Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/
   63,502 bytes, gates OK); S7b +1.18% pooled in timed moves; S7c -1.51% on A1's stack (noisy). Decision test: as
   for gen-loops below, --name t2-bundle-025 / -05. Risk: no play change; the gain is near the noise; it is a bundle,
   so B1 decides whether bundles are acceptable at all.
-- w/t2-attackers-filter@6d8f299: Core.attackers skips the slider lookups when no slider of that colour is on an
+- (23:11 UTC: S9 shows no measurable gain on top of A1's tested speed stack in timed moves; not worth a farm slot.)
+  w/t2-attackers-filter@6d8f299: Core.attackers skips the slider lookups when no slider of that colour is on an
   empty-board line through the square; identical sets. Evidence: S6 (0 mismatches on 201,000 calls, identical bench
   nodes, +3.41% median bench nodes/s, release 63,604 bytes, gates OK); S6c +2.51% on A1's m3-pack-eq stack (clean
   merge, identical nodes). Decision test: as for gen-loops below, --name t2-atk-025 / -05. Risk: no play change (same
