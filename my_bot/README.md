@@ -1,6 +1,6 @@
 # Team name: YSL TWIZZY
 
-**Members:** Rishik Siripurapu (<roll number>), <teammate name> (<roll number>)
+**Members:** Rishik Siripurapu, Ishan
 
 ## Our approach
 - **Board and move generation:** our own Chess960 board inside the search (bitboards, integer moves, make / unmake,
@@ -15,8 +15,8 @@
   piece-square tables, pawn structure and passed pawns (with king distance), mobility and king-zone attacks, king
   shelter, bishop pair, rooks on open files, threats against pieces, and endgame knowledge (unwinnable material,
   driving a lone king to the edge to mate, the 50-move rule). The weights were fitted offline (Texel-style tuning) on
-  positions from our own games, scored by game results, our own search and Stockfish; Stockfish was used only on our
-  machines for testing, analysis and those offline labels, never inside bot.py.
+  positions from our own self-play games, labelled by the game results and by our own engine's deeper search. Stockfish
+  was used only on our own machines to test and analyse the bot, never inside bot.py and never as training labels.
 - **Time:** each move searches until just before the given limit; the clock is checked every 256 nodes and at every
   node near the deadline, and a per-game guard widens the safety margin if a move ever runs late.
 
