@@ -93,15 +93,25 @@ fits and choices use our own self-play on tuning starts (calib runs, YslStart in
   0.000003, correlation 0.979 (as on main).
 - 2026-12-09 12:10 UTC same, real positions: `python tools/t3/parity_archive.py --bot <bot> --step 5` -> 55,176 /
   55,176 on the full candidate above (main's features.py: 11,329 / 55,176), on mop-up 3 alone and on main.
-- 2026-12-09 12:58 UTC w/t3-ocb-scale@20460c9 `python tools/t3/relabel_fit.py play` (113 positions, today's engine,
+- 2026-12-09 12:52 UTC w/t3-ocb-scale@20460c9 `python tools/t3/relabel_fit.py play` (113 positions, today's engine,
   8,000 nodes a move) then `... fit` -> 76% draws; fit half (18 games, even starts) argmin 32 (0.05670; off 0.06599);
   validation (25 games, odd starts) 0.06421 (off) -> 0.04561 at 32 (its own min 0.04454 at 24) -> P1b rule met:
   OCB_SCALE 32. Labels committed as tools/t3/labels/relabel-ocb.jsonl (`fit --out` that file reproduces exactly).
-- 2026-12-09 13:05 UTC w/t3-ocb@d0e4a9a (OCB_SCALE 32, stacked on w/t3-pack-parity), gates: `python tools/tune.py
+- 2026-12-09 12:59 UTC w/t3-ocb@d0e4a9a (OCB_SCALE 32, stacked on w/t3-pack-parity), gates: `python tools/tune.py
   --check` 2000/2000 off and on; the m3pq stack and main + mopup3 + evalpack-eq still 2000/2000; `python
   tools/t3/parity_archive.py --bot <flag-on copy>` 55,176/55,176; every OCB-only archive position 3,556/3,556;
   `python tools/bench.py` 80642 nodes off and on (nodes/s 46-49k both, noise); WAC 219/300 at 10,000 nodes on = off
   position by position; `python tools/release_build.py --src <flag-on copy>` 63,682 bytes, all gates OK -> pass.
+- 2026-12-09 13:20 UTC w/t3-pawnless@3d7720e `python tools/t3/relabel_fit.py play --cls pawnless --flag
+  USE_PAWNLESS_SCALE --param PAWNLESS_SCALE --out runs/t3/relabel-pawnless.jsonl`, then `fit` (same options) -> 99
+  positions, 90% draws; fit half (23 games, even starts) argmin 24 (0.02794; off 0.04941); validation (23 games, odd
+  starts) 0.08318 (off) -> 0.04141 at 24 (its own min 0.03699 at 8) -> P4 rule met: PAWNLESS_SCALE 24. Labels:
+  tools/t3/labels/relabel-pawnless.jsonl (`fit --out` that file reproduces exactly).
+- 2026-12-09 13:26 UTC w/t3-pawnless@bd5757a (PAWNLESS_SCALE 24), gates: `tools/tune.py --check` 2000/2000 off and
+  on, and with both T3 scales on; candidates m3pq and main + mopup3 + evalpack-eq still 2000/2000;
+  `tools/t3/parity_archive.py` 55,176/55,176 (pawnless on; both on); every pawnless-small archive position
+  5,713/5,713; bench 80642 off and on; WAC 219/300 on = off position by position; `tools/release_build.py --src
+  <flag-on copy>` 64,082 bytes, all gates OK -> pass.
 ## Ready for owners
 - B2 / A2 / B1: w/t3-pack-parity@b22813a: tools/features.py traces A1's mop-up part 3 and eval pack (safe checks,
   low mobility, early queen) as fixed offsets read from the bot; tools only, bot.py untouched. Evidence: the two
@@ -118,6 +128,14 @@ fits and choices use our own self-play on tuning starts (calib runs, YslStart in
   --save-pgn --elo0 0 --elo1 10`, then `--name t3-ocb-05 --st 0.5 --elo0 -10 --elo1 0` (FARM_REPO=<fork> on a fork).
   Risk: small expected gain (OCB-only endings occur in ~2% of our games), so the SPRT may run long; labels come
   from 113 positions / 43 games.
+- B1: w/t3-pawnless@bd5757a (stacked on w/t3-ocb, both scales off by default): USE_PAWNLESS_SCALE, PAWNLESS_SCALE
+  24: with no pawns on the board, a piece on each side and nominal material within 3 pawns (R v minor, R+minor v R,
+  Q v R+minor...), the score is multiplied by 24/64; traced in features.py. Evidence: P4 and its gates above.
+  Decision test: `python tools/farm/farm.py run --name t3-pawnless-025 --a my_bot --b my_bot --a-opt
+  USE_PAWNLESS_SCALE=1 --b-opt USE_PAWNLESS_SCALE=0 --st 0.25 --ts 2 --actions --only '' --actions-shards 6
+  --actions-conc 2 --starts holdout --nps-ref 29000 --ref bd5757a8e11e60b8198ccdee52668906de21ea43 --save-pgn
+  --elo0 0 --elo1 10`, then `--name t3-pawnless-05 --st 0.5 --elo0 -10 --elo1 0`. Risk: rare class (pawnless
+  endings with a small material edge, ~3% of our games), so the SPRT may run long; 99 positions / 46 games.
 ## Asks
 - user: relay the w/t3-pack-parity entry to B1 / B2 so it lands with the freeze candidate.
-- user / B1: the w/t3-ocb SPRT pair above, if farm time allows before Friday 06:00 IST.
+- user / B1: the w/t3-ocb and w/t3-pawnless SPRT pairs above, if farm time allows before Friday 06:00 IST.
