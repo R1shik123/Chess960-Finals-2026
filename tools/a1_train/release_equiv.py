@@ -15,7 +15,9 @@ if not Path(py).exists(): py = sys.executable
 orig = (KIT / "my_bot/bot.py").read_bytes(); swapped = src != (KIT / "my_bot/bot.py").resolve()
 try:
     if swapped: (KIT / "my_bot/bot.py").write_bytes(src.read_bytes())
-    r = subprocess.run([py, "tools/release_build.py"], cwd=KIT, capture_output=True, text=True)
+    import os
+    allow = os.environ.get("ALLOW_PAST_LIMIT_MS")      # an approved time push: same release-gate allowance as a1-stack.sh
+    r = subprocess.run([py, "tools/release_build.py"] + (["--allow-past-limit-ms", allow] if allow else []), cwd=KIT, capture_output=True, text=True)
     if "release build OK" not in r.stdout + r.stderr: print((r.stdout + r.stderr)[-800:]); sys.exit("FAIL: release build")
     shutil.copy(KIT / "dist/bot.py", work / "release.py"); shutil.copy(src, work / "source.py")
 finally:
