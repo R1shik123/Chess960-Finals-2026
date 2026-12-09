@@ -65,7 +65,7 @@
 ## Round 8 resumed on Stack-1 (9 Dec)
 
 - Traced passer-king and the updated mop-up terms. Stack-1 matched 2,000/2,000 with all sections, with mobility off, and with pawn terms and mop-up off. Checked 300 mirrors.
-- Relabeling 58,008 r12 positions at 16,000 nodes on e1d9807 while fresh tuning-only games run on the public fork. Round 7's old-teacher fits are archived. [r13 Actions](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48283476414)
+- The r12 + r13 window contains 12,000 games and 116,057 quiet positions (58,008 + 58,049). Fresh Stack-1 self-play had zero duplicates. Verified and deleted all 20 r13 artifacts. The window uses e1d9807 at 16,000 nodes. [r13 Actions](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48283476414)
 - R0 = f26e24c135c9ec10159b0ddc34f8ae6a0405cd5c, the first main commit with restored parity.
 - Pre-registration: r12 + r13 at 16,000 nodes. A uses lambda 0.25 and B uses 0.15. Both use Stack-1 e1d9807 initialization, seed 8, step 1, cap 60, frozen material, symmetric PSTs and the permanent 80/10/10 game-ID split.
 - Both fits must improve audit MSE, keep audit result MSE at or below the incumbent, and keep non-material weights within 250 cp. Stop if audit minus train MSE exceeds 0.00071827, twice the magnitude of Round 2's historical validation-minus-train gap. The historical validation set was used for early stopping.
