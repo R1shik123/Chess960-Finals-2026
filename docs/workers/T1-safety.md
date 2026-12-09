@@ -114,6 +114,9 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   0 FAIL, 0 over the limit, worst 0.247 / 0.497 s; m3-t10 and m3-pack-eq-t10: 0 FAIL, worst 0.260 / 0.512 s (limit +10
   / +12 ms as designed; 24 of 29 odd boards past the limit) -> P9 PASS for all four. Times are around get_move only;
   the arena clock adds the board rebuild and the pipe
+- 2026-12-09 13:05 w/t1-checkbot-mem@be5dc45 `py3.11 tools/check_bot.py --bot dist/bot.py --long --time 0.5` (release
+  e02cce6b) -> "peak memory of a bot process: 87 MB" OK; 0 FAIL, 0 WARN, 28 OK; 0-1 mate after 96 plies (the same game
+  as P1's 329 MB FAIL run); slowest 0.498 s. Control `--bot <300 MB bot> --long --time 0.25` -> FAIL 318 MB -> P10 PASS
 ## Ready for owners
 - B1 / A3: w/t1-oddpos@a5c4683, w/t1-fault@9ec6155, w/t1-memprobe@7041dfa, w/t1-ep-repro@6d0e148: four tools/-only
   scripts (never submitted, no play change) for checking the final dist/bot.py before the upload:
@@ -121,13 +124,17 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   --bot dist/bot.py --time 0.25`, `python tools/t1_memprobe.py --bot dist/bot.py --time 0.5`, `python
   tools/t1_ep_repro.py my_bot/bot.py`. Evidence: P3 / P3b / P8 / P9 above. Decision test: none (tools only).
   Risk: none for bot.py (t1_fault patches its own copy of the module)
+- B1 / A3: w/t1-checkbot-mem@be5dc45: check_bot --long reports the bot processes' own peak memory (VmHWM sampled
+  every 50 ms from /proc; the old ru_maxrss reading stays where /proc is missing). Evidence: release e02cce6b at 0.5 s
+  329 MB FAIL -> 87 MB OK (0 FAIL, 0 WARN); a control bot holding 300 MB still FAILs at 318 MB (P10). Decision test:
+  none (tools only). Risk: Linux only; a peak in the last 50 ms before a bot exits would be missed
 ## Asks
 - B1 (release decision): P9 found nothing that blocks any freeze candidate: m3, m3-pack-eq, m3-t10, m3-pack-eq-t10
   all build, gate and pass the T1 suites on Py 3.11 (numbers in Trials)
 - B1 / A3: `check_bot.py --long` reports check_bot's OWN memory as "peak memory of a bot process" (252 MB at 0.25 s,
   329-334 MB at 0.5 s, FAIL): Linux keeps the parent's pre-exec high-water mark in each child's ru_maxrss (P7). The bot
   alone peaks at <= 92 MB over a 200-ply game at 0.5 s (P6, t1_memprobe). Please don't block the release on that line;
-  the harness fix is to report the workers' VmHWM, as t1_memprobe does. I am not editing check_bot.py
+  the harness fix is ready on w/t1-checkbot-mem (see Ready for owners); main's check_bot.py is untouched
 - B1: p1/buildA 813ef2b also fixes the 3 ep-key mismatches from s3_parity seeds 13 / 14 (discovered-check double
   push; t1_ep_repro: main 0/3, buildA 3/3). If Build A misses Friday 06:00 IST, carrying the EP canonicalisation alone
   keeps s3_parity clean. Play impact is low (a wrong TT key for one ply), so this is not a release blocker
