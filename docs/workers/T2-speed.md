@@ -28,6 +28,11 @@ Stack for every row: CPython 3.11.15 (uv), chess 1.11.2, this sandbox (1 vCPU In
   same list in the same order faster | (a) old vs new Core.gen on every call in bench d5 / d6 and 40 tuning starts at
   d4: same moves, same order; (a') s3_parity.py --games 200 --seed 22; (b)-(d) as S1 | (a) and (a') 0 mismatches;
   (b) identical; (c) all pass; (d) median >= +2.0%; anything less is a measured "no"
+- S3b in-game speed of S3, informational, NOT a gate (added 12:1x UTC after S3 passed, before measuring this) | the
+  bench's +2.07% should also show in timed moves | 100 positions from base self-play on the first 25 tuning starts
+  (plies 10 / 20 / 30 / 40, NODE_LIMIT 1000), get_move at 0.25 s, one imported bot per side, base and S3 alternating
+  per position, 3 rounds (tools/t2_game_nodes.py) | total nodes per round and per-position paired ratio (median) |
+  reported whatever it shows; under +1% would mean the bench gain may not carry into games (B1 decides)
 ## Trials (every one, failures too)
 Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/B) and tools/t2_see_equiv.py.
 - 2026-12-09 11:2x UTC S0 main@f4d07ec `python tools/bench.py --quiet` x5 -> 61051 60978 59224 54509 58429 nodes/s,
@@ -71,4 +76,5 @@ Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/
 ## Asks
 - Owners (B1 / A1): bundle identical-node speedups that each miss 2% (S2 +1.1%) into one pre-registered
   change, or stop T2 here? Until told, I keep testing single ideas.
-- B1: please take the w/t2-gen-loops@5e5c6a9 entry (decision test above).
+- B1: please take the w/t2-gen-loops@5e5c6a9 entry (decision test above). Posted to B1 on issue #1 at Ishan's
+  request, 12:08 UTC: https://github.com/R1shik123/YSL-TWIZZY-IITB-CHESSBOT-EDITION/issues/1#issuecomment-7550502680
