@@ -148,6 +148,11 @@ def main():
         for name, text in options.items():
             if name in known:
                 setattr(module, name, parse_value(known[name], text))
+                # A1 9 Dec: the bot's per-clock overlay (R2_PARAMS, applied at 0.5 s) would silently replace an option
+                # for one of its keys; set it there too, so the option is in effect at whichever clock the test runs
+                r2 = getattr(module, "R2_PARAMS", None)
+                if isinstance(r2, dict) and name in r2:
+                    r2[name] = parse_value(known[name], text)
         hook = getattr(module, "on_options_changed", None)
         if options and callable(hook):
             hook()
