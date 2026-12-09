@@ -1,0 +1,5 @@
+# Thursday-freeze candidates for tools/orders/a1-freeze.sh (edit as results arrive). One per line:
+# NAME | BASE | BRANCHES (space separated, may be empty) | SWITCHES NAME=VALUE (space separated, may be empty)
+fallback | origin/main |  |
+s1b      | origin/main | origin/p1/evasion-main origin/p1/a1-mopup | USE_MOPUP2=True USE_PASSER_KING=True PASSER_KING=1
+s1b-pack | origin/main | origin/p1/evasion-main origin/p1/a1-mopup origin/p1/a1-evalpack | USE_MOPUP2=True USE_PASSER_KING=True PASSER_KING=1 USE_SAFE_CHECKS=True USE_LOWMOB=True
