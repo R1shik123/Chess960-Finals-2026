@@ -20,8 +20,24 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   Py 3.11, once on Py 3.12; hash(None) in 5 fresh 3.11 processes (it feeds _key_any, the variant path only) |
   bench nodes and per-position lines | identical everywhere; any difference is reported as a nondeterminism finding
 - P5 memory stays bounded over a full game | peak-memory line of the P1 --long runs at 0.5 s | < 200 MB (arena 256 MB)
+- P6 (added 11:12 UTC, after P1's first run read 252 MB, before measuring this) the 252 MB line is inherited, not the
+  bot's own memory: Linux keeps a spawned child's pre-exec RSS high-water mark in its ru_maxrss, and check_bot
+  imports and searches with the bot in-process before it spawns the game | dist/bot.py, one referee game at 0.25 s
+  and one at 0.5 s, start 7, two parents: lean (never imports the bot) and fat (imports dist/bot.py and runs get_move
+  on 3 positions first); VmHWM from /proc/<pid>/status of each bot process every 0.1 s, plus RUSAGE_CHILDREN maxrss;
+  script on w/t1-memprobe | per-bot max VmHWM; maxrss per arm | every bot VmHWM < 200 MB and maxrss(fat) well above
+  maxrss(lean): artifact, tooling note for check_bot; any bot VmHWM >= 200 MB: real memory risk, stop and report
 ## Trials (every one, failures too)
-- (none yet)
+- 2026-12-09 11:05 main@6a1ea58 (bot.py = b4e5253) `PYTHONHASHSEED=0|0|4242|4242 py3.11 tools/bench.py`, then
+  `python3.12 tools/bench.py` -> 80642 nodes in all 5 runs, per-position lines identical (one md5 for 5 runs) -> P4 PASS
+- 2026-12-09 11:06 `py3.11 -c "print(hash(None))"` in 5 fresh processes -> 5 different values; 3.12: 5 x 4238894112 ->
+  P4 FINDING, low priority (variant path only, D1-085): _key_any hashes python-chess's _transposition_key(), which holds
+  None when there is no legal ep, so variant TT indices differ per process on 3.11. _key_std (standard boards) uses 64.
+- 2026-12-09 11:08 `py3.11 tools/release_build.py` -> dist/bot.py 63,463 bytes, sha256 e02cce6b... (= CHANGELOG
+  Stack-1 bytes); gates OK: bench 80642, selftest 12/12, check_bot 0 FAIL 0 WARN, validate.py PASSED -> reproducible
+- 2026-12-09 11:10 `py3.11 tools/check_bot.py --long --time 0.25` (source) -> 1 FAIL = size 130 KB (source only; the
+  release is 63 KB), 1 WARN "peak memory of a bot process: 252 MB (limit 256 MB)"; game 1-0 mate, 109 plies; slowest
+  0.248 s -> size FAIL expected; memory WARN -> P6
 ## Ready for owners
 - (none yet)
 ## Asks
