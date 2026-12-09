@@ -61,3 +61,8 @@
 - The next self-play batch uses only tuning starts. Replaced the four-game-per-runner attempt after runner shutdowns left it with zero artifacts. The replacement uses 20 shards of 300 games and two games per runner. [First attempt](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48150825801) · [Replacement](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48156397435)
 - Round 7 relabeled 116,419 positions and both fits passed their offline gates. Round 6 A was undecided at +5.1 ± 9.7 Elo after 3,720 scored games on the older baseline.
 - Texel stopped before Round 7 timed testing on Stack-1 (9e9def2). Parity matched 944/2,000 on main, 1,735/2,000 with passer-king disabled, and 2,000/2,000 with passer-king and mop-up both disabled in diagnostic copies.
+
+## Round 8 resumed on Stack-1 (9 Dec)
+
+- Traced passer-king and the updated mop-up terms. Stack-1 matched 2,000/2,000 with all sections, with mobility off, and with pawn terms and mop-up off. Checked 300 mirrors.
+- Relabeling 58,008 r12 positions at 16,000 nodes on e1d9807 while fresh tuning-only games run on the public fork. Round 7's old-teacher fits are archived. [r13 Actions](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48283476414)

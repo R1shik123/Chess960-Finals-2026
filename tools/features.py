@@ -106,6 +106,29 @@ def threat_parameters(bot):
     return bot.THREAT_MINOR, bot.THREAT_MAJOR, bot.HANGING
 
 
+def endgame_parameters(bot):
+    passer_king = bot.PASSER_KING if getattr(bot, "USE_PASSER_KING", False) else None
+    mop_up = ((bot.MOPUP_EDGE, bot.MOPUP_DIST, bot.MOPUP_CORNER)
+              if getattr(bot, "USE_MOPUP2", False) else None)
+    return passer_king, mop_up
+
+
+def _mop_bonus(board, strong, lone, owned, parameters):
+    bishops = board.bishops & owned
+    knights = board.knights & owned
+    majors = (board.rooks | board.queens) & owned
+    light = bishops & chess.BB_LIGHT_SQUARES
+    dark = bishops & chess.BB_DARK_SQUARES
+    if not (majors or (parameters is not None and bishops and (knights or (light and dark)))):
+        return None
+    edge, distance, corner = parameters if parameters is not None else (22, 14, 0)
+    score = 400 + edge * center_distance(lone) - distance * chess.square_distance(strong, lone)
+    if not majors and knights and not (light and dark):
+        corners = (chess.H1, chess.A8) if light else (chess.A1, chess.H8)
+        score += corner * (7 - min(chess.square_distance(lone, square) for square in corners))
+    return score
+
+
 def _threat_score(board, weights, pawn_attacks, piece_attacks):
     minor_weight, major_weight, hanging_weight = weights
     minors = board.knights | board.bishops
@@ -126,9 +149,11 @@ def _threat_score(board, weights, pawn_attacks, piece_attacks):
     return score
 
 
-def _components(board, sections, threats=None):
-    counts = {}
-    phase = attack = mop_up = 0
+def _components(board, sections, threats=None, endgame_terms=(None, None)):
+    counts, blocked = {}, {}
+    passer_king, mop_parameters = endgame_terms
+    phase = attack = mop_up = passer = 0
+    mop_applies = False
     pawn_terms, mobility, shelter, development, endgame = (
         section in sections for section in ("A4", "A5", "A6", "A7", "A8")
     )
@@ -181,7 +206,17 @@ def _components(board, sections, threats=None):
                     if not own_pawns & ADJACENT[file]:
                         add("isolated")
                     if 1 <= rank <= 6 and not enemy_pawns & PASSED[color][square]:
-                        add(f"passed_{rank}")
+                        name = f"passed_{rank}"
+                        add(name)
+                        if passer_king is not None and king is not None and enemy_king is not None:
+                            stop = square + (8 if color else -8)
+                            if rank > 2:
+                                near = chess.square_distance
+                                passer += sign * (rank - 2) * passer_king * (5 * near(enemy_king, stop)
+                                                                             - 3 * near(king, stop))
+                            if board.occupied_co[not color] & chess.BB_SQUARES[stop]:
+                                weight = EG_NAMES[name]
+                                blocked[weight] = blocked.get(weight, 0) + sign
                 if development and piece == chess.ROOK and not own_pawns & FILES[file]:
                     add("rook_semi_open" if enemy_pawns & FILES[file] else "rook_open")
         if attackers >= 2:
@@ -202,19 +237,22 @@ def _components(board, sections, threats=None):
                 elif not file_pawns:
                     add("king_open_file")
         if (endgame and king is not None and enemy_king is not None
-                and board.occupied_co[not color] == chess.BB_SQUARES[enemy_king]
-                and owned & (board.rooks | board.queens)):
-            mop_up += sign * (400 + 22 * center_distance(enemy_king)
-                              - 14 * chess.square_distance(king, enemy_king))
+                and board.occupied_co[not color] == chess.BB_SQUARES[enemy_king]):
+            bonus = _mop_bonus(board, king, enemy_king, owned, mop_parameters)
+            if bonus is not None:
+                mop_up += sign * bonus
+                mop_applies = True
 
     if shelter:
         rights = board.castling_rights
         counts["castle_rights"] = (rights & chess.BB_RANK_1).bit_count() - (rights & chess.BB_RANK_8).bit_count()
     mg = {MG_NAMES[name]: n for name, n in counts.items() if n}
     eg = {EG_NAMES[name]: n for name, n in counts.items() if n and name in EG_NAMES}
-    fade = 120 - board.halfmove_clock if endgame and board.halfmove_clock > 20 else 100
+    fade = 100
+    if endgame and board.halfmove_clock > 20 and not (mop_applies and mop_parameters is not None):
+        fade = 120 - board.halfmove_clock
     threat = _threat_score(board, threats, pawn_attacks, piece_attacks) if include_threats else 0
-    return mg, eg, min(MAX_PHASE, phase), attack, mop_up, fade, threat
+    return mg, eg, min(MAX_PHASE, phase), attack, mop_up, fade, threat, passer, blocked
 
 
 def coefficients(board):
@@ -236,32 +274,41 @@ def _truncate(numerator, denominator):
     return numerator // denominator if numerator >= 0 else -(-numerator // denominator)
 
 
-def _taper(mg, eg, phase, attack, weights, threat):
+def _taper(mg, eg, phase, attack, weights, threat, passer=0):
     mg_score = attack + threat + sum(count * weights[name] for name, count in mg.items())
-    eg_score = threat + sum(count * weights[name] for name, count in eg.items())
+    eg_score = threat + passer + sum(count * weights[name] for name, count in eg.items())
     return _truncate(mg_score * phase + eg_score * (MAX_PHASE - phase), MAX_PHASE)
 
 
-def exact_eval(board, weights=W, sections=SECTIONS, threats=None):
+def exact_eval(board, weights=W, sections=SECTIONS, threats=None, endgame_terms=(None, None)):
     """Evaluate with v2's signed rounding and Appendix A8's order of operations."""
-    mg, eg, phase, attack, mop_up, fade, threat = _components(board, sections, threats)
-    score = _taper(mg, eg, phase, attack, weights, threat)
+    mg, eg, phase, attack, mop_up, fade, threat, passer, blocked = _components(
+        board, sections, threats, endgame_terms)
+    passer -= sum(count * (weights[name] // 2) for name, count in blocked.items())
+    score = _taper(mg, eg, phase, attack, weights, threat, passer)
     if "A8" in sections and score and not can_win(board, score > 0):
         score = 0
     score = _truncate((score + mop_up) * fade, 100)
     return (score if board.turn else -score) + weights["TEMPO"]
 
 
-def trace(board, sections=SECTIONS, threats=None, weights=W):
+def trace(board, sections=SECTIONS, threats=None, weights=W, endgame_terms=(None, None)):
     """Return sparse columns, phase coefficients, faded offset, fade and scale-zero flag."""
-    mg, eg, phase, attack, mop_up, fade, threat = _components(board, sections, threats)
+    mg, eg, phase, attack, mop_up, fade, threat, passer, blocked = _components(
+        board, sections, threats, endgame_terms)
     drop = False
     if "A8" in sections:
-        score = _taper(mg, eg, phase, attack, weights, threat)
+        exact_passer = passer - sum(count * (weights[name] // 2) for name, count in blocked.items())
+        score = _taper(mg, eg, phase, attack, weights, threat, exact_passer)
         drop = bool(score and not can_win(board, score > 0))
     mg["TEMPO"] = eg["TEMPO"] = 1 if board.turn else -1
+    # The linear fit uses half the passed-pawn weight for a blocked pawn.
+    # Keep the integer rounding residual at the starting weights.
+    passer += sum(count * (weights[name] / 2 - weights[name] // 2) for name, count in blocked.items())
+    for name, count in blocked.items():
+        eg[name] = eg.get(name, 0) - count / 2
     names = dict.fromkeys((*mg, *eg))
-    offset = (attack * phase / MAX_PHASE + threat + mop_up) * fade / 100
+    offset = ((attack * phase + passer * (MAX_PHASE - phase)) / MAX_PHASE + threat + mop_up) * fade / 100
     return (
         [INDEX[name] for name in names], [mg.get(name, 0) for name in names],
         [eg.get(name, 0) for name in names], phase, offset, fade / 100, drop,
