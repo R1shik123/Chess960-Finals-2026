@@ -1,0 +1,20 @@
+name: Ishan R4 release gates
+on:
+  push:
+    branches: ["p2/r4-release-*"]
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -r requirements.txt -r requirements-dev.txt
+      - run: python tools/tune.py --check my_bot
+      - run: python -X utf8 tools/release_build.py --src my_bot/bot.py --out runs/r4-release.py
+      - run: python tools/check_bot.py --bot runs/r4-release.py --time 0.25
+      - run: python tools/check_bot.py --bot runs/r4-release.py --time 0.5
