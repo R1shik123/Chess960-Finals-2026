@@ -52,8 +52,12 @@
 - Reverse orientation was undecided after 1,080 games at -14.2 ± 18.4 Elo, LLR -0.98, with 0 time losses. This includes the recovered 30-game shard. Later waves reuse starts on the 240-position holdout.
 - The result so far favors the post-5B weights on this pinned search. The reverse direction continues on the public fork. [Resumed wave](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48125013368)
 
+- The reverse orientation subsequently reached H0 at -22.4 ± 13.0 Elo in 2,160 games, LLR -3.63, with zero time losses. Both results apply to the pinned pre-E1 search.
+
 ## Round 7 data and relabeling (8 Dec)
 
 - r10 + r11: 12,000 games and 116,419 quiet positions (58,216 + 58,203). The r11 run used our engine at 3,000 nodes, recovered three failed runner jobs, skipped zero duplicates, and deleted all 20 artifacts after local verification. [r11 Actions](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48124481094)
 - Teacher 55c7221 passed 2,000/2,000 parity. Relabeling r10 at 16,000 nodes finished before r11 landed. C3 also passed parity and reproduced all 48 sampled labels and depths.
 - The next self-play batch uses only tuning starts. Replaced the four-game-per-runner attempt after runner shutdowns left it with zero artifacts. The replacement uses 20 shards of 300 games and two games per runner. [First attempt](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48150825801) · [Replacement](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48156397435)
+- Round 7 relabeled 116,419 positions and both fits passed their offline gates. Round 6 A was undecided at +5.1 ± 9.7 Elo after 3,720 scored games on the older baseline.
+- Texel stopped before Round 7 timed testing on Stack-1 (9e9def2). Parity matched 944/2,000 on main, 1,735/2,000 with passer-king disabled, and 2,000/2,000 with passer-king and mop-up both disabled in diagnostic copies.
