@@ -2757,15 +2757,34 @@ def _c_see(c, m):
     gain = [victim + (SEE_VAL[promo] - SEE_VAL[1] if promo else 0)]
     on_square = SEE_VAL[promo or c.box[f] & 7]
     side = c.side ^ 1
+    # Core.attackers(side, to, occ) with the parts that never change during the exchange done once:
+    # knights, kings and pawns per colour (occ only removes them), slider sets and the target's table rows
+    bb = c.bb
+    white, black = bb
+    na, ka = _NA[to], _KA[to]
+    fixed = ((na & white[2]) | (ka & white[6]) | (_PA[1][to] & white[1]),
+             (na & black[2]) | (ka & black[6]) | (_PA[0][to] & black[1]))
+    diag = (white[3] | white[5], black[3] | black[5])
+    orth = (white[4] | white[5], black[4] | black[5])
+    da, dm, ra, rm = _DA[to], _DM[to], _RQA[to], _RQM[to]
     while True:
-        att = c.attackers(side, to, occ)
+        att = (fixed[side] | (da[occ & dm] & diag[side]) | (ra[occ & rm] & orth[side])) & occ
         if not att:
             break
-        b = c.bb[side]
-        for pt in range(1, 7):                      # least valuable attacker first
-            x = att & b[pt]
-            if x:
-                break
+        b = bb[side]
+        if att & b[1]:                              # least valuable attacker first
+            pt = 1
+        elif att & b[2]:
+            pt = 2
+        elif att & b[3]:
+            pt = 3
+        elif att & b[4]:
+            pt = 4
+        elif att & b[5]:
+            pt = 5
+        else:
+            pt = 6
+        x = att & b[pt]
         gain.append(on_square - gain[-1])
         on_square = SEE_VAL[pt]
         occ ^= x & -x
