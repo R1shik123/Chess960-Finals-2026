@@ -148,8 +148,6 @@ KFILE_OPEN = 20           # ... the same file with no pawns at all
 ROOK_TRAPPED = 40         # ... rook behind its own king on the back rank, no castling rights left
 USE_CORRIDOR = False      # E6: pieces standing where castling needs empty squares, per right still held
 CORRIDOR_BLOCK = 6
-USE_EARLYQ = False         # A1 9 Dec: early queen sortie (teacher, ply 6-8: queen off back rank -64 cp [-93, -39])
-EARLYQ = 60
 USE_DEVDEF = False        # E7: development deficit (opponent's developed minors - own >= 2), squared
 DEVDEF = 3
 USE_EVAL_A4 = True
@@ -1014,6 +1012,8 @@ USE_LOWMOB = False         # A1 9 Dec: knights / bishops / rooks with <= LOWMOB_
 LOWMOB_MAX = 2             # the bottom; joint results fit with safe checks: +23.7 [+19, +33] cp per piece)
 LOWMOB_MG = 24
 LOWMOB_EG = 24
+USE_EARLYQ = False         # A1 9 Dec: early queen sortie (teacher, ply 6-8: queen off back rank -64 cp [-93, -39])
+EARLYQ = 60
 EVAL_SCALE_PAWNS = 100     # doubled and isolated pawns (A4)
 EVAL_SCALE_PASSED = 100    # passed pawns (A4)
 EVAL_SCALE_SHELTER = 100   # pawn shelter in front of the king (A6)
