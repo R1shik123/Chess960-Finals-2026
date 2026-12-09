@@ -1010,8 +1010,8 @@ SAFE_CHECK_MG = 45         # cp per safe checking square, middlegame (joint resu
 SAFE_CHECK_EG = 0
 USE_LOWMOB = False         # A1 9 Dec: knights / bishops / rooks with <= LOWMOB_MAX safe squares (mobility is not linear at
 LOWMOB_MAX = 2             # the bottom; joint results fit with safe checks: +23.7 [+19, +33] cp per piece)
-LOWMOB_MG = 24
-LOWMOB_EG = 24
+LOWMOB_MG = 34
+LOWMOB_EG = 34
 EVAL_SCALE_PAWNS = 100     # doubled and isolated pawns (A4)
 EVAL_SCALE_PASSED = 100    # passed pawns (A4)
 EVAL_SCALE_SHELTER = 100   # pawn shelter in front of the king (A6)
