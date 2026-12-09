@@ -369,53 +369,61 @@ class Farm:
             mode = "nodes-adj" if t["adjudicate"] else "nodes"
         failures = 0
         while not self.stop.is_set():
-            if cfg["shards"]:
-                shards = cfg["shards"]
+            pending = cfg.get("pending_wave")
+            if pending:
+                run_id, shards, start, dispatch_key, t0 = (
+                    pending["id"], pending["shards"], pending["start"], pending["key"], pending["started"])
+                print(f"[actions] recovering wave {run_id}", flush=True)
             else:
-                shards, reserved, other = self.free_slots(own)
-                print(f"[actions] {shards} shards ({ACCOUNT_JOBS} slots - {reserved} reserved for other workflows"
-                      f" - {other} other-lane shards running)", flush=True)
-            with self.lock:
-                start = self.s["next"] % self.s["book_size"] + 1
-                self.s["next"] += shards * pairs
-            starts_prefix = {"tune": "t", "holdout": "h", "confirm": "c"}.get(t.get("starts"), "")
-            dispatch_key = f"wave-{uuid.uuid4().hex}"
-            fields = {"ref": t["ref"], "a": t["a"], "b": t["b"], "a_opts": " ".join(a_opt),
-                      "b_opts": " ".join(b_opt), "mode": mode, "value": value, "pairs": pairs,
-                      "shards": shards, "start": f"{starts_prefix}{start}", "dispatch_key": dispatch_key}
-            ghapi.wait_budget()                           # A1: back off below 20 % of the hourly API budget
-            t0 = time.time()
-            argv = ["workflow", "run", "farm-batch.yml", "-R", REPO, "--ref", cfg.get("workflow_ref", "main")]
-            for k, v in fields.items():
-                argv += ["-f", f"{k}={v}"]
-            r = ghapi.gh(*argv, kind="dispatch")
-            run_id = None
-            if r.returncode == 0:
-                # Two simultaneous tests can have the same engines, options, and starts.
-                title = (f"farm {fields['start']} {t['ref']} {t['b']} [{fields['a_opts']}] "
-                         f"[{fields['b_opts']}] {dispatch_key}")
-                run_id = ghapi.find_runs([title], t0).get(title)
-            if not run_id:
-                failures += 1
-                print(f"[actions] dispatch at {start} failed ({failures}): {(r.stderr or r.stdout).strip()[-300:]}",
-                      flush=True)
-                if failures >= 3:
-                    print("[actions] dropped after 3 failed waves", flush=True)
-                    return
-                continue
+                if cfg["shards"]:
+                    shards = cfg["shards"]
+                else:
+                    shards, reserved, other = self.free_slots(own)
+                    print(f"[actions] {shards} shards ({ACCOUNT_JOBS} slots - {reserved} reserved for other workflows"
+                          f" - {other} other-lane shards running)", flush=True)
+                with self.lock:
+                    start = self.s["next"] % self.s["book_size"] + 1
+                starts_prefix = {"tune": "t", "holdout": "h", "confirm": "c"}.get(t.get("starts"), "")
+                dispatch_key = f"wave-{uuid.uuid4().hex}"
+                fields = {"ref": t["ref"], "a": t["a"], "b": t["b"], "a_opts": " ".join(a_opt),
+                          "b_opts": " ".join(b_opt), "mode": mode, "value": value, "pairs": pairs,
+                          "shards": shards, "start": f"{starts_prefix}{start}", "dispatch_key": dispatch_key}
+                ghapi.wait_budget()                           # A1: back off below 20 % of the hourly API budget
+                t0 = time.time()
+                argv = ["workflow", "run", "farm-batch.yml", "-R", REPO, "--ref", cfg.get("workflow_ref", "main")]
+                for k, v in fields.items():
+                    argv += ["-f", f"{k}={v}"]
+                r = ghapi.gh(*argv, kind="dispatch")
+                run_id = None
+                if r.returncode == 0:
+                    # Two simultaneous tests can have the same engines, options, and starts.
+                    title = (f"farm {fields['start']} {t['ref']} {t['b']} [{fields['a_opts']}] "
+                             f"[{fields['b_opts']}] {dispatch_key}")
+                    run_id = ghapi.find_runs([title], t0).get(title)
+                if not run_id:
+                    failures += 1
+                    print(f"[actions] dispatch at {start} failed ({failures}): {(r.stderr or r.stdout).strip()[-300:]}",
+                          flush=True)
+                    if failures >= 3:
+                        print("[actions] dropped after 3 failed waves", flush=True)
+                        return
+                    continue
+                with self.lock:
+                    self.s["next"] += shards * pairs
+                    cfg["running"] = run_id
+                    cfg["pending_wave"] = {"id": run_id, "shards": shards, "start": start,
+                                           "key": dispatch_key, "started": t0}
+                    self.save()
+                print(f"[actions] wave {run_id}: {shards} shards x {pairs} pairs from opening {start}", flush=True)
             own.add(run_id)
-            with self.lock:
-                self.s["actions"]["running"] = run_id
-                self.save()
-            print(f"[actions] wave {run_id}: {shards} shards x {pairs} pairs from opening {start}", flush=True)
-            while True:                                   # poll every ghapi.POLL s (ETag); cancel if decided meanwhile
+            while True:
+                ghapi.wait_budget()
+                if ghapi.run_status(run_id) == "completed":
+                    break
                 if self.stop.wait(ghapi.POLL):
                     ghapi.gh("run", "cancel", str(run_id), "-R", REPO, kind="cancel")
                     print(f"[actions] wave {run_id} cancelled (test decided)", flush=True)
                     return
-                ghapi.wait_budget()
-                if ghapi.run_status(run_id) == "completed":
-                    break
             dest = KIT / "runs" / "farm" / t["name"] / str(run_id)
             download_args = ["run", "download", str(run_id), "-R", REPO]
             ghapi.gh(*download_args, "-D", str(dest), *([] if t.get("save_pgn") else ["-p", "results-*"]), kind="download")
@@ -449,6 +457,7 @@ class Farm:
                         {"cpu": res.get("cpu"), "nps": res.get("nps"), "slowest": res.get("slowest_move"),
                          "mem": res.get("mem_peak")})
                 cfg["running"] = None
+                cfg.pop("pending_wave", None)
                 cfg["waves"] = cfg.get("waves", 0) + 1
                 cfg["wave_minutes"] = round((time.time() - t0) / 60, 1)
                 self.decide()
@@ -639,7 +648,8 @@ def main():
         state["result"] = None
         if state.get("actions"):
             check_actions(state["test"]["ref"])
-            if state["actions"].get("running"):       # a wave in flight when we died: its counts are lost
+            if state["actions"].get("running") and not state["actions"].get("pending_wave"):
+                # Old states have no dispatch key to validate the in-flight artifact.
                 subprocess.run(["gh", "run", "cancel", str(state["actions"]["running"]), "-R", REPO],
                                capture_output=True)
                 state["actions"]["running"] = None

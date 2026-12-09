@@ -1,46 +1,89 @@
-"""Release equivalence (A1): the compacted release must play exactly like its readable source, beyond the 8-position
-bench. Builds the release with tools/release_build.py (Python 3.11 if available) from a given source, then compares
-move, score and node count at fixed nodes on N positions from the books (openings, middlegames, endgames).
-Usage: python tools/a1_train/release_equiv.py [source.py] [--n 150] [--nodes 3000]   -> PASS / FAIL"""
-import argparse, importlib.util, json, random, shutil, subprocess, sys, chess
+"""Compare the source with the exact release at both arena policies."""
+import argparse
+import importlib.util
+import json
+import os
+import random
+import shutil
+import subprocess
+import sys
+import tempfile
 from pathlib import Path
+
+import chess
+
+
 KIT = Path(__file__).resolve().parents[2]
-ap = argparse.ArgumentParser(); ap.add_argument("source", nargs="?", default=str(KIT / "my_bot/bot.py"))
-ap.add_argument("--n", type=int, default=150); ap.add_argument("--nodes", type=int, default=3000)
-a = ap.parse_args()
-src = Path(a.source).resolve(); work = Path("/tmp/release_equiv"); work.mkdir(exist_ok=True)
-py = shutil.which("python3.11") or "/root/.local/bin/python3.11"
-if not Path(py).exists(): py = sys.executable
-# build the release of THIS source: release_build.py builds my_bot/bot.py -> dist/bot.py, so swap the file temporarily
-orig = (KIT / "my_bot/bot.py").read_bytes(); swapped = src != (KIT / "my_bot/bot.py").resolve()
-try:
-    if swapped: (KIT / "my_bot/bot.py").write_bytes(src.read_bytes())
-    import os
-    allow = os.environ.get("ALLOW_PAST_LIMIT_MS")      # an approved time push: same release-gate allowance as a1-stack.sh
-    r = subprocess.run([py, "tools/release_build.py"] + (["--allow-past-limit-ms", allow] if allow else []), cwd=KIT, capture_output=True, text=True)
-    if "release build OK" not in r.stdout + r.stderr:   # one retry: check_bot timing can WARN on a busy machine
-        r = subprocess.run([py, "tools/release_build.py"] + (["--allow-past-limit-ms", allow] if allow else []), cwd=KIT, capture_output=True, text=True)
-    if "release build OK" not in r.stdout + r.stderr: print((r.stdout + r.stderr)[-800:]); sys.exit("FAIL: release build")
-    shutil.copy(KIT / "dist/bot.py", work / "release.py"); shutil.copy(src, work / "source.py")
-finally:
-    if swapped: (KIT / "my_bot/bot.py").write_bytes(orig)
-def load(p, n):
-    s = importlib.util.spec_from_file_location(n, p); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
-S, R = load(work / "source.py", "src"), load(work / "release.py", "rel")
-fens = [" ".join(l.split()[:4]) + " 0 4" for l in open(KIT / "tools/books/chess960_ply68.epd") if l.strip()]
-fens += [json.loads(l)["fen"] for l in open(KIT / "tools/books/oracle.jsonl")]
-fens += [" ".join(l.split()[:4]) + " 0 1" for l in open(KIT / "tools/books/conversion_audit.epd") if l.strip()]
-random.Random(4).shuffle(fens); fens = fens[:a.n]; bad = 0
-for f in fens:
-    out = []
-    for M in (S, R):
-        M.TT[:] = [None] * len(M.TT)
-        for side in M.HISTORY:
-            for rr in side: rr[:] = [0] * len(rr)
-        M.NODE_LIMIT = a.nodes; m = M.get_move(chess.Board(f, chess960=True), 600.0)
-        out.append((m.uci(), M.LAST_INFO.get("score"), M.LAST_INFO.get("nodes")))
-    if out[0] != out[1]:
-        bad += 1
-        if bad <= 3: print("MISMATCH", f, out)
-print(f"{len(fens)} positions at {a.nodes} nodes: source vs release {bad} mismatches (move, score, nodes)")
-print("PASS" if not bad else "FAIL"); sys.exit(1 if bad else 0)
+
+
+def load(path, name):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def positions(limit):
+    books = KIT / "tools" / "books"
+    fens = []
+    for filename in ("chess960_ply68.epd", "conversion_audit.epd"):
+        fens.extend(" ".join(line.split()[:4]) + " 0 1"
+                    for line in (books / filename).read_text().splitlines() if line.strip())
+    fens.extend(json.loads(line)["fen"] for line in (books / "oracle.jsonl").read_text().splitlines())
+    random.Random(4).shuffle(fens)
+    return fens[:limit]
+
+
+def decision(module, fen, policy, nodes):
+    module.TT[:] = [None] * len(module.TT)
+    for side in module.HISTORY:
+        for row in side:
+            row[:] = [0] * len(row)
+    module.POLICY_CLOCK = policy
+    module.NODE_LIMIT = nodes
+    move = module.get_move(chess.Board(fen, chess960=True), 600.0)
+    if module.LAST_INFO.get("error") or module.LAST_INFO.get("fallback"):
+        raise RuntimeError(f"search fallback at {policy} on {fen}: {module.LAST_INFO}")
+    return move.uci(), module.LAST_INFO.get("score"), module.LAST_INFO.get("nodes")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("source", nargs="?", type=Path, default=KIT / "my_bot" / "bot.py")
+    parser.add_argument("--release", type=Path, help="use the already built, gated artifact")
+    parser.add_argument("--n", type=int, default=150)
+    parser.add_argument("--nodes", type=int, default=3000)
+    args = parser.parse_args()
+    source = args.source.resolve()
+    fens = positions(args.n)
+    with tempfile.TemporaryDirectory(prefix="ysl-release-equiv-") as tmp:
+        release = args.release or Path(tmp) / "bot.py"
+        if args.release is None:
+            python = shutil.which("python3.11") or sys.executable
+            cmd = [python, "tools/release_build.py", "--src", str(source), "--out", str(release)]
+            if allowance := os.environ.get("ALLOW_PAST_LIMIT_MS"):
+                cmd.extend(["--allow-past-limit-ms", allowance])
+            build = subprocess.run(cmd, cwd=KIT, capture_output=True, text=True)
+            if build.returncode:
+                print((build.stdout + build.stderr)[-1500:])
+                return 1
+        readable, compact = load(source, "src"), load(release.resolve(), "rel")
+        if not all(hasattr(module, "POLICY_CLOCK") for module in (readable, compact)):
+            raise SystemExit("FAIL: source and release must expose the policy clock")
+        mismatches = 0
+        for policy in (0.25, 0.5):
+            before = mismatches
+            for fen in fens:
+                left = decision(readable, fen, policy, args.nodes)
+                right = decision(compact, fen, policy, args.nodes)
+                if left != right:
+                    mismatches += 1
+                    if mismatches <= 3:
+                        print("MISMATCH", policy, fen, left, right)
+            print(f"{policy} s policy: {len(fens)} positions, {mismatches - before} mismatches")
+        print("PASS" if not mismatches else "FAIL")
+        return int(bool(mismatches))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

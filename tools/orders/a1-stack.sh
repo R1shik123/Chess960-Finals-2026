@@ -56,7 +56,7 @@ if [ "${rb#release build OK}" = "$rb" ]; then   # one retry: check_bot timing ca
 fi
 echo "$rb"; case "$rb" in "release build OK"*) ;; *) echo "FAIL: release build"; exit 1;; esac
 size=$(wc -c < dist/bot.py); echo "release size $size bytes (budget 97000)"; [ "$size" -le 97000 ] || { echo "FAIL: size"; exit 1; }
-python3 tools/a1_train/release_equiv.py my_bot/bot.py --n "${EQUIV_N:-120}" --nodes 3000 | tail -1
+"$PY" tools/a1_train/release_equiv.py my_bot/bot.py --release dist/bot.py --n "${EQUIV_N:-120}" --nodes 3000
 # README gate: the kit keeps README.md for the judges; never ship the template (FINAL=1 makes it a hard failure)
 if grep -q "<your team name>\|<name (roll number)>\|<roll number>\|<teammate name>" my_bot/README.md; then
   if [ "${FINAL:-0}" = 1 ]; then echo "FAIL: README.md still has template placeholders (FINAL build)"; exit 1; fi
