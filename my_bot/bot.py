@@ -125,6 +125,10 @@ DIAG_ROOT = []                       # diagnostic build: one record per complete
 DIAG_NOW = {}                        # diagnostic build: the root iteration in progress
 USE_HLMR = False          # Q4: LMR reduces history-good quiets one ply less, history-bad ones one more
 LMR_HIST_DIV = 1024
+USE_S5 = False             # A1 9 Dec: quiet-move SEE pruning (non-PV, depth <= S5_DEPTH, not killers / castling / checks)
+                           # 1 = full SEE on attacked squares; 2 = cheap: a piece (not a pawn) moving onto an enemy pawn attack
+S5_DEPTH = 4
+S5_MARGIN = 60             # prune a quiet move whose SEE < -S5_MARGIN * depth
 USE_FSEE = False          # Q6: at depth <= 2 (non-PV, after one move) skip captures losing more than FSEE_MARGIN x depth
 FSEE_MARGIN = 100
 USE_WINCONT = False       # Q7: contempt rises when the previous move's root score was clearly winning
@@ -2708,6 +2712,14 @@ def _c_insufficient(c):
     return True
 
 
+
+def _c_pawn_att(c, side):
+    """Squares attacked by side's pawns on Core c (side 0 = White)."""
+    p = c.bb[side][1]
+    if side == 0:
+        return (((p & ~_FILE_A) << 7) | ((p & ~_FILE_H) << 9)) & _FULL
+    return ((p & ~_FILE_A) >> 9) | ((p & ~_FILE_H) >> 7)
+
 def _c_see(c, m):
     """see() on Core."""
     if m >> 15 == 1:                   # castling (king onto its own rook's square) exchanges nothing
@@ -3123,6 +3135,7 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
     pinned = -1 if in_check else c.pins(side, ks)  # in check: test every move
     PATH.append(key)
     geo = None
+    epa = _c_pawn_att(c, o) if USE_S5 == 2 and prune_ok and depth <= S5_DEPTH else 0
     first = tt_move if tt_move and _c_pseudo(c, tt_move) else 0
     stage = 0 if first else 1
     batch = [first]
@@ -3142,6 +3155,13 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
             if USE_FSEE and prune_ok and searched and depth <= 2 and capture and not promo:
                 if SEE_VAL[box[m & 63] & 7] > SEE_VAL[box[t] & 7 or 1] and _c_see(c, m) < -FSEE_MARGIN * depth:
                     continue
+            if (USE_S5 and prune_ok and quiet and flag != 1 and searched and depth <= S5_DEPTH and best > -MATE_BOUND
+                    and m not in killers and (box[f] & 7 > 1 and epa >> t & 1 if USE_S5 == 2
+                                              else c.attacked(t, o) and _c_see(c, m) < -S5_MARGIN * depth)):
+                if geo is None:
+                    geo = _c_check_geo(c)
+                if not _c_gives_check(c, m, geo):
+                    continue               # S5: the moved piece is simply lost on its square
             if (USE_FUT and prune_ok and quiet and flag != 1 and depth <= FUT_DEPTH and best > -MATE_BOUND
                     and static + FUT_MARGIN * depth <= alpha):
                 if geo is None:
