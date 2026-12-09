@@ -17,11 +17,11 @@ SF=${STOCKFISH:-$(command -v stockfish || echo /usr/games/stockfish)}
 git fetch -q origin
 git worktree remove -f "$WT" 2>/dev/null || true; git branch -D "stack/$NAME" 2>/dev/null || true
 git worktree add -q -b "stack/$NAME" "$WT" "$BASE"; cd "$WT"
-for b in "${BRANCHES[@]}"; do
+for b in ${BRANCHES[@]+"${BRANCHES[@]}"}; do
   git -c user.name="stack" -c user.email="stack@local" merge -q --no-ff --no-edit "$b" || { echo "FAIL: merge conflict with $b"; exit 1; }
   echo "merged $b"
 done
-for s in "${SWITCHES[@]}"; do
+for s in ${SWITCHES[@]+"${SWITCHES[@]}"}; do
   k=${s%%=*}; v=${s#*=}
   if [ "${k#W:}" != "$k" ]; then          # W:KEY=VALUE edits an entry of the weight table W (e.g. W:TEMPO=14)
     python3 - "${k#W:}" "$v" << 'PYEOF' || { echo "FAIL: no weight ${k#W:}"; exit 1; }
@@ -56,7 +56,7 @@ if [ "${rb#release build OK}" = "$rb" ]; then   # one retry: check_bot timing ca
 fi
 echo "$rb"; case "$rb" in "release build OK"*) ;; *) echo "FAIL: release build"; exit 1;; esac
 size=$(wc -c < dist/bot.py); echo "release size $size bytes (budget 97000)"; [ "$size" -le 97000 ] || { echo "FAIL: size"; exit 1; }
-"$PY" tools/a1_train/release_equiv.py my_bot/bot.py --release dist/bot.py --n "${EQUIV_N:-120}" --nodes 3000
+"$PY" "$ROOT/tools/a1_train/release_equiv.py" my_bot/bot.py --release dist/bot.py --n "${EQUIV_N:-120}" --nodes 3000
 # README gate: the kit keeps README.md for the judges; never ship the template (FINAL=1 makes it a hard failure)
 if grep -q "<your team name>\|<name (roll number)>\|<roll number>\|<teammate name>" my_bot/README.md; then
   if [ "${FINAL:-0}" = 1 ]; then echo "FAIL: README.md still has template placeholders (FINAL build)"; exit 1; fi
