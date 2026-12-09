@@ -153,6 +153,7 @@ USE_MOPUP2 = True          # A1 9 Dec: lone-king mates: no 50-move fade + steepe
 MOPUP_EDGE = 40
 MOPUP_DIST = 20
 MOPUP_CORNER = 60          # bishop + knight: pull the lone king toward a corner of the bishop's colour
+ROOT_NODE_ORDER = False    # A1 9 Dec: after each iteration, root moves after the best by subtree node count
 USE_DEVDEF = False        # E7: development deficit (opponent's developed minors - own >= 2), squared
 DEVDEF = 3
 USE_EVAL_A4 = True
@@ -1523,7 +1524,8 @@ _PANIC = [0.0, 0.0, False]   # P1: normal deadline, panic deadline, panic allowe
 MTP = [0] * (MAX_PLY + 2)    # Q9: a mate-threat extension was used on the path down to this ply
 MT_FIRES = [0]
 PATH = []                    # keys of the positions on the current search path (root first)
-ROOT_SCORES = {}             # root move -> score in the last finished iteration (draw guard)
+ROOT_SCORES = {}             # root move -> score in the last finished iteration
+_ROOT_NODES = {}             # A1: root move -> nodes of its subtree in the running iteration (draw guard)
 TT_EVAL_CHECKED = [0]        # DEBUG_TT_EVAL: how many reused evals were checked
 STATIC = [0] * (MAX_PLY + 1)  # static eval of each node on the path ("improving" compares ply - 2)
 LMR = []                     # late-move reduction table, built by on_options_changed()
@@ -2482,6 +2484,7 @@ def _root(board, root_moves, depth, alpha, beta, result, scores):
     best_move = None
     for m in root_moves:
         # DIAG: _dn0 = NODES; DIAG_NOW["searching"] = m
+        n0 = NODES
         if board is None:                  # S3: search C
             C.make(m)
             try:
@@ -2495,6 +2498,7 @@ def _root(board, root_moves, depth, alpha, beta, result, scores):
             finally:
                 board.pop()
         scores[m] = s
+        _ROOT_NODES[m] = _ROOT_NODES.get(m, 0) + NODES - n0
         # DIAG: DIAG_NOW.setdefault("moves", []).append((m, NODES - _dn0, s, "lower" if s >= beta else ("upper" if s <= alpha else "exact")))
         if s > best:
             best, best_move = s, m
@@ -2504,6 +2508,10 @@ def _root(board, root_moves, depth, alpha, beta, result, scores):
             if alpha >= beta:
                 break
     return best, best_move
+
+
+def _root_node_count(m):
+    return _ROOT_NODES.get(m, 0)
 
 
 def _panic(on):
@@ -2564,6 +2572,7 @@ def _iterate(board, root_moves, result, max_depth):
     prev = None
     for depth in range(1, max_depth + 1):
         scores = {}
+        _ROOT_NODES.clear()
         # DIAG: DIAG_NOW.clear(); DIAG_NOW.update(depth=depth, t0=time.perf_counter(), n0=NODES, retries=0)
         alpha, beta = -INF, INF
         delta = ASP_WINDOW
@@ -2600,6 +2609,11 @@ def _iterate(board, root_moves, result, max_depth):
         ROOT_SCORES.update(scores)
         result["move"], result["score"], result["depth"], result["nodes"] = move, score, depth, NODES
         # DIAG: DIAG_ROOT.append(_diag_record(board, move, score, depth))
+        if ROOT_NODE_ORDER:            # A1: then the others by subtree size (Hyatt: hard-to-refute moves first)
+            rest = [m for m in root_moves if m != move]
+            rest.sort(key=_root_node_count, reverse=True)
+            root_moves[:] = rest
+            root_moves.insert(0, move)
         root_moves.remove(move)        # the best move is searched first next time
         root_moves.insert(0, move)
         TT[key & TT_MASK] = (key, depth, EXACT, score, move if board is None else enc(move), GEN, None)
