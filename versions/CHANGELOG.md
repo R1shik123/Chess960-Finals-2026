@@ -90,3 +90,4 @@ E4 USE_KREL built (default off): king-relative factorized tables, rank 4, traine
 - paired SF2300 check at 0.25 s (Ishan's lane-3 runs 48093100326 vs 48136288982, all 200 starts both colours both builds): 40.6% -> 35.9%, paired change -4.75 points, 95% interval -10.8 .. +1.3; 20 favourable -> unfavourable flips, 11 reverse; 0 forfeits. No evidence of regression (interval includes 0); not reverting the arena fixes. Next game review: first consequential decision in 5 of the 20 downward flips + a few upward flips.
 
 - Texel r8 on c697e80: A eccabbd undecided, +25.3 ± 18.1 Elo at 0.25 s (992 games). B ac59d25 hit a time forfeit in run 48357275858. Round stopped under the registered zero-time-loss gate.
+- Texel r8 fresh trial on c697e80: main forfeited in A's 0.25 s test (run 48405581815, 53 ms overrun), triggering the zero-time-loss stop. B was undecided at +33.9 ± 25.5 Elo (504 games), and its second wave was cancelled. No weights merged.
