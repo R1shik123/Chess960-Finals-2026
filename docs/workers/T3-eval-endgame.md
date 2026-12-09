@@ -71,6 +71,17 @@ fits and choices use our own self-play on tuning starts (calib runs, YslStart in
   today's engine on both sides at 8,000 nodes to the 200-ply cap. | Fit: SQUARE_BONUS 0..600 step 50 (0 = off),
   game-weighted Brier, K 0.00480, argmin on even starts. | Decision: odd-start Brier at the argmin below the value at
   0 -> P4's gates -> ready with SPRT commands; otherwise a measured "no".
+- P6 "the side ahead has no pawns" scale (lanes.md row "Evaluation knowledge ... conversion"; registered
+  23:11 UTC, before it runs; for after the freeze: it cannot be farm-tested before Friday). | Hypothesis: when
+  the side the score favours has no pawns, has a piece, and the other side has pawns, main's eval is overconfident
+  (measured 23:11 UTC, old labels, first position per game at |eval| >= 150: strong side 0.618 / 0.663 / 0.863
+  vs sigmoid 0.725 / 0.803 / 0.960 for a nominal piece edge <= 3 / <= 5 / > 5; 17 / 43 / 160 games); NOPAWN_SCALE / 64
+  fitted on today's-engine labels calibrates it. | Setting: USE_NOPAWN_SCALE off by default, applied after A8 and
+  the OCB and pawnless scales (strong side = the score's sign), traced in features.py; branch w/t3-nopawn stacked on
+  w/t3-pawnless-r. Collision check: no branch has such a term (A1's mop-up 3 is the lone-king case). | Data, labels,
+  fit: P4's pipeline with this class: 168 positions / 113 games (even starts 83, odd 85), ply = 0 mod 10, |eval| >=
+  50, cap 3; today's engine at 8,000 nodes; grid 8..64 step 4; K 0.00480; argmin on even starts. | Decision: odd-start
+  Brier at the argmin below off (64) -> P4's gates -> ready entry; otherwise a measured "no".
 ## Trials (every one, failures too)
 - 2026-12-09 11:53 UTC w/t3-ocb-scale@428ff65 `python tools/t3/fit_scale.py` (P1-fix, --split start) -> 3,383
   positions / 50 games (fit 20 even-start games, validation 30 odd-start), K 0.00480; fit-half argmin 12 (0.09709);
