@@ -27,6 +27,10 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   on 3 positions first); VmHWM from /proc/<pid>/status of each bot process every 0.1 s, plus RUSAGE_CHILDREN maxrss;
   script on w/t1-memprobe | per-bot max VmHWM; maxrss per arm | every bot VmHWM < 200 MB and maxrss(fat) well above
   maxrss(lean): artifact, tooling note for check_bot; any bot VmHWM >= 200 MB: real memory risk, stop and report
+- P7 (added 11:22 UTC after P6, before measuring this) check_bot's own process reaches the ~250 MB and its --long
+  children inherit it in ru_maxrss | `check_bot.py --long --time 0.25` on dist/bot.py run in-process by a wrapper that
+  prints check_bot's own VmHWM and RUSAGE_SELF / RUSAGE_CHILDREN maxrss at exit | the three numbers | self VmHWM >= 200 MB
+  and children maxrss within 5 MB of it: artifact confirmed; self < 200 MB while children >= 200 MB: real, contradicts P6
 ## Trials (every one, failures too)
 - 2026-12-09 11:05 main@6a1ea58 (bot.py = b4e5253) `PYTHONHASHSEED=0|0|4242|4242 py3.11 tools/bench.py`, then
   `python3.12 tools/bench.py` -> 80642 nodes in all 5 runs, per-position lines identical (one md5 for 5 runs) -> P4 PASS
@@ -38,6 +42,11 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
 - 2026-12-09 11:10 `py3.11 tools/check_bot.py --long --time 0.25` (source) -> 1 FAIL = size 130 KB (source only; the
   release is 63 KB), 1 WARN "peak memory of a bot process: 252 MB (limit 256 MB)"; game 1-0 mate, 109 plies; slowest
   0.248 s -> size FAIL expected; memory WARN -> P6
+- 2026-12-09 11:15-11:21 w/t1-memprobe `py3.11 tools/t1_memprobe.py --bot dist/bot.py --start 7 --time T [--fat]` ->
+  bot VmHWM: lean 0.25 s 82 MB (180 plies), fat 0.25 s 69 MB (81 plies, parent 44 MB), lean 0.5 s 92 MB (200 plies),
+  fat 0.5 s 88 MB (144 plies, parent 47 MB); ru_maxrss equal to the bots' VmHWM in every arm -> P6: the bot's own
+  peak is <= 92 MB over a full 200-ply game (PASS for memory, P5's threshold applies to this number); the inheritance
+  mechanism is NOT shown with a 3-position fat parent (parent too light) -> P7
 ## Ready for owners
 - (none yet)
 ## Asks
