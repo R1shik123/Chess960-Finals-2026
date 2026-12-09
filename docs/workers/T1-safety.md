@@ -1,5 +1,5 @@
 # T1-safety
-chat: 7c3a      started: 2026-12-09 11:00 UTC      status: active (13:39 UTC: P15; B1 items in Ready for owners / Asks / issue #2)
+chat: 7c3a      started: 2026-12-09 11:00 UTC      status: active (13:40 UTC: STOPPED on a failing release check in p1/a1-r2-generic, see Asks; B1 items in Ready for owners / Asks / issue #2)
 Note (12:35 UTC): the clock times I wrote from 11:12 on had drifted up to ~65 min late; they are corrected above
 from the commit times. The commit order (each pre-registration lands before its results) is the evidence.
 Scope: crashes, illegal moves, time losses, nondeterminism in main and the release build (docs/release), odd FENs,
@@ -197,6 +197,11 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
 - (a) w/t1-checkbot-mem's check_bot `--long --time 0.5` -> 0 FAIL, 18 WARN (all past-the-limit timing, by design), 0-1
   mate after 86 plies, slowest move on the referee's clock 0.512 s (board rebuild and pipe included), memory 86 MB
   -> P14 PASS for all three
+- 2026-12-09 13:39-13:40 P15(a) `core.checks.scan()` called exactly as check_bot.py section 1 (temp dir with bot.py) ->
+  main: 1 error (the source's size only); p1/a1-r2-generic fcb4568: + "bot.py:3344: 'globals()' is not allowed";
+  p1/a1-tune05 19290f0: + "bot.py:3394: 'globals()' is not allowed". `py3.11 tools/release_build.py` on fcb4568 ->
+  "release gate FAILED: check_bot: 1 FAIL ... bot.py:1091: 'globals()' is not allowed" -> P15(a) FAIL: a release
+  blocker for any build that contains the generic overlay. Stopped and reported (IMPROVER.md stop rule). P15(b) not started
 ## Ready for owners
 - B1 / A3: w/t1-oddpos@a5c4683, w/t1-fault@9ec6155, w/t1-memprobe@7041dfa, w/t1-ep-repro@2264c28: four tools/-only
   scripts (never submitted, no play change) for checking the final dist/bot.py before the upload:
@@ -221,5 +226,9 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   push) and the pinned-pawn case from seed 31 (t1_ep_repro@2264c28: main 0/4, buildA 4/4). If Build A misses Friday
   06:00 IST, carrying the EP canonicalisation alone
   keeps s3_parity clean. Play impact is low (a wrong TT key for one ply), so this is not a release blocker
-- A1: tools/orders/freeze_candidates.txt lists m3-t10 and m3-pack-eq-t10 twice each
+- A1 (URGENT, 13:40 UTC): p1/a1-r2-generic's _use_r2 calls globals(), which the organisers' code check bans
+  (core/checks.py _BACKDOOR_FUNCS = globals / vars / locals; sys.modules is banned too), so any build containing it
+  fails the release gate (check_bot code scan, validate.py) and would be refused at upload; p1/a1-tune05 merges it.
+  A ban-free form: keep the explicit _r2_values() / _r2_set() pair and add the new names there. Evidence: P15(a)
+- A1 (done by A1 at 12:24): tools/orders/freeze_candidates.txt lists m3-t10 and m3-pack-eq-t10 twice each
 - (12:15 UTC) the four B1 items above are also posted as GitHub issue #2, opened with the user's OK
