@@ -151,6 +151,7 @@ CORRIDOR_BLOCK = 6
 USE_MOPUP2 = False         # A1 9 Dec: lone-king mates: no 50-move fade + steeper mop-up (KRK failed to mate in 2 / 6 at 12.6k nodes)
 MOPUP_EDGE = 40
 MOPUP_DIST = 20
+MOPUP_CORNER = 60          # bishop + knight: pull the lone king toward a corner of the bishop's colour
 USE_DEVDEF = False        # E7: development deficit (opponent's developed minors - own >= 2), squared
 DEVDEF = 3
 USE_EVAL_A4 = True
@@ -1330,10 +1331,21 @@ def _can_win(own, pawns, knights, bishops, rooks, queens):
     return own & (pawns | rooks | queens) or n >= 2 or (n and knights & own)
 
 
-def _mop_up(strong, lone):
+def _minor_mate(own, bishops, knights):
+    """Mating material without a rook / queen: bishops on both colours, or bishop + knight."""
+    b = bishops & own
+    return (b & chess.BB_LIGHT_SQUARES and b & chess.BB_DARK_SQUARES) or (b and knights & own)
+
+
+def _mop_up(strong, lone, minor_bishops=0, knights=0):
     file, rank = lone & 7, lone >> 3
     edge = max(3 - file, file - 4) + max(3 - rank, rank - 4)
     if USE_MOPUP2:
+        if minor_bishops and knights and not (minor_bishops & chess.BB_LIGHT_SQUARES and minor_bishops & chess.BB_DARK_SQUARES):
+            # bishop + knight: mate only in a corner of the bishop's colour (h1 / a8 light, a1 / h8 dark)
+            corners = (7, 56) if minor_bishops & chess.BB_LIGHT_SQUARES else (0, 63)
+            near = min(chess.square_distance(lone, q) for q in corners)
+            return 400 + MOPUP_EDGE * edge + MOPUP_CORNER * (7 - near) - MOPUP_DIST * chess.square_distance(strong, lone)
         return 400 + MOPUP_EDGE * edge - MOPUP_DIST * chess.square_distance(strong, lone)
     return 400 + 22 * edge - 14 * chess.square_distance(strong, lone)
 
@@ -1348,11 +1360,11 @@ def _endgame(score, clock, pieces, wk, bk, white, black):
     mop = False
     if wk is not None and bk is not None:
         majors = rooks | queens
-        if black == chess.BB_SQUARES[bk] and white & majors:
-            score += _mop_up(wk, bk)
+        if black == chess.BB_SQUARES[bk] and (white & majors or (USE_MOPUP2 and _minor_mate(white, bishops, knights))):
+            score += _mop_up(wk, bk, bishops & white if USE_MOPUP2 and not white & majors else 0, knights & white)
             mop = True
-        if white == chess.BB_SQUARES[wk] and black & majors:
-            score -= _mop_up(bk, wk)
+        if white == chess.BB_SQUARES[wk] and (black & majors or (USE_MOPUP2 and _minor_mate(black, bishops, knights))):
+            score -= _mop_up(bk, wk, bishops & black if USE_MOPUP2 and not black & majors else 0, knights & black)
             mop = True
     if clock > 20 and not (mop and USE_MOPUP2):     # a lone-king mate makes no clock progress: no fade there
         s = score * (120 - clock)
