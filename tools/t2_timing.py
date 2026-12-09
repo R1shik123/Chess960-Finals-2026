@@ -19,6 +19,7 @@ ap.add_argument("new")
 ap.add_argument("--starts", type=int, default=25)
 ap.add_argument("--time", type=float, default=0.25)
 ap.add_argument("--rounds", type=int, default=3)
+ap.add_argument("--offset", type=int, default=0, help="skip this many tuning starts first")
 args = ap.parse_args()
 BASE, NEW = Path(args.base).resolve(), Path(args.new).resolve()
 sys.path.insert(0, str(BASE / "tools"))
@@ -28,7 +29,7 @@ starts = [line.split(" c0")[0].strip() for line in open(BASE / "tools/books/ches
 gen = load_bot(BASE / "my_bot/bot.py")
 gen.NODE_LIMIT = 1000
 positions = []
-for fen in starts[:args.starts]:
+for fen in starts[args.offset:args.offset + args.starts]:
     b = chess.Board(fen + " 0 1", chess960=True)
     for ply in range(1, 41):
         if b.is_game_over():
