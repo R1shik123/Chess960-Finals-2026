@@ -1012,8 +1012,8 @@ USE_LOWMOB = False         # A1 9 Dec: knights / bishops / rooks with <= LOWMOB_
 LOWMOB_MAX = 2             # the bottom; joint results fit with safe checks: +23.7 [+19, +33] cp per piece)
 LOWMOB_MG = 24
 LOWMOB_EG = 24
-USE_EARLYQ = False         # A1 9 Dec: early queen sortie (teacher, ply 6-8: queen off back rank -64 cp [-93, -39])
-EARLYQ = 60
+USE_EARLYQ = False         # A1 9 Dec: early queen sortie; EARLYQ fitted on our own 12,600-node search (D-001): +25.2 [+10.9, +44.8]
+EARLYQ = 25
 EVAL_SCALE_PAWNS = 100     # doubled and isolated pawns (A4)
 EVAL_SCALE_PASSED = 100    # passed pawns (A4)
 EVAL_SCALE_SHELTER = 100   # pawn shelter in front of the king (A6)
