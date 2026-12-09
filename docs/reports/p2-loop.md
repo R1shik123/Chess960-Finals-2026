@@ -85,3 +85,4 @@
 
 - Restart authorized after the two quota-related stops. Reuse registered candidates eccabbd and ac59d25 (r12 + r13, 16,000-node own-engine labels, lambda 0.25 / 0.15). Current main's engine source is identical to c697e80; parity is 2,000/2,000.
 - Reset both tests to zero games. Run 18 standard jobs per lane on the public fork using the existing `--docker-pin` mode, which gives each engine container a dedicated CPU without Docker's CFS quota. Keep the holdout starts, both clocks, SPRT bounds, zero-time-loss gate and remaining checks. Merge cutoff Thu 12:00 IST (06:30 UTC).
+- Both 0.25 s trials dispatched with 18 shards each. [A](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48425580480) · [B](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48425580222)
