@@ -120,6 +120,8 @@ def endgame_parameters(bot):
         extras["safe_checks"] = (bot.SAFE_CHECK_MG, bot.SAFE_CHECK_EG)
     if getattr(bot, "USE_EARLYQ", False):
         extras["earlyq"] = bot.EARLYQ
+    if getattr(bot, "USE_CORNER_BISHOP", False):          # A1: a corner bishop shut in by its own pawn (A5)
+        extras["corner_bishop"] = bot.CORNER_BISHOP
     return (passer_king, mop_up, extras) if extras else (passer_king, mop_up)
 
 
@@ -303,6 +305,21 @@ def _components(board, sections, threats=None, endgame_terms=(None, None)):
     if endgame and board.halfmove_clock > 20 and not (mop_applies and mop_parameters is not None):
         fade = 120 - board.halfmove_clock
     threat = _threat_score(board, threats, pawn_attacks, piece_attacks) if include_threats else 0
+    corner = extras.get("corner_bishop")
+    if mobility and corner is not None and board.bishops & 0x8100000000000081:   # A1 corner bishop, as the bot
+        white, black, occupied = board.occupied_co[chess.WHITE], board.occupied_co[chess.BLACK], board.occupied
+        wb, bb, wp, bp = board.bishops & white, board.bishops & black, board.pawns & white, board.pawns & black
+        cb = 0
+        if wb & 1 and wp & 0x200:
+            cb -= 4 if occupied & 0x20000 else 1
+        if wb & 0x80 and wp & 0x4000:
+            cb -= 4 if occupied & 0x400000 else 1
+        if bb & 0x100000000000000 and bp & 0x2000000000000:
+            cb += 4 if occupied & 0x20000000000 else 1
+        if bb & 0x8000000000000000 and bp & 0x40000000000000:
+            cb += 4 if occupied & 0x400000000000 else 1
+        attack += cb * corner
+        passer += cb * corner
     if mobility and lowmob is not None and low[True] != low[False]:      # A1 pack: low mobility (bot: mg/eg)
         attack -= (low[True] - low[False]) * lowmob[1]
         passer -= (low[True] - low[False]) * lowmob[2]
