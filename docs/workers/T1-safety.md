@@ -1,5 +1,5 @@
 # T1-safety
-chat: 7c3a      started: 2026-12-09 11:00 UTC      status: active (paused 11:30 UTC: failing release check reported, see Asks)
+chat: 7c3a      started: 2026-12-09 11:00 UTC      status: active (resumed 11:40 UTC at the user's go; the Ask below is still open)
 Scope: crashes, illegal moves, time losses, nondeterminism in main and the release build (docs/release), odd FENs,
 Python 3.11 behaviour; clocks 0.25 / 0.5 s (D1-085: Rounds 1-2 only, so variant boards are low priority).
 Base: main b4e5253. Not touched (claimed in lanes.md): Time push / D1-086 (B1), C2 limits and draws (B1).
@@ -31,6 +31,14 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   children inherit it in ru_maxrss | `check_bot.py --long --time 0.25` on dist/bot.py run in-process by a wrapper that
   prints check_bot's own VmHWM and RUSAGE_SELF / RUSAGE_CHILDREN maxrss at exit | the three numbers | self VmHWM >= 200 MB
   and children maxrss within 5 MB of it: artifact confirmed; self < 200 MB while children >= 200 MB: real, contradicts P6
+- P3b (added 11:58 UTC, before measuring) the root draw guard stays inside the limit on long histories | 2 KQ v K
+  boards from t1_oddpos.py's walk(): ply 150 / halfmove 40 and ply 170 / halfmove 70 (mate still reachable, so the
+  score should be >= GUARD_SCORE 800), dist/bot.py, 3 passes at 0.25 and 0.5 s (`t1_oddpos.py --set guard`) | as P3,
+  plus the score | as P3; a case scoring < 800 did not exercise the guard and is reported as such
+- P8 (added 11:58 UTC, before measuring) the Core fallback paths keep the contract | dist/bot.py, 4 P3 boards, 0.25 and
+  0.5 s, faults injected by monkeypatching (tools/t1_fault.py on w/t1-fault): (a) _c_setup raises; (b) the Core search
+  raises once 60% of the limit has passed; (c) the Core answer is replaced by the null move | legal chess.Move, board
+  unchanged, get_move wall time, LAST_INFO fast_fallback | 0 illegal, 0 crashes, worst <= limit + 40 ms, over-limit counted
 ## Trials (every one, failures too)
 - 2026-12-09 11:05 main@6a1ea58 (bot.py = b4e5253) `PYTHONHASHSEED=0|0|4242|4242 py3.11 tools/bench.py`, then
   `python3.12 tools/bench.py` -> 80642 nodes in all 5 runs, per-position lines identical (one md5 for 5 runs) -> P4 PASS
@@ -57,7 +65,24 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   0.5 s not measured yet) and P6 (bot alone <= 92 MB, 200 plies at 0.5 s). Likely cause, static read, NOT measured:
   check_bot.py:192 loads a fresh bot module per variant (10 in one process) and the bot's gc.disable() leaves each
   dropped module's cycles (module dict <-> function globals) uncollected
-- P1 source 0.5 s: not run (stopped). P2, P3: not started
+- 2026-12-09 11:41 `py3.11 tools/check_bot.py --long --time 0.5` (source) -> 2 FAIL: size 130 KB (source only) and
+  "peak memory of a bot process: 334 MB" (same harness artifact as above); 1-0 mate after 77 plies; slowest 0.497 s.
+  P1 overall: no bot failure at either clock on source or release; size FAIL is source-only; memory lines = artifact
+- 2026-12-09 11:43-11:50 `py3.11 tools/s3_parity.py --games 500 --seed 11|12|13|14` -> 234,258 plies (58,717 / 59,173 /
+  58,273 / 58,095): 0 legal-move, evaluate, SEE, insufficient, quiet-check or setup mismatches; 3 "incremental state"
+  mismatches (seed 13: 1, seed 14: 2), all in Core.key and all one class: a double push that gives a DISCOVERED CHECK
+  beside an enemy pawn, so the ep capture cannot answer the check and is illegal, but Core.make keeps the ep in the key.
+  Repro (prev FEN + push, 3 cases): `python tools/t1_ep_repro.py BOT` on w/t1-ep-repro -> main and dist/bot.py 0/3 keys
+  equal; p1/buildA 813ef2b 3/3, so B1's EP canonicalisation already fixes this class too (not only the pinned case).
+  Play impact: TT keying for one ply; no repetition is possible right after a pawn push. Fixed-depth-5 agreement,
+  Core vs chess.Board search (informational): 87.0 / 87.5 / 83.0 / 87.0% of 200 -> P2 NOT MET (3, one class, fixed on buildA)
+- 2026-12-09 11:51 `py3.11 tools/castle_stress.py --per-start 32 --seed 11` -> 30,132 positions, 37,446 castling moves,
+  0 mismatches -> PASS
+- 2026-12-09 11:53 w/t1-oddpos@4f8acac `py3.11 tools/t1_oddpos.py --bot dist/bot.py|my_bot/bot.py --time 0.25|0.5`, 3
+  fresh passes each -> 12 x 29 = 348 calls: 0 FAIL (0 illegal, 0 board changes, 0 error / fallback), 0 over the limit;
+  worst 0.246 s at 0.25 s, 0.496 s at 0.5 s -> P3 PASS. Notes: both mass-promotion boards finish no iteration at 0.25 s
+  (depth None in 12 of 12 runs; answer = first ordered move b7a8q / b2a1q; legal, in time); kqk-long-history scored -10
+  (the 50-move draw is 4 plies ahead, correct), so the draw guard was NOT exercised -> P3b
 ## Ready for owners
 - (none yet)
 ## Asks
