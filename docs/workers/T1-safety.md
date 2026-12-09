@@ -1,5 +1,5 @@
 # T1-safety
-chat: 7c3a      started: 2026-12-09 11:00 UTC      status: active
+chat: 7c3a      started: 2026-12-09 11:00 UTC      status: active (paused 11:30 UTC: failing release check reported, see Asks)
 Scope: crashes, illegal moves, time losses, nondeterminism in main and the release build (docs/release), odd FENs,
 Python 3.11 behaviour; clocks 0.25 / 0.5 s (D1-085: Rounds 1-2 only, so variant boards are low priority).
 Base: main b4e5253. Not touched (claimed in lanes.md): Time push / D1-086 (B1), C2 limits and draws (B1).
@@ -47,7 +47,20 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   fat 0.5 s 88 MB (144 plies, parent 47 MB); ru_maxrss equal to the bots' VmHWM in every arm -> P6: the bot's own
   peak is <= 92 MB over a full 200-ply game (PASS for memory, P5's threshold applies to this number); the inheritance
   mechanism is NOT shown with a 3-position fat parent (parent too light) -> P7
+- 2026-12-09 11:24 main@f4d07ec, dist/bot.py e02cce6b: `check_bot.py --bot dist/bot.py --long --time 0.25` run through
+  runpy by a wrapper that prints /proc/self VmHWM and getrusage at exit -> check_bot itself VmHWM 252 MB, RUSAGE_SELF
+  251 MB, RUSAGE_CHILDREN 251 MB -> P7 CONFIRMED at 0.25 s. Same run as P1 release 0.25 s: 0 FAIL, 1 WARN (that memory
+  line), 1-0 mate after 141 plies, slowest 0.248 s on the referee's clock
+- 2026-12-09 11:27 dist/bot.py e02cce6b `py3.11 tools/check_bot.py --bot dist/bot.py --long --time 0.5` -> 1 FAIL
+  "peak memory of a bot process: 329 MB (limit 256 MB)"; 0-1 mate after 96 plies; slowest 0.498 s -> FAILING RELEASE
+  CHECK: stopped and reported. Evidence says the line is check_bot's own memory, not the bot's: P7 (equal at 0.25 s;
+  0.5 s not measured yet) and P6 (bot alone <= 92 MB, 200 plies at 0.5 s). Likely cause, static read, NOT measured:
+  check_bot.py:192 loads a fresh bot module per variant (10 in one process) and the bot's gc.disable() leaves each
+  dropped module's cycles (module dict <-> function globals) uncollected
+- P1 source 0.5 s: not run (stopped). P2, P3: not started
 ## Ready for owners
 - (none yet)
 ## Asks
-- (none)
+- B1 / A3: `check_bot.py --long --time 0.5` FAILs memory on the release dist/bot.py e02cce6b (329 MB). Please confirm it
+  is a harness artifact (P6, P7) and not a release blocker; a harness fix would report the worker's own VmHWM, as
+  tools/t1_memprobe.py on w/t1-memprobe (7041dfa) does. I am not editing check_bot.py (owners' tool)
