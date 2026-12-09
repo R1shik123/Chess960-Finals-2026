@@ -64,3 +64,4 @@
 16:03 t10main-smoke05: t10main-smoke05: 104 games, 14927 moves, forfeits 0 (0.0e+00/move), freeze moves (>=50 ms throttled) 2; bot-side p99.9 +12.1 ms, max non-freeze +15.8 ms, non-freeze moves > limit+35 ms: 0, > +50: 0
 16:24 tempo14-025 H1 +18.1+/-12.2 2232 g -> tempo14-05 [-10,0] on main 11cf516bfe42ddedb04bfd1c2ed01c8011e704d3
 22:12 network loss while laptop closed dropped ec-025, m3-025, sp-025, tempo14-05 -> resumed. pack-m3-025 H0 (744 g): pack rejected (second time)
+22:23 SF2300 scoreboard for main 926fa97 release 860f90cb (time10): 0.25 744 g + 0.5 360 g, same holdout starts as Stack-1 runs

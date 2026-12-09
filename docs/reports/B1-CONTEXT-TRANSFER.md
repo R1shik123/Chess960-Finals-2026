@@ -140,3 +140,26 @@ When a CLOP finishes: confirmation SPRT (0.25 values [0,10] at 0.25 on main; r2 
   were silently replaced by R2 values. Checked: tempo14-05 (TEMPO not set by R2_PARAMS), nmpev-05, lazy-05 are valid.
 - Optional if runners idle: ROOT_NODE_ORDER=1 at 0.5 s [0,10] on p1/a1-tune05b (3896c21). No more CLOPs.
 - Eval cache (ec-025 -10.8) expected to drop; not in m3-spd-x.
+
+## 10. STATUS AT HANDOVER (Wed 09 Dec 22:39 GMT = +5:30 IST) — supersedes the table in section 5
+All 16 farm runs + 3 CLOPs alive. Resume list regenerated from live processes: ~/bc/RESUME-B1.sh (16 farm + 3 CLOP).
+| run | bounds | games | Elo | LLR |
+|---|---|---|---|---|
+| sp-025 | [-10.0, 0.0] | 1488 | +11.0 +/- 15.1 | 2.19 |
+| sp-05 | [-10.0, 0.0] | 900 | +5.8 +/- 19.1 | 0.89 |
+| m3-025 | [-10.0, 0.0] | 2604 | -5.1 +/- 10.9 | -0.26 |
+| m3-05 | [-10.0, 0.0] | 1260 | +7.4 +/- 15.4 | 1.49 |
+| tempo14-05 | [-10.0, 0.0] | 90 | +86.7 +/- 64.9 | 0.72 |
+| square-025 | [-10.0, 0.0] | 1860 | +10.1 +/- 13.3 | 2.61 |
+| nmpev-025 | [0.0, 10.0] | 1488 | +11.9 +/- 14.0 | 1.23 |
+| nmpev-05 | [0.0, 10.0] | 900 | +6.6 +/- 18.8 | 0.22 |
+| cbishop-s1-025 | [0.0, 10.0] | 3720 | +6.0 +/- 9.3 | 0.67 |
+| lazy-05 | [0.0, 10.0] | 1260 | -0.0 +/- 16.5 | -0.52 |
+| ec-025 | [-10.0, 0.0] | 2108 | -8.9 +/- 12.4 | -0.98 |
+| ec-05 | [-10.0, 0.0] | 1080 | +7.1 +/- 17.0 | 1.22 |
+| c20-self | [-10.0, 0.0] | 2232 | +1.9 +/- 12.3 | 1.33 |
+| buildA3-05 | [-10.0, 0.0] | 3240 | -1.3 +/- 10.1 | 0.93 |
+| sf2300-t10-025 | no-sprt | 0 | — | — |
+| sf2300-t10-05 | no-sprt | 0 | — | — |
+
+Reading: speed bundle and m3 leaning pass (merge-gate items, in unless H0); square closest to H1 (LLR 2.61); NMP_EVAL 0.25 promising; corner bishop / lazy flat; eval cache 0.25 leaning fail; tempo14-05 early. sf2300-t10-* = SF2300 scoreboard of main 926fa97 (time10), paired with Wednesday's Stack-1 runs (41.6% at 0.25 s, 46.5% at 0.5 s).
