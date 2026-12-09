@@ -356,10 +356,10 @@ class Farm:
                 mode += f"x{t['conc']}"          # A1 margin diagnosis: overload, 3 or 4 Docker games per runner
         elif t["mode"] == "timed":
             value = f"{t['st']}@{self.nps_ref()}"
-            mode = "st2" if t.get("ts", 1) == 2 else "st"
+            mode = {1: "st", 2: "st2", 3: "st3"}[t.get("ts", 1)]
             if t.get("conc", 2) != 2:
                 mode += f"x{t['conc']}"          # p1-10 C5: 3 or 4 timed games per runner
-            if t["st"] < 0.2:
+            if t["st"] < 0.2 and t.get("ts", 1) < 3:
                 for opts in (a_opt, b_opt):
                     if not any(o.startswith("HARD_MARGIN=") for o in opts):
                         opts.append("HARD_MARGIN=0.03")
@@ -377,12 +377,13 @@ class Farm:
             with self.lock:
                 start = self.s["next"] % self.s["book_size"] + 1
                 self.s["next"] += shards * pairs
+            starts_prefix = {"tune": "t", "holdout": "h", "confirm": "c"}.get(t.get("starts"), "")
             fields = {"ref": t["ref"], "a": t["a"], "b": t["b"], "a_opts": " ".join(a_opt),
                       "b_opts": " ".join(b_opt), "mode": mode, "value": value, "pairs": pairs,
-                      "shards": shards, "start": f"{ {'tune': 't', 'holdout': 'h'}.get(t.get('starts'), '')}{start}"}
+                      "shards": shards, "start": f"{starts_prefix}{start}"}
             ghapi.wait_budget()                           # A1: back off below 20 % of the hourly API budget
             t0 = time.time()
-            argv = ["workflow", "run", "farm-batch.yml", "-R", REPO, "--ref", "main"]
+            argv = ["workflow", "run", "farm-batch.yml", "-R", REPO, "--ref", cfg.get("workflow_ref", "main")]
             for k, v in fields.items():
                 argv += ["-f", f"{k}={v}"]
             r = ghapi.gh(*argv, kind="dispatch")
@@ -543,9 +544,9 @@ def main():
                    help="with --docker: pinned, plus a busy loop on the same CPU outside the container (noisy host)")
     r.add_argument("--docker-pin", action="store_true",
                    help="with --docker: each bot container on a dedicated CPU (--cpuset-cpus) instead of --cpus=1")
-    r.add_argument("--ts", type=int, choices=(1, 2), default=2,
-                   help="timed protocol: 1 = fixed 0.095 s margin; 2 (p1-07 D1-040) = margin scaled with the "
-                        "machine's st, so every machine searches the arena's 62%% of the move")
+    r.add_argument("--ts", type=int, choices=(1, 2, 3), default=2,
+                   help="timed protocol: 1 and 2 are legacy; 3 scales each arm's own signed margin and keeps the "
+                        "nominal search policy (Actions only). Use --docker for exact release clocks.")
     r.add_argument("--save-pgn", action="store_true",
                    help="keep the games: Actions PGNs go to runs/farm/NAME/RUN/pgn-K/ (for tools/analyze_games.py)")
     r.add_argument("--book", help="override the opening book")
@@ -554,11 +555,12 @@ def main():
     r.add_argument("--workers", default=str(HERE / "workers.json"))
     r.add_argument("--only", help="comma-separated worker names (--only '' with --actions: Actions only)")
     r.add_argument("--actions", action="store_true", help="also use GitHub Actions runners (public repo only)")
+    r.add_argument("--workflow-ref", default="main", help="Actions branch that owns the workflow definition")
     r.add_argument("--actions-shards", type=int, default=0,
                    help="runners per wave (1-32); default 0 = sized to the free slots before every wave (p1-10)")
-    r.add_argument("--starts", choices=("all", "tune", "holdout"), default="all",
+    r.add_argument("--starts", choices=("all", "tune", "holdout", "confirm"), default="all",
                    help="D1-061: tune = starts_tune.txt (SPSA, datagen), holdout = starts_holdout.txt "
-                        "(confirmations, ladder); all = the whole 960 book")
+                        "(feature tests), confirm = reserved final confirmation book; all = the whole 960 book")
     r.add_argument("--docker", action="store_true",
                    help="arena emulation on Actions (p1-12): each bot in its own container per game, 1 CPU, 256 MB, "
                         "real --st seconds (no nps scaling), 2 games per runner; needs --actions --only ''")
@@ -584,7 +586,7 @@ def main():
         book = Path(args.book) if args.book else BOOKS[mode]
         if args.starts != "all":                   # D1-061 seeded split: tuning vs confirmations/ladder
             if mode != "timed" or args.book:
-                sys.exit("--starts tune|holdout is for timed runs on the default book")
+                sys.exit("--starts tune|holdout|confirm is for timed runs on the default book")
             book = KIT / "tools" / "books" / f"chess960_{args.starts}.epd"
         budgets = None
         if args.nps_scale:
@@ -596,6 +598,8 @@ def main():
         actions = None
         if args.docker and not args.actions:
             sys.exit("--docker runs on Actions runners only: add --actions --only ''")
+        if args.ts == 3 and (not args.actions or args.only != "" or not args.st or args.docker):
+            sys.exit("--ts 3 needs clock-scaled Actions only: --st --actions --only ''")
         if args.actions:
             check_actions(ref)
             if args.book:
@@ -605,9 +609,10 @@ def main():
             pairs = args.actions_pairs or max(4, int(20 * 60 * (2 if args.st else 4) / per_game / 2))
             if args.docker and (not args.st or args.only != ""):
                 sys.exit("--docker needs --st and --only '' (Actions runners only)")
-            if args.actions_conc != 2 and not (args.st and args.ts == 2):
-                sys.exit("--actions-conc needs --st and --ts 2")
-            actions = {"shards": max(0, min(LANE_MAX, args.actions_shards)), "pairs": pairs}
+            if args.actions_conc != 2 and not (args.st and args.ts in (2, 3)):
+                sys.exit("--actions-conc needs --st and --ts 2 or 3")
+            actions = {"shards": max(0, min(LANE_MAX, args.actions_shards)), "pairs": pairs,
+                       "workflow_ref": args.workflow_ref}
         state = {"test": {"name": args.name, "a": args.a, "b": args.b, "a_opt": args.a_opt, "b_opt": args.b_opt,
                           "mode": mode, "st": args.st, "nodes": args.nodes, "elo0": args.elo0, "elo1": args.elo1,
                           "alpha": args.alpha, "beta": args.beta, "sprt": not args.no_sprt,

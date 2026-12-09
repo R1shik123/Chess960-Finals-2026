@@ -142,8 +142,11 @@ def main():
                                     "fast_fallback": bool(getattr(bot, "LAST_INFO", {}).get("fast_fallback"))}) + "\n")
     start_fen, moves = chess.STARTING_FEN, []
     options = {}                                   # survive the per-game reload
+    policy_clock = os.environ.get("YSL_POLICY_CLOCK")
 
     def apply_options(module):
+        if policy_clock is not None and hasattr(module, "POLICY_CLOCK"):
+            module.POLICY_CLOCK = float(policy_clock)
         known = tunables(module)
         for name, text in options.items():
             if name in known:
@@ -156,6 +159,9 @@ def main():
         hook = getattr(module, "on_options_changed", None)
         if options and callable(hook):
             hook()
+
+    if policy_clock is not None:
+        apply_options(bot)
 
     for raw in sys.stdin:
         tokens = raw.split()

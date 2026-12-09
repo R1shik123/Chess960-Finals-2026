@@ -17,11 +17,11 @@ on:
       b: {description: "engine B", required: true}
       a_opts: {description: "space-separated NAME=VALUE options for A", default: "", required: false}
       b_opts: {description: "space-separated NAME=VALUE options for B", default: "", required: false}
-      mode: {description: "st | st2 (margin scaled: ts2) | st2x3, st2x4 (ts2, 3 or 4 games per runner) | docker (arena emulation, real seconds) | nodes | nodes-adj", default: "st", required: true}
+      mode: {description: "st / st2 (legacy) | st3 (scaled clock with nominal policy) | docker (real arena seconds) | nodes | nodes-adj", default: "st", required: true}
       value: {description: "st: SECONDS@NPS_REF (scaled by this runner's bench nodes/s); docker: SECONDS (not scaled); nodes: N or NA:NB (per-engine budgets)", required: true}
       pairs: {description: "game pairs per shard", default: "60", required: true}
       shards: {description: "parallel shards (1-32)", default: "16", required: true}
-      start: {description: "first opening index (1-based) of shard 0; prefix t = starts_tune book, h = starts_holdout book (D1-061)", default: "1", required: true}
+      start: {description: "first opening index (1-based); t=tune, h=holdout, c=final confirmation", default: "1", required: true}
 permissions:
   contents: read
 jobs:
@@ -94,15 +94,32 @@ jobs:
           for o in $A_OPTS; do [[ "$o" =~ ^[A-Z][A-Z0-9_]*=-?[0-9.]+$ ]] || { echo "bad option $o"; exit 1; }; opts+=(--a-opt "$o"); done
           for o in $B_OPTS; do [[ "$o" =~ ^[A-Z][A-Z0-9_]*=-?[0-9.]+$ ]] || { echo "bad option $o"; exit 1; }; opts+=(--b-opt "$o"); done
           [[ "$ENGINE_A" =~ ^[A-Za-z0-9_./-]+$ && "$ENGINE_B" =~ ^[A-Za-z0-9_./-]+$ ]] || { echo "bad engine name"; exit 1; }
-          [[ "$PAIRS" =~ ^[0-9]+$ && "$START" =~ ^[th]?[0-9]+$ ]] || { echo "bad pairs/start"; exit 1; }
+          [[ "$PAIRS" =~ ^[0-9]+$ && "$START" =~ ^[thc]?[0-9]+$ ]] || { echo "bad pairs/start"; exit 1; }
           starts=""
-          case "$START" in t*) starts=tune; START=${START#t} ;; h*) starts=holdout; START=${START#h} ;; esac
+          case "$START" in
+            t*) starts=tune; START=${START#t} ;;
+            h*) starts=holdout; START=${START#h} ;;
+            c*) starts=confirm; START=${START#c} ;;
+          esac
           # the clock scale comes from a FIXED reference bot when the commit has one (versions/nps_ref.py): a faster
           # bot must not get less time per move, or speed gains could never show against Stockfish
           if [ -f versions/nps_ref.py ]; then nb=versions/nps_ref.py; else nb=my_bot; fi
           python tools/bench.py --quiet --depth 4 --bot "$nb" | tee bench.txt
           nps=$(sed -n 's/.* nodes, \([0-9]*\) nodes\/s.*/\1/p' bench.txt)
           case "$MODE" in
+            st3|st3x3|st3x4)
+              [[ "$VALUE" =~ ^[0-9.]+@[0-9]+$ ]] || { echo "value must be SECONDS@NPS_REF"; exit 1; }
+              grep -q YSL_POLICY_CLOCK tools/uci_bot.py || { echo "st3 needs the policy-aware UCI adapter"; exit 1; }
+              export YSL_POLICY_CLOCK=${VALUE%@*}
+              scale=$(python -c 'import sys; print(int(sys.argv[1]) / int(sys.argv[2]))' "${VALUE#*@}" "$nps")
+              st=$(python -c 'import sys; print(round(float(sys.argv[1]) * float(sys.argv[2]), 4))' "$YSL_POLICY_CLOCK" "$scale")
+              a_margin=$(python tools/farm/clock_margin.py "$ENGINE_A" "$scale")
+              b_margin=$(python tools/farm/clock_margin.py "$ENGINE_B" "$scale")
+              if [[ " $A_OPTS" != *" HARD_MARGIN="* && -n "$a_margin" ]]; then opts+=(--a-opt "HARD_MARGIN=$a_margin"); fi
+              if [[ " $B_OPTS" != *" HARD_MARGIN="* && -n "$b_margin" ]]; then opts+=(--b-opt "HARD_MARGIN=$b_margin"); fi
+              echo "policy_clock=$YSL_POLICY_CLOCK actual_clock=$st options: ${opts[*]}"
+              conc=2; [[ "$MODE" == st3x* ]] && conc=${MODE#st3x}
+              limit=(--st "$st"); book=tools/books/chess960.epd ;;
             st|st2|st2x3|st2x4)
               [[ "$VALUE" =~ ^[0-9.]+@[0-9]+$ ]] || { echo "value must be SECONDS@NPS_REF"; exit 1; }
               st=$(python -c "import os; s, ref = os.environ['VALUE'].split('@'); print(round(float(s) * int(ref) / $nps, 4))")
