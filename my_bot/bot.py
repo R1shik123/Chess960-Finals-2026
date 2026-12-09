@@ -93,7 +93,7 @@ USE_ASP = True
 USE_NMP = True
 USE_LMR = True
 R2_PARAMS = {"LMR_BASE": 0.8917, "LMR_DIV": 2.4876, "LMR_SHALLOW": 4, "RFP_MARGIN": 107, "FUT_MARGIN": 132,
-             "NMP_BASE": 3}  # R2a: Round 2 values (time_limit >= 0.45 s); CLOP r2 winner, 0.5 s H1 +21.6 +/- 13.6
+             "NMP_BASE": 3, "USE_LAZY": True, "LAZY_MARGIN": 254}  # R2a: Round 2 values (time_limit >= 0.45 s); CLOP r2 winner, 0.5 s H1 +21.6 +/- 13.6
 POLICY_CLOCK = None       # replays / tests only: the clock whose policy applies (R2 overlay, verifier); None = time_limit
 USE_TT_KEEP = True   # an UPPER-bound store keeps the slot's old move for the same position (D1, night 2)
 USE_RFP = True
@@ -3321,7 +3321,8 @@ def _draw_guard(board, move, score):
 
 def _r2_values():
     """The current values of the parameters R2_PARAMS may override."""
-    return {"RFP_MARGIN": RFP_MARGIN, "RFP_IMPROVING": RFP_IMPROVING, "NMP_BASE": NMP_BASE, "NMP_DIV": NMP_DIV,
+    return {"USE_LAZY": USE_LAZY, "LAZY_MARGIN": LAZY_MARGIN,     # A1: lazy quiescence at 0.5 s only
+            "RFP_MARGIN": RFP_MARGIN, "RFP_IMPROVING": RFP_IMPROVING, "NMP_BASE": NMP_BASE, "NMP_DIV": NMP_DIV,
             "FUT_MARGIN": FUT_MARGIN, "LMR_BASE": LMR_BASE, "LMR_DIV": LMR_DIV, "LMR_SHALLOW": LMR_SHALLOW,
             "IIR_DEPTH": IIR_DEPTH, "DELTA_MARGIN": DELTA_MARGIN, "ASP_WINDOW": ASP_WINDOW,
             "QS_CHECK_MARGIN": QS_CHECK_MARGIN, "CONTEMPT": CONTEMPT, "TEMPO": TEMPO, "EVAL_SCALE_MOB": EVAL_SCALE_MOB,
@@ -3334,6 +3335,9 @@ def _r2_set(p):
     global RFP_MARGIN, RFP_IMPROVING, NMP_BASE, NMP_DIV, FUT_MARGIN, LMR_BASE, LMR_DIV, LMR_SHALLOW
     global IIR_DEPTH, DELTA_MARGIN, CONTEMPT, TEMPO, EVAL_SCALE_MOB, EVAL_SCALE_KING, EVAL_SCALE_PAWNS
     global EVAL_SCALE_PASSED, EVAL_SCALE_SHELTER, ASP_WINDOW, QS_CHECK_MARGIN
+    global USE_LAZY, LAZY_MARGIN                  # A1: lazy quiescence at 0.5 s only (explicit; the kit bans the globals call)
+    USE_LAZY = p.get("USE_LAZY", USE_LAZY)
+    LAZY_MARGIN = p.get("LAZY_MARGIN", LAZY_MARGIN)
     RFP_MARGIN = p.get("RFP_MARGIN", RFP_MARGIN)
     RFP_IMPROVING = p.get("RFP_IMPROVING", RFP_IMPROVING)
     NMP_BASE = p.get("NMP_BASE", NMP_BASE)
