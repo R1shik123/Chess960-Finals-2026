@@ -19,11 +19,11 @@ import chess
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _common import load_bot, resolve_bot  # noqa: E402
-from features import ocb_only  # noqa: E402
+from features import ocb_only, pawnless_small  # noqa: E402
 from t3.archive import unique_tuning_games  # noqa: E402
 from t3.playout import play  # noqa: E402
 
-CLASSES = {"ocb": ocb_only}
+CLASSES = {"ocb": ocb_only, "pawnless": pawnless_small}
 
 
 def positions(bot, member, every, minimum, cap):

@@ -122,6 +122,8 @@ def endgame_parameters(bot):
         extras["earlyq"] = bot.EARLYQ
     if getattr(bot, "USE_OCB_SCALE", False):              # T3: opposite-coloured bishops, nothing else but pawns
         extras["ocb"] = bot.OCB_SCALE
+    if getattr(bot, "USE_PAWNLESS_SCALE", False):         # T3: no pawns, small nominal material difference
+        extras["pawnless"] = bot.PAWNLESS_SCALE
     return (passer_king, mop_up, extras) if extras else (passer_king, mop_up)
 
 
@@ -144,11 +146,31 @@ def ocb_only(board):
                 and (bishops & chess.BB_LIGHT_SQUARES).bit_count() == 1)
 
 
+def pawnless_small(board):
+    """T3: no pawns on the board, both sides keep a piece, nominal material (N 3, B 3, R 5, Q 9) within 3 pawns."""
+    if board.pawns:
+        return False
+    white, black = board.occupied_co[chess.WHITE] & ~board.kings, board.occupied_co[chess.BLACK] & ~board.kings
+    if not white or not black:
+        return False
+    d = sum(v * ((board.pieces_mask(pt, True)).bit_count() - (board.pieces_mask(pt, False)).bit_count())
+            for pt, v in ((chess.KNIGHT, 3), (chess.BISHOP, 3), (chess.ROOK, 5), (chess.QUEEN, 9)))
+    return -3 <= d <= 3
+
+
 def _ocb_scale(board, sections, endgame_terms):
     """T3: the OCB multiplier in 64ths (applied after A8, like the bot), or None when it does not apply."""
     extras = endgame_terms[2] if len(endgame_terms) > 2 else {}
     if "ocb" in extras and "A8" in sections and ocb_only(board):
         return extras["ocb"]
+    return None
+
+
+def _pawnless_scale(board, sections, endgame_terms):
+    """T3: the pawnless small-material multiplier in 64ths (after the OCB scale, like the bot), or None."""
+    extras = endgame_terms[2] if len(endgame_terms) > 2 else {}
+    if "pawnless" in extras and "A8" in sections and pawnless_small(board):
+        return extras["pawnless"]
     return None
 
 
@@ -385,6 +407,9 @@ def exact_eval(board, weights=W, sections=SECTIONS, threats=None, endgame_terms=
     ocb = _ocb_scale(board, sections, endgame_terms)
     if ocb is not None:
         score = _truncate(score * ocb, 64)
+    pawnless = _pawnless_scale(board, sections, endgame_terms)
+    if pawnless is not None:
+        score = _truncate(score * pawnless, 64)
     return (score if board.turn else -score) + weights["TEMPO"]
 
 
@@ -406,7 +431,8 @@ def trace(board, sections=SECTIONS, threats=None, weights=W, endgame_terms=(None
         eg[name] = eg.get(name, 0) - count / 2
     names = dict.fromkeys((*mg, *eg))
     ocb = _ocb_scale(board, sections, endgame_terms)
-    scale = fade / 100 * (1 if ocb is None else ocb / 64)   # T3: the OCB multiplier rides on the fade
+    pawnless = _pawnless_scale(board, sections, endgame_terms)
+    scale = fade / 100 * (1 if ocb is None else ocb / 64) * (1 if pawnless is None else pawnless / 64)   # T3
     offset = ((attack * phase + passer * (MAX_PHASE - phase)) / MAX_PHASE + threat + mop_up) * scale
     return (
         [INDEX[name] for name in names], [mg.get(name, 0) for name in names],

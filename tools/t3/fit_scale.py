@@ -18,11 +18,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _common import load_bot, resolve_bot  # noqa: E402
-from features import SECTIONS, endgame_parameters, exact_eval, ocb_only, threat_parameters  # noqa: E402
+from features import SECTIONS, endgame_parameters, exact_eval, ocb_only, pawnless_small, threat_parameters  # noqa: E402
 from t3.archive import tuning_games, unique_tuning_games  # noqa: E402
 from tune import read_bot_weights  # noqa: E402
 
-CLASSES = {"ocb": ocb_only}
+CLASSES = {"ocb": ocb_only, "pawnless": pawnless_small}
 
 
 def brier(rows, k):
