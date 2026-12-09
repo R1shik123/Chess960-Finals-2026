@@ -129,6 +129,12 @@ Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/
   nodes per round base/new 1241588/1235564 (-0.49%), 1180246/1187062 (+0.58%), 1196504/1189388 (-0.59%), pooled
   -0.17%; median per-position ratio over 300 pairs -0.29% -> NO gain in timed moves from these positions (plies
   10-40 of self-play; the bench's tactical positions use SEE more)
+- 2026-12-09 13:2x UTC E2 exploratory, real workload -> py-spy on 100 timed 0.25 s moves (w/t2-tools@d1f7c9f
+  tools/t2_game_profile.py; 24,090 samples): self _mobility 15.9%, evaluate 13.2%, gen 9.5%, _c_negamax 9.4%, make
+  8.7%, _c_qs 5.6%, unmake 4.8%, attacked 4.1%, _c_see 3.7%, attackers 3.7%, _c_order 3.6%: the same shape as the bench
+- Note 13:2x UTC: the 5-run A/B resolves about +-1% at best (paired-run spread was 0.5% for S4 but 4% for S5). What is
+  left outside other owners' areas (A1's freeze branches touch _mobility, evaluate, _endgame, gen; B1's in-flight rows
+  cover negamax / qsearch) is <= ~0.5% each, below that floor, so single tests of those would only produce noise.
 - Note after S1 / S2: the profile is flat and my two ~2% estimates landed at -0.1% and +1.1%. I expect every
   remaining single identical-node idea (S3 gen dispatch, one-pass mobility, pins-based legality for evasions, inline
   _c_insufficient, merged _c_qsearch / _c_qs, lazy SEE in ordering) to land at or under ~1% on this bench
