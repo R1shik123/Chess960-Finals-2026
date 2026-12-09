@@ -62,6 +62,15 @@ Stack for every row: CPython 3.11.15 (uv), chess 1.11.2, this sandbox (1 vCPU In
   --rounds 3` (as S3b); S6c: the S3c stack (origin/main b8e080a + p1/a1-mopup3 + p1/a1-evalpack-eq, switches on) with
   vs without w/t2-attackers-filter merged by a1-stack.sh's merge, nodes d5 / d6, then `t2_ab_bench.py --runs 5 --opt`
   | pooled and median ratios; nodes identical, merge clean; speed reported whatever it shows
+- S7 bundle make-locals + attacked-filter (w/t2-bundle-ma; added 13:23 UTC, before measuring it). An EXCEPTION to one
+  idea per branch, approved by the user (Ishan) in chat at 13:23 UTC; both parts already measured under the bar alone
+  (S2 +1.13%, S4 +1.83%), so this tests the pair as one change and the owners decide whether a bundle is acceptable at
+  all | the two are independent identical-tree Core changes (make / unmake locals; attacked's alignment pre-filter)
+  and together give >= +2.0% | branch = f4d07ec + cherry-picks of 3b632b1 and ca82c6a; (a) the cherry-picks apply
+  cleanly and the bundle's bot.py diff is exactly the sum of the two; (a') s3_parity.py --games 200 --seed 26; (b)
+  bench nodes d5 / d6; (c) selftest; (d) `t2_ab_bench.py --runs 5` | (a) and (a') 0 mismatches (a mismatch main also
+  shows is reported, not counted); (b) identical; (c) all pass; (d) median >= +2.0%; anything less is a measured "no".
+  Informational, not gates: S7b timed moves (t2_game_nodes.py, as S3b) and S7c on A1's m3-pack-eq stack (as S3c)
 ## Trials (every one, failures too)
 Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/B) and tools/t2_see_equiv.py.
 - 2026-12-09 11:2x UTC S0 main@f4d07ec `python tools/bench.py --quiet` x5 -> 61051 60978 59224 54509 58429 nodes/s,
