@@ -5,6 +5,7 @@ import csv
 import hashlib
 import math
 import re
+import re
 import sys
 import tempfile
 from array import array
@@ -20,6 +21,7 @@ from features import (INDEX, MATERIAL_NAMES, MAX_PHASE, NAMES, SECTIONS, W, exac
                       endgame_parameters, threat_parameters, trace)
 
 
+GAME_ID = re.compile(r"[0-9a-f]{12}")
 TEMPO = INDEX["TEMPO"]
 PIECE_VALUES = (0, 1, 3, 3, 5, 9, 0)
 CACHE_VERSION = b"p2-02/2"
@@ -90,13 +92,19 @@ def read_csv(paths, drop_hanging, sections, threats=None, endgame_terms=(None, N
     builder = MatrixBuilder()
     results, scores, groups = [], [], []
     legacy = False
+    stable_ids = None
+    seen_positions = set()
     for file_index, path in enumerate(paths):
         with open(path, newline="", encoding="utf-8-sig") as handle:
             reader = csv.DictReader(handle)
             fields = set(reader.fieldnames or ())
             if not {"fen", "result", "score"} <= fields:
                 raise ValueError(f"{path}: expected fen,result,score columns")
-            legacy |= "game" not in fields
+            has_gid = "gid" in fields
+            if stable_ids is not None and stable_ids != has_gid:
+                raise ValueError("cannot mix training files with and without stable game IDs")
+            stable_ids = has_gid
+            legacy |= not has_gid and "game" not in fields
             for record in reader:
                 try:
                     board = chess.Board(record["fen"], chess960=True)
@@ -106,6 +114,9 @@ def read_csv(paths, drop_hanging, sections, threats=None, endgame_terms=(None, N
                     if result not in (0.0, 0.5, 1.0) or (raw_score and not math.isfinite(score)):
                         raise ValueError("invalid result or score")
                     game = record.get("game")
+                    gid = record.get("gid")
+                    if has_gid and not GAME_ID.fullmatch(gid or ""):
+                        raise ValueError("expected a 12-digit hexadecimal game ID")
                     if "game" in fields and not game:
                         raise ValueError("missing game ID")
                 except (ValueError, TypeError, AttributeError) as error:
@@ -115,10 +126,15 @@ def read_csv(paths, drop_hanging, sections, threats=None, endgame_terms=(None, N
                 position = trace(board, sections, threats, weights, endgame_terms)
                 if position[-1]:
                     continue
+                if has_gid:
+                    identity = gid, record["fen"], record.get("ply")
+                    if identity in seen_positions:
+                        continue
+                    seen_positions.add(identity)
                 builder.append(position)
                 results.append(result)
                 scores.append(score)
-                groups.append(f"{file_index}:{game or reader.line_num}")
+                groups.append(gid if has_gid else f"{file_index}:{game or reader.line_num}")
     if len(results) < 2:
         raise ValueError("need at least two eligible positions for training and holdout")
     return builder.matrix(), np.array(results), np.array(scores), np.array(groups), legacy
@@ -167,6 +183,18 @@ def split(groups, seed):
     ).digest())
     holdout = np.isin(inverse, order[:n])
     return ~holdout, holdout
+
+
+def audit_split(groups):
+    """Assign each stable game ID to a permanent split, independent of seed and window."""
+    games, inverse = np.unique(groups, return_inverse=True)
+    if not all(GAME_ID.fullmatch(game) for game in games):
+        raise ValueError("audit splitting requires gid from a fresh datagen extract")
+    buckets = np.array([int(game, 16) % 10 for game in games])[inverse]
+    train, validation, audit = buckets >= 2, buckets == 1, buckets == 0
+    if not (train.any() and validation.any() and audit.any()):
+        raise ValueError("stable game IDs did not populate every split")
+    return train, validation, audit
 
 
 def fit_k(scores, results):
@@ -239,7 +267,7 @@ def initial_weights(tie, source=W):
     return weights, mapping
 
 
-def tune(paths, args):
+def tune(paths, args, audit_metrics=None):
     bot = load_bot(resolve_bot(args.init)) if args.init else None
     threats = threat_parameters(bot)
     source = read_bot_weights(bot) if bot is not None else W
@@ -247,18 +275,27 @@ def tune(paths, args):
         paths, args.drop_hanging, args.sections, threats, endgame_parameters(bot), source)
     if legacy:
         print("Warning: legacy CSV rows without game IDs use a position-level split.", file=sys.stderr)
-    train, holdout = split(groups, args.seed)
+    if getattr(args, "audit", False) or GAME_ID.fullmatch(groups[0]):
+        train, validation, audit = audit_split(groups)
+    else:
+        train, validation = split(groups, args.seed)
+        audit = validation
     baseline, _ = initial_weights(False, source)
     initial, mapping = initial_weights(args.pst_sym, source)
     k = fit_k(matrix.scores(baseline, matrix.cols)[train], results[train])
     labels = results.copy()
     scored = np.isfinite(scores)
     labels[scored] = args.lam * results[scored] + (1 - args.lam) * sigmoid(k * scores[scored])
-    weights, before, after = optimize(matrix, results, labels, train, holdout, initial, mapping, k, args, baseline)
-    result_before, result_after = [
-        float(np.mean((sigmoid(k * matrix.scores(vector, matrix.cols))[holdout] - results[holdout]) ** 2))
-        for vector in (baseline, weights)
-    ]
+    weights, _, _ = optimize(matrix, results, labels, train, validation, initial, mapping, k, args, baseline)
+    initial_probs, final_probs = (sigmoid(k * matrix.scores(vector, matrix.cols)) for vector in (baseline, weights))
+    before, after = (float(np.mean((probs[audit] - labels[audit]) ** 2))
+                     for probs in (initial_probs, final_probs))
+    result_before, result_after = (float(np.mean((probs[audit] - results[audit]) ** 2))
+                                   for probs in (initial_probs, final_probs))
+    training_loss = float(np.mean((final_probs[train] - labels[train]) ** 2))
+    if audit_metrics is not None:
+        audit_metrics.update(train_loss=training_loss, audit_minus_train=after - training_loss,
+                             rows=[int(mask.sum()) for mask in (train, validation, audit)])
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     output = KIT / "runs" / f"tune-{stamp}.py"
     with output.open("x", encoding="ascii") as handle:
@@ -268,8 +305,12 @@ def tune(paths, args):
         print("}", file=handle)
     changes = weights - baseline
     largest = np.argsort(np.abs(changes))[-8:][::-1]
-    print(f"K={k:.8g}, train={train.sum()}, holdout={holdout.sum()}, holdout MSE {before:.6f} -> {after:.6f}")
-    print(f"Holdout vs result MSE {result_before:.6f} -> {result_after:.6f}")
+    name = "holdout" if audit is validation else "audit"
+    print(f"K={k:.8g}, train={train.sum()}, validation={validation.sum()}, {name}={audit.sum()}, "
+          f"{name} MSE {before:.6f} -> {after:.6f}")
+    print(f"{name.capitalize()} vs result MSE {result_before:.6f} -> {result_after:.6f}")
+    if audit is not validation:
+        print(f"Train MSE {training_loss:.6f}, audit minus train {after - training_loss:+.6f}")
     print("Largest changes: " + ", ".join(f"{NAMES[i]} {changes[i]:+.0f}" for i in largest))
     print(f"Python weights: {output}")
     return output, k, before, after, result_before, result_after
@@ -363,6 +404,7 @@ def main():
     parser.add_argument("--pst-sym", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--epochs", "--steps", type=int, default=3000)
     parser.add_argument("--lr", type=float, default=1.0, help="Adam learning rate in centipawns")
+    parser.add_argument("--audit", action="store_true", help="require stable game IDs and the permanent audit split")
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--init", metavar="BOT", help="warm-start with this bot's weights")
     parser.add_argument("--step", type=float, default=1.0, help="apply this fraction of the fitted change")

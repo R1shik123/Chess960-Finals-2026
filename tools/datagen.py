@@ -23,6 +23,7 @@ Local tooling only: never submitted.
 
 import argparse
 import csv
+import hashlib
 import os
 import random
 import re
@@ -100,7 +101,10 @@ def extract(args):
                 if result is None:
                     continue
                 # Node-limited self-play replays the same game whenever an opening repeats: keep one copy.
-                ident = hash((game.headers.get("FEN", ""), " ".join(m.uci() for m in game.mainline_moves())))
+                start = game.headers.get("FEN", game.board().fen())
+                moves = " ".join(move.uci() for move in game.mainline_moves())
+                ident = hashlib.sha1(f"{start} {moves}".encode("ascii")).hexdigest()
+                gid = ident[:12]
                 if ident in seen_games:
                     duplicates += 1
                     continue
@@ -117,7 +121,7 @@ def extract(args):
                         if s is not None and board.turn == chess.BLACK:
                             s = -s
                         if s is None or abs(s) <= args.max_score:
-                            candidates.append((board.fen(), result, s, games, ply))
+                            candidates.append((board.fen(), result, s, games, ply, gid))
                     prev_capture = board.is_capture(move)
                     board.push(move)
                 rows += rng.sample(candidates, min(args.per_game, len(candidates)))
@@ -125,9 +129,9 @@ def extract(args):
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w", newline="") as f:
         w = csv.writer(f)
-        w.writerow(["fen", "result", "score", "game", "ply"])
-        for fen, r, s, game, ply in rows:
-            w.writerow([fen, r, "" if s is None else s, game, ply])
+        w.writerow(["fen", "result", "score", "game", "ply", "gid"])
+        for fen, r, s, game, ply, gid in rows:
+            w.writerow([fen, r, "" if s is None else s, game, ply, gid])
     wins = sum(r == 1.0 for _, r, *_ in rows)
     draws = sum(r == 0.5 for _, r, *_ in rows)
     print(f"{games} games ({duplicates} duplicates skipped) -> {len(rows)} quiet positions ({wins} white wins, {draws} draws, "
