@@ -39,6 +39,14 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   0.5 s, faults injected by monkeypatching (tools/t1_fault.py on w/t1-fault): (a) _c_setup raises; (b) the Core search
   raises once 60% of the limit has passed; (c) the Core answer is replaced by the null move | legal chess.Move, board
   unchanged, get_move wall time, LAST_INFO fast_fallback | 0 illegal, 0 crashes, worst <= limit + 40 ms, over-limit counted
+- P9 (added 12:20 UTC, before measuring) the Thursday-freeze candidates keep the contract | from
+  tools/orders/freeze_candidates.txt: m3 = p1/a1-mopup3 2d423ac; m3-pack-eq = p1/a1-stack-m3pq d4e23ec (A1's build);
+  m3-t10 and m3-pack-eq-t10 = those two plus HARD_MARGIN=-0.010 HARD_STOP=1.1 written with a1-stack.sh's own switch
+  code (my builds); for each: tools/release_build.py on Py 3.11 (t10: --allow-past-limit-ms 15, as the orders file),
+  s3_parity.py --games 500 --seed 21 on the source, then on dist/bot.py: t1_oddpos.py (main and guard sets) and
+  t1_fault.py, 1 pass at 0.25 and 0.5 s | as P2 / P3 / P8 | release gates OK; parity 0 mismatches apart from the known
+  ep-key class (counted separately); 0 FAIL in the suites; for t10 the worst return minus the limit is reported,
+  FAIL only above limit + 40 ms. Not run: m3-pack (no built branch)
 ## Trials (every one, failures too)
 - 2026-12-09 11:05 main@6a1ea58 (bot.py = b4e5253) `PYTHONHASHSEED=0|0|4242|4242 py3.11 tools/bench.py`, then
   `python3.12 tools/bench.py` -> 80642 nodes in all 5 runs, per-position lines identical (one md5 for 5 runs) -> P4 PASS
@@ -83,6 +91,13 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   worst 0.246 s at 0.25 s, 0.496 s at 0.5 s -> P3 PASS. Notes: both mass-promotion boards finish no iteration at 0.25 s
   (depth None in 12 of 12 runs; answer = first ordered move b7a8q / b2a1q; legal, in time); kqk-long-history scored -10
   (the 50-move draw is 4 plies ahead, correct), so the draw guard was NOT exercised -> P3b
+- 2026-12-09 12:12 w/t1-oddpos@a5c4683 `py3.11 tools/t1_oddpos.py --set guard --bot dist/bot.py --time 0.25|0.5`, 3
+  passes each -> scores 1585-1764 (>= 800: the guard ran), 12 calls, 0 FAIL, 0 over the limit, worst 0.246 / 0.496 s
+  -> P3b PASS (depth only 4-6 at 0.25 s in these KQ v K boards; not a contract item, noted for T3/T5)
+- 2026-12-09 12:15 w/t1-fault@9ec6155 `py3.11 tools/t1_fault.py --bot dist/bot.py --time 0.25|0.5` -> 24 calls (setup /
+  late / null x 4 boards x 2 clocks): all legal, boards unchanged, fast_fallback set, 0 over the limit, worst 0.245 /
+  0.496 s; "late" returns at 0.150 / 0.300 s as designed -> P8 PASS
+- note for A1: tools/orders/freeze_candidates.txt on main lists m3-t10 and m3-pack-eq-t10 twice each (lines 9-12)
 ## Ready for owners
 - (none yet)
 ## Asks
