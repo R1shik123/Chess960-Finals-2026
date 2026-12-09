@@ -47,7 +47,9 @@ PATCHES = [
      "                _att = c.attackers(0, t, _occ) | c.attackers(1, t, _occ)\n"
      "                _pin = (c.pins(side, ks) | c.pins(o, eks)) & _att\n"
      "                SA_REC.append((_sa[0], _sa[1], NODES - _sa[2], s > _sa[3], s >= _sa[4], s > _sa[6] and _sa[5] == 0,"
-     " bool(checks), bool(_pin)))\n"
+     " bool(checks), bool(_pin),"
+     " bool(1 < box[f] & 7 < 6 and m != first and m != killers[0] and m != killers[1]"
+     " and _PA[side][t] & c.bb[o][1] & ~c.pins(o, eks))))\n"
      "            if s > a0:\n"
      "                _up += 1\n"),
 ]
@@ -121,6 +123,9 @@ def main():
             "raised_alpha": sum(r[3] for r in f), "cutoff": sum(r[4] for r in f),
             "first_to_beat_a0": sum(r[5] for r in f), "gives_check": sum(r[6] for r in f),
             "pinned_attacker": sum(r[7] for r in f),
+            "pawn_rule": {"flagged": sum(r[8] and not r[6] for r in f), "nodes": sum(r[2] for r in f if r[8] and not r[6]),
+                          "raised_alpha": sum(r[3] for r in f if r[8] and not r[6]),
+                          "cutoff": sum(r[4] for r in f if r[8] and not r[6])},
             "raised_alpha_rate": round(sum(r[3] for r in f) / n, 4),
             "raised_alpha_rate_pinned": round(sum(r[3] for r in f if r[7]) / max(1, sum(r[7] for r in f)), 4),
             "raised_alpha_rate_check": round(sum(r[3] for r in f if r[6]) / max(1, sum(r[6] for r in f)), 4),
