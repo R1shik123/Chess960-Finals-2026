@@ -1,5 +1,7 @@
 # T1-safety
-chat: 7c3a      started: 2026-12-09 11:00 UTC      status: active (12:50 UTC: messages for B1 in Ready for owners / Asks)
+chat: 7c3a      started: 2026-12-09 11:00 UTC      status: active (12:40 UTC: P12, the new speed / eval stacks; B1 items in Ready for owners / Asks / issue #2)
+Note (12:40 UTC): the clock times I wrote from 11:12 on had drifted up to ~65 min late; they are corrected above
+from the commit times. The commit order (each pre-registration lands before its results) is the evidence.
 Scope: crashes, illegal moves, time losses, nondeterminism in main and the release build (docs/release), odd FENs,
 Python 3.11 behaviour; clocks 0.25 / 0.5 s (D1-085: Rounds 1-2 only, so variant boards are low priority).
 Base: main b4e5253. Not touched (claimed in lanes.md): Time push / D1-086 (B1), C2 limits and draws (B1).
@@ -27,19 +29,19 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   on 3 positions first); VmHWM from /proc/<pid>/status of each bot process every 0.1 s, plus RUSAGE_CHILDREN maxrss;
   script on w/t1-memprobe | per-bot max VmHWM; maxrss per arm | every bot VmHWM < 200 MB and maxrss(fat) well above
   maxrss(lean): artifact, tooling note for check_bot; any bot VmHWM >= 200 MB: real memory risk, stop and report
-- P7 (added 11:22 UTC after P6, before measuring this) check_bot's own process reaches the ~250 MB and its --long
+- P7 (added 11:18 UTC after P6, before measuring this) check_bot's own process reaches the ~250 MB and its --long
   children inherit it in ru_maxrss | `check_bot.py --long --time 0.25` on dist/bot.py run in-process by a wrapper that
   prints check_bot's own VmHWM and RUSAGE_SELF / RUSAGE_CHILDREN maxrss at exit | the three numbers | self VmHWM >= 200 MB
   and children maxrss within 5 MB of it: artifact confirmed; self < 200 MB while children >= 200 MB: real, contradicts P6
-- P3b (added 11:58 UTC, before measuring) the root draw guard stays inside the limit on long histories | 2 KQ v K
+- P3b (added 11:50 UTC in 1a6bdec, before measuring) the root draw guard stays inside the limit on long histories | 2 KQ v K
   boards from t1_oddpos.py's walk(): ply 150 / halfmove 40 and ply 170 / halfmove 70 (mate still reachable, so the
   score should be >= GUARD_SCORE 800), dist/bot.py, 3 passes at 0.25 and 0.5 s (`t1_oddpos.py --set guard`) | as P3,
   plus the score | as P3; a case scoring < 800 did not exercise the guard and is reported as such
-- P8 (added 11:58 UTC, before measuring) the Core fallback paths keep the contract | dist/bot.py, 4 P3 boards, 0.25 and
+- P8 (added 11:50 UTC in 1a6bdec, before measuring) the Core fallback paths keep the contract | dist/bot.py, 4 P3 boards, 0.25 and
   0.5 s, faults injected by monkeypatching (tools/t1_fault.py on w/t1-fault): (a) _c_setup raises; (b) the Core search
   raises once 60% of the limit has passed; (c) the Core answer is replaced by the null move | legal chess.Move, board
   unchanged, get_move wall time, LAST_INFO fast_fallback | 0 illegal, 0 crashes, worst <= limit + 40 ms, over-limit counted
-- P9 (added 12:20 UTC, before measuring) the Thursday-freeze candidates keep the contract | from
+- P9 (added 11:54 UTC in 3881ede, before measuring) the Thursday-freeze candidates keep the contract | from
   tools/orders/freeze_candidates.txt: m3 = p1/a1-mopup3 2d423ac; m3-pack-eq = p1/a1-stack-m3pq d4e23ec (A1's build);
   m3-t10 and m3-pack-eq-t10 = those two plus HARD_MARGIN=-0.010 HARD_STOP=1.1 written with a1-stack.sh's own switch
   code (my builds); for each: tools/release_build.py on Py 3.11 (t10: --allow-past-limit-ms 15, as the orders file),
@@ -47,47 +49,55 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   t1_fault.py, 1 pass at 0.25 and 0.5 s | as P2 / P3 / P8 | release gates OK; parity 0 mismatches apart from the known
   ep-key class (counted separately); 0 FAIL in the suites; for t10 the worst return minus the limit is reported,
   FAIL only above limit + 40 ms. Not run: m3-pack (no built branch)
-- P10 (added 13:00 UTC, before measuring) a check_bot memory line that measures the bot | tools/check_bot.py on
+- P10 (added 12:12 UTC in 3c5eafc, before measuring) a check_bot memory line that measures the bot | tools/check_bot.py on
   w/t1-checkbot-mem: section 7 samples /proc/<pid>/status VmHWM of both referee bot processes every 50 ms (Linux); the
   old ru_maxrss line stays as the fallback where /proc is missing | `check_bot.py --bot dist/bot.py --long --time 0.5`
   on main's release e02cce6b (before: P1's 329 MB FAIL), and a control bot that holds 300 MB from import, `--long --time
   0.25` | the memory line | release: < 205 MB (OK level) and within 20 MB of t1_memprobe's 68-92 MB; control: still FAIL
-- P11 (added 13:15 UTC, before measuring) the safety wrapper never has to catch anything on random game positions |
+- P11 (added 12:16 UTC in cf765f3, before measuring) the safety wrapper never has to catch anything on random game positions |
   600 boards, each from its own random playout (s3_parity's move rule: a capture 40% of the time when one exists) from a
   TUNING start (tools/books/starts_tune.txt), stopped at a random ply 10-180 and kept with its move history, as the
   worker builds it (seed 1101; tools/t1_sweep.py on w/t1-sweep) | get_move at 0.25 s on main's release e02cce6b and on
   m3-pack-eq's 0c8b540d; boards 0-299 also at 0.5 s on e02cce6b | as P3 (legal, board unchanged, no error / fallback /
   fast_fallback, time) | 0 FAIL, worst <= limit + 40 ms, over-limit counted; any error text is reported verbatim
+- P12 (added 12:40 UTC, before measuring) the new speed / eval stacks keep Core parity and the contract |
+  p1/a1-speedstack f00e797 (T2 speed patches, A1's stack), p1/a1-fin10-s3 f6b9abc (w/t2-gen-loops + the t10 switches),
+  p1/evalcache 9afa655 (USE_EVAL_CACHE on), and m3-pack-eq rebuilt from today's list (main + p1/a1-mopup3 2d423ac +
+  p1/a1-evalpack-eq c541056, EARLYQ now 25, + its switches, merged and switched as a1-stack.sh does) | release build on
+  Py 3.11 (fin10-s3: --allow-past-limit-ms 15); s3_parity.py --games 500 --seed 31; castle_stress.py --per-start 16
+  --seed 31; t1_ep_repro (information); on dist/bot.py: t1_oddpos main + guard and t1_fault at 0.25 and 0.5 s, plus
+  t1_sweep 600 boards at 0.25 s for speedstack and fin10-s3 | as P2 / P3 / P8 / P11 | gates OK; 0 parity mismatches apart
+  from the known ep-key class; 0 castling mismatches; 0 FAIL in the suites; over-limit counted (fin10-s3: by design)
 ## Trials (every one, failures too)
-- 2026-12-09 11:05 main@6a1ea58 (bot.py = b4e5253) `PYTHONHASHSEED=0|0|4242|4242 py3.11 tools/bench.py`, then
+- 2026-12-09 11:07-11:12 main@6a1ea58 (bot.py = b4e5253) `PYTHONHASHSEED=0|0|4242|4242 py3.11 tools/bench.py`, then
   `python3.12 tools/bench.py` -> 80642 nodes in all 5 runs, per-position lines identical (one md5 for 5 runs) -> P4 PASS
-- 2026-12-09 11:06 `py3.11 -c "print(hash(None))"` in 5 fresh processes -> 5 different values; 3.12: 5 x 4238894112 ->
+- 2026-12-09 11:07-11:12 `py3.11 -c "print(hash(None))"` in 5 fresh processes -> 5 different values; 3.12: 5 x 4238894112 ->
   P4 FINDING, low priority (variant path only, D1-085): _key_any hashes python-chess's _transposition_key(), which holds
   None when there is no legal ep, so variant TT indices differ per process on 3.11. _key_std (standard boards) uses 64.
-- 2026-12-09 11:08 `py3.11 tools/release_build.py` -> dist/bot.py 63,463 bytes, sha256 e02cce6b... (= CHANGELOG
+- 2026-12-09 11:07-11:12 `py3.11 tools/release_build.py` -> dist/bot.py 63,463 bytes, sha256 e02cce6b... (= CHANGELOG
   Stack-1 bytes); gates OK: bench 80642, selftest 12/12, check_bot 0 FAIL 0 WARN, validate.py PASSED -> reproducible
-- 2026-12-09 11:10 `py3.11 tools/check_bot.py --long --time 0.25` (source) -> 1 FAIL = size 130 KB (source only; the
+- 2026-12-09 11:07-11:12 `py3.11 tools/check_bot.py --long --time 0.25` (source) -> 1 FAIL = size 130 KB (source only; the
   release is 63 KB), 1 WARN "peak memory of a bot process: 252 MB (limit 256 MB)"; game 1-0 mate, 109 plies; slowest
   0.248 s -> size FAIL expected; memory WARN -> P6
-- 2026-12-09 11:15-11:21 w/t1-memprobe `py3.11 tools/t1_memprobe.py --bot dist/bot.py --start 7 --time T [--fat]` ->
+- 2026-12-09 11:12-11:18 w/t1-memprobe `py3.11 tools/t1_memprobe.py --bot dist/bot.py --start 7 --time T [--fat]` ->
   bot VmHWM: lean 0.25 s 82 MB (180 plies), fat 0.25 s 69 MB (81 plies, parent 44 MB), lean 0.5 s 92 MB (200 plies),
   fat 0.5 s 88 MB (144 plies, parent 47 MB); ru_maxrss equal to the bots' VmHWM in every arm -> P6: the bot's own
   peak is <= 92 MB over a full 200-ply game (PASS for memory, P5's threshold applies to this number); the inheritance
   mechanism is NOT shown with a 3-position fat parent (parent too light) -> P7
-- 2026-12-09 11:24 main@f4d07ec, dist/bot.py e02cce6b: `check_bot.py --bot dist/bot.py --long --time 0.25` run through
+- 2026-12-09 11:19 main@f4d07ec, dist/bot.py e02cce6b: `check_bot.py --bot dist/bot.py --long --time 0.25` run through
   runpy by a wrapper that prints /proc/self VmHWM and getrusage at exit -> check_bot itself VmHWM 252 MB, RUSAGE_SELF
   251 MB, RUSAGE_CHILDREN 251 MB -> P7 CONFIRMED at 0.25 s. Same run as P1 release 0.25 s: 0 FAIL, 1 WARN (that memory
   line), 1-0 mate after 141 plies, slowest 0.248 s on the referee's clock
-- 2026-12-09 11:27 dist/bot.py e02cce6b `py3.11 tools/check_bot.py --bot dist/bot.py --long --time 0.5` -> 1 FAIL
+- 2026-12-09 11:21 dist/bot.py e02cce6b `py3.11 tools/check_bot.py --bot dist/bot.py --long --time 0.5` -> 1 FAIL
   "peak memory of a bot process: 329 MB (limit 256 MB)"; 0-1 mate after 96 plies; slowest 0.498 s -> FAILING RELEASE
   CHECK: stopped and reported. Evidence says the line is check_bot's own memory, not the bot's: P7 (equal at 0.25 s;
   0.5 s not measured yet) and P6 (bot alone <= 92 MB, 200 plies at 0.5 s). Likely cause, static read, NOT measured:
   check_bot.py:192 loads a fresh bot module per variant (10 in one process) and the bot's gc.disable() leaves each
   dropped module's cycles (module dict <-> function globals) uncollected
-- 2026-12-09 11:41 `py3.11 tools/check_bot.py --long --time 0.5` (source) -> 2 FAIL: size 130 KB (source only) and
+- 2026-12-09 11:25-11:50 `py3.11 tools/check_bot.py --long --time 0.5` (source) -> 2 FAIL: size 130 KB (source only) and
   "peak memory of a bot process: 334 MB" (same harness artifact as above); 1-0 mate after 77 plies; slowest 0.497 s.
   P1 overall: no bot failure at either clock on source or release; size FAIL is source-only; memory lines = artifact
-- 2026-12-09 11:43-11:50 `py3.11 tools/s3_parity.py --games 500 --seed 11|12|13|14` -> 234,258 plies (58,717 / 59,173 /
+- 2026-12-09 11:25-11:50 `py3.11 tools/s3_parity.py --games 500 --seed 11|12|13|14` -> 234,258 plies (58,717 / 59,173 /
   58,273 / 58,095): 0 legal-move, evaluate, SEE, insufficient, quiet-check or setup mismatches; 3 "incremental state"
   mismatches (seed 13: 1, seed 14: 2), all in Core.key and all one class: a double push that gives a DISCOVERED CHECK
   beside an enemy pawn, so the ep capture cannot answer the check and is illegal, but Core.make keeps the ep in the key.
@@ -95,21 +105,21 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   equal; p1/buildA 813ef2b 3/3, so B1's EP canonicalisation already fixes this class too (not only the pinned case).
   Play impact: TT keying for one ply; no repetition is possible right after a pawn push. Fixed-depth-5 agreement,
   Core vs chess.Board search (informational): 87.0 / 87.5 / 83.0 / 87.0% of 200 -> P2 NOT MET (3, one class, fixed on buildA)
-- 2026-12-09 11:51 `py3.11 tools/castle_stress.py --per-start 32 --seed 11` -> 30,132 positions, 37,446 castling moves,
+- 2026-12-09 11:25-11:50 `py3.11 tools/castle_stress.py --per-start 32 --seed 11` -> 30,132 positions, 37,446 castling moves,
   0 mismatches -> PASS
-- 2026-12-09 11:53 w/t1-oddpos@4f8acac `py3.11 tools/t1_oddpos.py --bot dist/bot.py|my_bot/bot.py --time 0.25|0.5`, 3
+- 2026-12-09 11:25-11:50 w/t1-oddpos@4f8acac `py3.11 tools/t1_oddpos.py --bot dist/bot.py|my_bot/bot.py --time 0.25|0.5`, 3
   fresh passes each -> 12 x 29 = 348 calls: 0 FAIL (0 illegal, 0 board changes, 0 error / fallback), 0 over the limit;
   worst 0.246 s at 0.25 s, 0.496 s at 0.5 s -> P3 PASS. Notes: both mass-promotion boards finish no iteration at 0.25 s
   (depth None in 12 of 12 runs; answer = first ordered move b7a8q / b2a1q; legal, in time); kqk-long-history scored -10
   (the 50-move draw is 4 plies ahead, correct), so the draw guard was NOT exercised -> P3b
-- 2026-12-09 12:12 w/t1-oddpos@a5c4683 `py3.11 tools/t1_oddpos.py --set guard --bot dist/bot.py --time 0.25|0.5`, 3
+- 2026-12-09 11:50-11:54 w/t1-oddpos@a5c4683 `py3.11 tools/t1_oddpos.py --set guard --bot dist/bot.py --time 0.25|0.5`, 3
   passes each -> scores 1585-1764 (>= 800: the guard ran), 12 calls, 0 FAIL, 0 over the limit, worst 0.246 / 0.496 s
   -> P3b PASS (depth only 4-6 at 0.25 s in these KQ v K boards; not a contract item, noted for T3/T5)
-- 2026-12-09 12:15 w/t1-fault@9ec6155 `py3.11 tools/t1_fault.py --bot dist/bot.py --time 0.25|0.5` -> 24 calls (setup /
+- 2026-12-09 11:50-11:54 w/t1-fault@9ec6155 `py3.11 tools/t1_fault.py --bot dist/bot.py --time 0.25|0.5` -> 24 calls (setup /
   late / null x 4 boards x 2 clocks): all legal, boards unchanged, fast_fallback set, 0 over the limit, worst 0.245 /
   0.496 s; "late" returns at 0.150 / 0.300 s as designed -> P8 PASS
 - note for A1: tools/orders/freeze_candidates.txt on main lists m3-t10 and m3-pack-eq-t10 twice each (lines 9-12)
-- 2026-12-09 12:25-12:48 P9 builds (`py3.11 tools/release_build.py`, t10 with `--allow-past-limit-ms 15`), one git
+- 2026-12-09 11:55-12:10 P9 builds (`py3.11 tools/release_build.py`, t10 with `--allow-past-limit-ms 15`), one git
   worktree per candidate: m3 2d423ac -> 63,834 bytes, sha256 e127d7e4, bench 83371; m3-pack-eq d4e23ec -> 64,713 bytes
   (= A1's), sha256 0c8b540d, bench 71206; m3-t10 -> 63,835 bytes, 1b1531f2; m3-pack-eq-t10 -> 64,714 bytes, 98fab0ce;
   all gates OK (t10: 17 check_bot timing WARNs, accepted by the gate by design)
@@ -120,14 +130,14 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   0 FAIL, 0 over the limit, worst 0.247 / 0.497 s; m3-t10 and m3-pack-eq-t10: 0 FAIL, worst 0.260 / 0.512 s (limit +10
   / +12 ms as designed; 24 of 29 odd boards past the limit) -> P9 PASS for all four. Times are around get_move only;
   the arena clock adds the board rebuild and the pipe
-- 2026-12-09 13:05 w/t1-checkbot-mem@be5dc45 `py3.11 tools/check_bot.py --bot dist/bot.py --long --time 0.5` (release
+- 2026-12-09 12:12-12:15 w/t1-checkbot-mem@be5dc45 `py3.11 tools/check_bot.py --bot dist/bot.py --long --time 0.5` (release
   e02cce6b) -> "peak memory of a bot process: 87 MB" OK; 0 FAIL, 0 WARN, 28 OK; 0-1 mate after 96 plies (the same game
   as P1's 329 MB FAIL run); slowest 0.498 s. Control `--bot <300 MB bot> --long --time 0.25` -> FAIL 318 MB -> P10 PASS
-- 2026-12-09 13:20-13:28 w/t1-sweep@9ff9d6d `py3.11 tools/t1_sweep.py --bot B --time T [--first 0 --count 300]` ->
+- 2026-12-09 12:16-12:25 w/t1-sweep@9ff9d6d `py3.11 tools/t1_sweep.py --bot B --time T [--first 0 --count 300]` ->
   main release e02cce6b at 0.25 s: 600 boards, 0 FAIL, 0 over the limit, median 0.245 s, worst 0.246 s; m3-pack-eq
   0c8b540d at 0.25 s: 600 boards, 0 FAIL, 0 over, median 0.245 s, worst 0.247 s; e02cce6b at 0.5 s, boards 0-299:
   0 FAIL, 0 over, median 0.495 s, worst 0.497 s. No error, fallback or fast_fallback in 1,500 calls -> P11 PASS
-- Summary at 13:30 UTC: P1-P11 done. No crash, illegal move, changed board, wrapper-caught error or move past the
+- Summary at 12:25 UTC: P1-P11 done. No crash, illegal move, changed board, wrapper-caught error or move past the
   limit on main or any freeze candidate (t10: past the limit by design, <= +12 ms around get_move). Bot bug found: the
   ep key (low impact, fixed on p1/buildA). Harness bug found and fixed on a branch: check_bot's memory line
 ## Ready for owners
@@ -152,4 +162,4 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   push; t1_ep_repro: main 0/3, buildA 3/3). If Build A misses Friday 06:00 IST, carrying the EP canonicalisation alone
   keeps s3_parity clean. Play impact is low (a wrong TT key for one ply), so this is not a release blocker
 - A1: tools/orders/freeze_candidates.txt lists m3-t10 and m3-pack-eq-t10 twice each
-- (13:10 UTC) the four B1 items above are also posted as GitHub issue #2, opened with the user's OK
+- (12:15 UTC) the four B1 items above are also posted as GitHub issue #2, opened with the user's OK
