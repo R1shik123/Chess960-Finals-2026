@@ -148,6 +148,9 @@ KFILE_OPEN = 20           # ... the same file with no pawns at all
 ROOK_TRAPPED = 40         # ... rook behind its own king on the back rank, no castling rights left
 USE_CORRIDOR = False      # E6: pieces standing where castling needs empty squares, per right still held
 CORRIDOR_BLOCK = 6
+USE_MOPUP2 = False         # A1 9 Dec: lone-king mates: no 50-move fade + steeper mop-up (KRK failed to mate in 2 / 6 at 12.6k nodes)
+MOPUP_EDGE = 40
+MOPUP_DIST = 20
 USE_DEVDEF = False        # E7: development deficit (opponent's developed minors - own >= 2), squared
 DEVDEF = 3
 USE_EVAL_A4 = True
@@ -1330,6 +1333,8 @@ def _can_win(own, pawns, knights, bishops, rooks, queens):
 def _mop_up(strong, lone):
     file, rank = lone & 7, lone >> 3
     edge = max(3 - file, file - 4) + max(3 - rank, rank - 4)
+    if USE_MOPUP2:
+        return 400 + MOPUP_EDGE * edge - MOPUP_DIST * chess.square_distance(strong, lone)
     return 400 + 22 * edge - 14 * chess.square_distance(strong, lone)
 
 
@@ -1340,13 +1345,16 @@ def _endgame(score, clock, pieces, wk, bk, white, black):
         return score
     if score and not _can_win(white if score > 0 else black, pawns, knights, bishops, rooks, queens):
         score = 0
+    mop = False
     if wk is not None and bk is not None:
         majors = rooks | queens
         if black == chess.BB_SQUARES[bk] and white & majors:
             score += _mop_up(wk, bk)
+            mop = True
         if white == chess.BB_SQUARES[wk] and black & majors:
             score -= _mop_up(bk, wk)
-    if clock > 20:
+            mop = True
+    if clock > 20 and not (mop and USE_MOPUP2):     # a lone-king mate makes no clock progress: no fade there
         s = score * (120 - clock)
         score = s // 100 if s >= 0 else -(-s // 100)
     return score
