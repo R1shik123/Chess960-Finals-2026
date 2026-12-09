@@ -9,15 +9,13 @@ P=/Users/rishik/bc/YSL-TWIZZY-IITB-CHESSBOT-EDITION/venv/bin/python; L=/Users/ri
 (cd /Users/rishik/bc/ysl-sp && echo '=== resumed' $(date +%H:%M) >> $L/sp-025.log && nohup caffeinate -i $P tools/farm/farm.py resume runs/farm-sp-025.json >> $L/sp-025.log 2>&1 &); sleep 20
 (cd /Users/rishik/bc/ysl-sp && echo '=== resumed' $(date +%H:%M) >> $L/sp-05.log && nohup caffeinate -i $P tools/farm/farm.py resume runs/farm-sp-05.json >> $L/sp-05.log 2>&1 &); sleep 20
 (cd /Users/rishik/bc/ysl-stack1 && echo '=== resumed' $(date +%H:%M) >> $L/c20-self.log && nohup caffeinate -i $P tools/farm/farm.py resume runs/farm-c20-self.json >> $L/c20-self.log 2>&1 &); sleep 20
-(cd /Users/rishik/bc/ysl-stack1 && echo '=== resumed' $(date +%H:%M) >> $L/t10main-smoke025.log && nohup caffeinate -i $P tools/farm/farm.py resume runs/farm-t10main-smoke025.json >> $L/t10main-smoke025.log 2>&1 &); sleep 20
-(cd /Users/rishik/bc/ysl-stack1 && echo '=== resumed' $(date +%H:%M) >> $L/t10main-smoke05.log && nohup caffeinate -i $P tools/farm/farm.py resume runs/farm-t10main-smoke05.json >> $L/t10main-smoke05.log 2>&1 &); sleep 20
 (cd /Users/rishik/bc/ysl-sw && echo '=== resumed' $(date +%H:%M) >> $L/buildA3-05.log && nohup caffeinate -i $P tools/farm/farm.py resume runs/farm-buildA3-05.json >> $L/buildA3-05.log 2>&1 &); sleep 20
 (cd /Users/rishik/bc/ysl-sw && echo '=== resumed' $(date +%H:%M) >> $L/m3-025.log && nohup caffeinate -i $P tools/farm/farm.py resume runs/farm-m3-025.json >> $L/m3-025.log 2>&1 &); sleep 20
 (cd /Users/rishik/bc/ysl-sw && echo '=== resumed' $(date +%H:%M) >> $L/m3-05.log && nohup caffeinate -i $P tools/farm/farm.py resume runs/farm-m3-05.json >> $L/m3-05.log 2>&1 &); sleep 20
 (cd /Users/rishik/bc/ysl-sw && echo '=== resumed' $(date +%H:%M) >> $L/nmpev-025.log && nohup caffeinate -i $P tools/farm/farm.py resume runs/farm-nmpev-025.json >> $L/nmpev-025.log 2>&1 &); sleep 20
 (cd /Users/rishik/bc/ysl-sw && echo '=== resumed' $(date +%H:%M) >> $L/nmpev-05.log && nohup caffeinate -i $P tools/farm/farm.py resume runs/farm-nmpev-05.json >> $L/nmpev-05.log 2>&1 &); sleep 20
 (cd /Users/rishik/bc/ysl-sw && echo '=== resumed' $(date +%H:%M) >> $L/square-025.log && nohup caffeinate -i $P tools/farm/farm.py resume runs/farm-square-025.json >> $L/square-025.log 2>&1 &); sleep 20
-(cd /Users/rishik/bc/ysl-sw && echo '=== resumed' $(date +%H:%M) >> $L/tempo14-025.log && nohup caffeinate -i $P tools/farm/farm.py resume runs/farm-tempo14-025.json >> $L/tempo14-025.log 2>&1 &); sleep 20
 (cd /Users/rishik/bc/ysl-lazy && nohup caffeinate -i $P tools/clop.py --resume runs/clop-clop_lazyM025.json --st 0.25 --farm-groups 1 --seed 7 >> runs/clop-resume.log 2>&1 &); sleep 20
 (cd /Users/rishik/bc/ysl-sw && nohup caffeinate -i $P tools/clop.py --resume runs/clop-clop_r2_qs.json --st 0.5 --farm-groups 8 --seed 7 >> runs/clop-resume.log 2>&1 &); sleep 20
 (cd /Users/rishik/bc/ysl-sw && nohup caffeinate -i $P tools/clop.py --resume runs/clop-clop_t0_qs.json --st 0.25 --farm-groups 8 --seed 7 >> runs/clop-resume.log 2>&1 &); sleep 20
+(cd /Users/rishik/bc/ysl-stack1 && echo '=== resumed' $(date +%H:%M) >> $L/tempo14-05.log && nohup caffeinate -i $P tools/farm/farm.py resume runs/farm-tempo14-05.json >> $L/tempo14-05.log 2>&1 &); sleep 20

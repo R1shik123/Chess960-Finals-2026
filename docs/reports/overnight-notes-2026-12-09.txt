@@ -59,3 +59,8 @@
 13:57 contempt for points: cpts20 75.7% vs cpts10 73.7% (744 g each); paired by start (108 starts): +0.69 pts [-5.7, +7.1] -> not established; CONTEMPT stays 10 (finalist rule: H1 only)
 13:59 LADDER t0 0.5: 2016 g, 279,289 moves, 4 forfeits (1.4e-5/move; 28 freeze moves), p99.9 +2.0, max non-freeze +9.3, 0 > +35 -> time0 clean both clocks (fallback secured). t10 0.5 at 1008/2016
 14:15 LADDER t10 0.5: 2016 g, 276,691 moves, 6 forfeits (2.2e-5; 19 freeze moves), max non-freeze +17.4 -> PASS. MERGED time10 -> main 926fa978bbc96d1b1ba9f7c62291df3b4d3c4db5 (release 860f90cb); smokes launched
+16:02 t10main-smoke025 (main 926fa97 docker): 104 g, 1 time losses
+16:02   -> the forfeit is a CPU-quota freeze (342.9 ms, 100 ms throttled, late 82.7 ms); max non-freeze +11.6 ms; environment event, time10 stays
+16:03 t10main-smoke05: t10main-smoke05: 104 games, 14927 moves, forfeits 0 (0.0e+00/move), freeze moves (>=50 ms throttled) 2; bot-side p99.9 +12.1 ms, max non-freeze +15.8 ms, non-freeze moves > limit+35 ms: 0, > +50: 0
+16:24 tempo14-025 H1 +18.1+/-12.2 2232 g -> tempo14-05 [-10,0] on main 11cf516bfe42ddedb04bfd1c2ed01c8011e704d3
+22:12 network loss while laptop closed dropped ec-025, m3-025, sp-025, tempo14-05 -> resumed. pack-m3-025 H0 (744 g): pack rejected (second time)
