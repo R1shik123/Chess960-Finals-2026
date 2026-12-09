@@ -1006,8 +1006,12 @@ W = {
 EVAL_SCALE_MOB = 100       # piece mobility (A5)
 EVAL_SCALE_KING = 100      # king attack: pieces hitting the zone around the enemy king (A5)
 USE_SAFE_CHECKS = False    # A1 9 Dec: safe checks (teacher study: +32 cp per square beyond our search, 95% CI [+6, +56])
-SAFE_CHECK_MG = 50         # cp per safe checking square, middlegame (results fit +53.5; CLOP range 20-80)
+SAFE_CHECK_MG = 45         # cp per safe checking square, middlegame (joint results fit with low mobility: +45.0 [+34, +55])
 SAFE_CHECK_EG = 0
+USE_LOWMOB = False         # A1 9 Dec: knights / bishops / rooks with <= LOWMOB_MAX safe squares (mobility is not linear at
+LOWMOB_MAX = 2             # the bottom; joint results fit with safe checks: +23.7 [+19, +33] cp per piece)
+LOWMOB_MG = 24
+LOWMOB_EG = 24
 EVAL_SCALE_PAWNS = 100     # doubled and isolated pawns (A4)
 EVAL_SCALE_PASSED = 100    # passed pawns (A4)
 EVAL_SCALE_SHELTER = 100   # pawn shelter in front of the king (A6)
@@ -1155,7 +1159,7 @@ def _mobility(occupied, knights, bishops, rooks, queens, own, enemy_pawn_attacks
     """Use a separate bit loop per piece type to keep dispatch outside the hot path."""
     safe = ~(own | enemy_pawn_attacks)
     zone = 0 if enemy_king is None else _KA[enemy_king] | _SQ[enemy_king]
-    attackers = units = union = 0
+    attackers = units = union = low = 0
 
     bb = knights & own
     knight = -4 * bb.bit_count()
@@ -1164,7 +1168,10 @@ def _mobility(occupied, knights, bishops, rooks, queens, own, enemy_pawn_attacks
         bb ^= bit
         attacks = _NA[bit.bit_length() - 1]
         union |= attacks
-        knight += (attacks & safe).bit_count()
+        mob = (attacks & safe).bit_count()
+        knight += mob
+        if mob <= LOWMOB_MAX:
+            low += 1
         hits = attacks & zone
         if hits:
             attackers += 1
@@ -1178,7 +1185,10 @@ def _mobility(occupied, knights, bishops, rooks, queens, own, enemy_pawn_attacks
         sq = bit.bit_length() - 1
         attacks = _DA[sq][_DM[sq] & occupied]
         union |= attacks
-        bishop += (attacks & safe).bit_count()
+        mob = (attacks & safe).bit_count()
+        bishop += mob
+        if mob <= LOWMOB_MAX:
+            low += 1
         hits = attacks & zone
         if hits:
             attackers += 1
@@ -1192,7 +1202,10 @@ def _mobility(occupied, knights, bishops, rooks, queens, own, enemy_pawn_attacks
         sq = bit.bit_length() - 1
         attacks = _RQA[sq][occupied & _RQM[sq]]
         union |= attacks
-        rook += (attacks & safe).bit_count()
+        mob = (attacks & safe).bit_count()
+        rook += mob
+        if mob <= LOWMOB_MAX:
+            low += 1
         hits = attacks & zone
         if hits:
             attackers += 1
@@ -1215,7 +1228,7 @@ def _mobility(occupied, knights, bishops, rooks, queens, own, enemy_pawn_attacks
     mg = _MOB_MG[2] * knight + _MOB_MG[3] * bishop + _MOB_MG[4] * rook + _MOB_MG[5] * queen
     eg = _MOB_EG[2] * knight + _MOB_EG[3] * bishop + _MOB_EG[4] * rook + _MOB_EG[5] * queen
     king = min(500, units * units // 4) if attackers >= 2 else 0
-    return mg, eg, king, union
+    return mg, eg, king, union, low
 
 
 
@@ -1435,8 +1448,11 @@ def evaluate(board):
             if USE_EVAL_A5:
                 wa = (((wp & ~_FILE_A) << 7) | ((wp & ~_FILE_H) << 9)) & _FULL
                 ba = ((bp & ~_FILE_A) >> 9) | ((bp & ~_FILE_H) >> 7)
-                wm, we, wka, wu = _mobility(occupied, knights, bishops, rooks, queens, occ_w, ba, bk)
-                bm, be, bka, bu = _mobility(occupied, knights, bishops, rooks, queens, occ_b, wa, wk)
+                wm, we, wka, wu, wl = _mobility(occupied, knights, bishops, rooks, queens, occ_w, ba, bk)
+                bm, be, bka, bu, bl = _mobility(occupied, knights, bishops, rooks, queens, occ_b, wa, wk)
+                if USE_LOWMOB and wl != bl:
+                    mg -= (wl - bl) * LOWMOB_MG
+                    eg -= (wl - bl) * LOWMOB_EG
                 if USE_SAFE_CHECKS and wk is not None and bk is not None:
                     # safe checks (A1 9 Dec): squares any of our pieces attacks from which a check could come
                     # (knight, diagonal or orthogonal rays from the enemy king), not ours and not covered by the enemy
