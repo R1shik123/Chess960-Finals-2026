@@ -250,7 +250,34 @@ def main():
         from core.referee import play_game
         white = BotProcess(path, name="white", stderr=subprocess.DEVNULL)
         black = BotProcess(path, name="black", stderr=subprocess.DEVNULL)
-        r = play_game(white, black, rng.randrange(960), limit, variant=args.variant)
+        # T1 (7c3a): sample each bot process's own peak RSS (VmHWM, Linux /proc) during the game. The old number,
+        # getrusage(RUSAGE_CHILDREN).ru_maxrss, also keeps THIS process's pre-exec high-water mark in each child, and
+        # this process has loaded the bot in sections 3-6 (a fresh module per variant, kept alive by the bot's
+        # gc.disable()), so it read 252-334 MB for a bot that peaks under 100 MB (docs/workers/T1-safety.md P6-P7).
+        import threading
+        peaks, stop = {}, threading.Event()
+
+        def sample_memory():
+            while not stop.is_set():
+                for bp in (white, black):
+                    proc = bp.proc
+                    if proc is not None and proc.poll() is None:
+                        try:
+                            with open(f"/proc/{proc.pid}/status") as fh:
+                                for line in fh:
+                                    if line.startswith("VmHWM:"):
+                                        peaks[proc.pid] = max(peaks.get(proc.pid, 0), int(line.split()[1]))
+                        except (OSError, ValueError):
+                            pass
+                stop.wait(0.05)
+
+        sampler = threading.Thread(target=sample_memory, daemon=True)
+        sampler.start()
+        try:
+            r = play_game(white, black, rng.randrange(960), limit, variant=args.variant)
+        finally:
+            stop.set()
+            sampler.join()
         if any(word in r.reason for word in FAILURE_WORDS):
             say("FAIL", f"{r.result} by {r.reason} after {r.plies} plies: {r.error.strip()[-300:]}")
         else:
@@ -259,9 +286,12 @@ def main():
         level = "FAIL" if slowest > limit + 0.040 else "WARN" if slowest > limit else "OK"
         say(level, f"slowest move on the referee's clock: {slowest:.3f} s ({slowest / limit:.0%} of the limit)")
         try:
-            import resource
-            peak = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
-            peak_mb = peak / (1024 * 1024) if sys.platform == "darwin" else peak / 1024
+            if peaks:                   # Linux: the bot processes' own peak (sampled every 50 ms)
+                peak_mb = max(peaks.values()) / 1024
+            else:                       # no /proc (macOS): the old reading, an upper bound
+                import resource
+                peak = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
+                peak_mb = peak / (1024 * 1024) if sys.platform == "darwin" else peak / 1024
             level = "FAIL" if peak_mb > config.MEMORY_LIMIT_MB else "WARN" if peak_mb > 0.8 * config.MEMORY_LIMIT_MB else "OK"
             say(level, f"peak memory of a bot process: {peak_mb:.0f} MB (limit {config.MEMORY_LIMIT_MB} MB)")
         except ImportError:
