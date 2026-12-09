@@ -467,11 +467,18 @@ class Farm:
                 print(f"[actions] wave {run_id}: retrying missing artifacts {', '.join(missing)}", flush=True)
                 for name in missing:
                     ghapi.gh(*download_args, "-D", str(dest / name), "--name", name, kind="download")
-            results = [json.loads(p.read_text()) for p in dest.glob("results-*/results.json")]
-            good = [res for res in results if res.get("dispatch_key") == dispatch_key
-                    and res.get("mode") == mode and res.get("protocol_value") == value
-                    and res.get("ptnml") and res.get("games")
-                    and 2 * sum(res["ptnml"]) == res["games"][0]]
+            good = []
+            for shard in range(shards):
+                result_path = dest / f"results-{shard}" / "results.json"
+                if not result_path.is_file():
+                    continue
+                res = json.loads(result_path.read_text())
+                expected_opening = (start - 1 + shard * pairs) % self.s["book_size"] + 1
+                if (res.get("dispatch_key") == dispatch_key and res.get("mode") == mode
+                        and res.get("protocol_value") == value and res.get("shard") == shard
+                        and res.get("first_opening") == expected_opening and res.get("ptnml") and res.get("games")
+                        and 2 * sum(res["ptnml"]) == res["games"][0]):
+                    good.append(res)
             failures = 0 if good else failures + 1
             with self.lock:
                 for res in good:
