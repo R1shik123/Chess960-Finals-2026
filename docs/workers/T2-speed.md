@@ -33,7 +33,7 @@ Stack for every row: CPython 3.11.15 (uv), chess 1.11.2, this sandbox (1 vCPU In
   (plies 10 / 20 / 30 / 40, NODE_LIMIT 1000), get_move at 0.25 s, one imported bot per side, base and S3 alternating
   per position, 3 rounds (tools/t2_game_nodes.py) | total nodes per round and per-position paired ratio (median) |
   reported whatever it shows; under +1% would mean the bench gain may not carry into games (B1 decides)
-- S4 attacked pre-filter (w/t2-attacked-filter; added 12:2x UTC, before measuring it) | Core.attacked builds the
+- S4 attacked pre-filter (w/t2-attacked-filter; added 12:1x UTC, before measuring it) | Core.attacked builds the
   occupancy and does both slider table lookups even when no enemy bishop / rook / queen stands on an empty-board line
   through the square (89,081 calls in the depth-5 bench); testing empty-board alignment first and building the
   occupancy only when a slider is aligned gives the same answers faster | (a) old vs new Core.attacked on every call in
@@ -73,7 +73,7 @@ Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/
   <base> <new> --starts 25 --time 0.25 --rounds 3` (w/t2-tools@9d2b283): 100 positions; nodes per round base/new
   1284480/1295719 (+0.87%), 1191916/1228447 (+3.06%), 1139938/1172858 (+2.89%); pooled +2.23%; median per-position
   ratio over 300 pairs +1.22% -> the bench gain carries into timed moves at about the same size (above the +1% line)
-- 2026-12-09 12:3x UTC S4 w/t2-attacked-filter@ca82c6a vs main@f4d07ec -> (a) `python tools/t2_attacked_equiv.py <base>
+- 2026-12-09 12:1x UTC S4 w/t2-attacked-filter@ca82c6a vs main@f4d07ec -> (a) `python tools/t2_attacked_equiv.py <base>
   <new>` (w/t2-tools@3162e4a): 380,965 attacked calls, 0 mismatches; (a') `s3_parity.py --games 200 --seed 23`:
   23,338 plies, 0 mismatches; (b) bench nodes d5 80642 / d6 167871 identical; (c) selftest 12/12; (d)
   `tools/t2_ab_bench.py --runs 5`: 64065/65270 64330/65628 63568/65142 64489/65239 63833/64909 -> medians 64065 vs
