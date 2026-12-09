@@ -1735,8 +1735,11 @@ class Core:
             two &= piece_targets
             opp &= piece_targets
         # pawn captures, set-wise: towards the a-file, then towards the h-file
-        for att, d in (((((pawns & ~_FILE_A) << 7) if c == 0 else (pawns & ~_FILE_A) >> 9) & opp, 7 if c == 0 else -9),
-                       ((((pawns & ~_FILE_H) << 9) if c == 0 else (pawns & ~_FILE_H) >> 7) & opp, 9 if c == 0 else -7)):
+        if c == 0:
+            caps = ((((pawns & ~_FILE_A) << 7) & opp, 7), (((pawns & ~_FILE_H) << 9) & opp, 9))
+        else:
+            caps = ((((pawns & ~_FILE_A) >> 9) & opp, -9), (((pawns & ~_FILE_H) >> 7) & opp, -7))
+        for att, d in caps:
             while att:
                 al = att & -att
                 t = al.bit_length() - 1
@@ -1771,27 +1774,57 @@ class Core:
                 t = l.bit_length() - 1
                 two ^= l
                 ap((t - 2 * step) | t << 6 | 98304)
-        for pt in (2, 3, 4, 5, 6):
-            pcs = b[pt]
-            while pcs:
-                l = pcs & -pcs
-                f = l.bit_length() - 1
-                pcs ^= l
-                if pt == 2:
-                    a = _NA[f]
-                elif pt == 3:
-                    a = _DA[f][occ & _DM[f]]
-                elif pt == 4:
-                    a = _RQA[f][occ & _RQM[f]]
-                elif pt == 5:
-                    a = _DA[f][occ & _DM[f]] | _RQA[f][occ & _RQM[f]]
-                else:
-                    a = _KA[f]
-                a &= tgt if pt == 6 else piece_targets
-                while a:
-                    al = a & -a
-                    a ^= al
-                    ap(f | (al.bit_length() - 1) << 6)
+        # one loop per piece type, in the order knights, bishops, rooks, queens, king (the move order matters)
+        pcs = b[2]                                  # knights
+        while pcs:
+            l = pcs & -pcs
+            f = l.bit_length() - 1
+            pcs ^= l
+            a = _NA[f] & piece_targets
+            while a:
+                al = a & -a
+                a ^= al
+                ap(f | (al.bit_length() - 1) << 6)
+        pcs = b[3]                                  # bishops
+        while pcs:
+            l = pcs & -pcs
+            f = l.bit_length() - 1
+            pcs ^= l
+            a = _DA[f][occ & _DM[f]] & piece_targets
+            while a:
+                al = a & -a
+                a ^= al
+                ap(f | (al.bit_length() - 1) << 6)
+        pcs = b[4]                                  # rooks
+        while pcs:
+            l = pcs & -pcs
+            f = l.bit_length() - 1
+            pcs ^= l
+            a = _RQA[f][occ & _RQM[f]] & piece_targets
+            while a:
+                al = a & -a
+                a ^= al
+                ap(f | (al.bit_length() - 1) << 6)
+        pcs = b[5]                                  # queens
+        while pcs:
+            l = pcs & -pcs
+            f = l.bit_length() - 1
+            pcs ^= l
+            a = (_DA[f][occ & _DM[f]] | _RQA[f][occ & _RQM[f]]) & piece_targets
+            while a:
+                al = a & -a
+                a ^= al
+                ap(f | (al.bit_length() - 1) << 6)
+        pcs = b[6]                                  # king
+        while pcs:
+            l = pcs & -pcs
+            f = l.bit_length() - 1
+            pcs ^= l
+            a = _KA[f] & tgt
+            while a:
+                al = a & -a
+                a ^= al
+                ap(f | (al.bit_length() - 1) << 6)
         if checked_king is None and not captures_only and self.castle & (_R1 if c == 0 else _R8):
             self._castles(ap, c, occ)
         return out
