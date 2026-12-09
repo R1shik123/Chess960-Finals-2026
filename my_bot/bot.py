@@ -153,6 +153,9 @@ USE_MOPUP2 = True          # A1 9 Dec: lone-king mates: no 50-move fade + steepe
 MOPUP_EDGE = 40
 MOPUP_DIST = 20
 MOPUP_CORNER = 60          # bishop + knight: pull the lone king toward a corner of the bishop's colour
+NMP_EVAL_DIV = 0           # A1 9 Dec: null-move R += min((static - beta) // NMP_EVAL_DIV, 3); 0 = off (try 200)
+USE_SQUARE = False         # A1 9 Dec: rule-of-the-square bonus for unstoppable passers in pawn endings
+SQUARE_BONUS = 500
 USE_DEVDEF = False        # E7: development deficit (opponent's developed minors - own >= 2), squared
 DEVDEF = 3
 USE_EVAL_A4 = True
@@ -1259,6 +1262,35 @@ def _threats(minors, majors, occ_w, occ_b, wa, ba, wu, bu, wk, bk):
     return s + HANGING * (hang_b.bit_count() - hang_w.bit_count())
 
 
+def _unstoppable(wk, bk, wpass, bpass, occ_w, occ_b, pieces, white):
+    """A1 9 Dec, rule of the square: when one side has only king + pawns, a passed pawn of the other side with a clear
+    path that the defending king cannot catch (counting who is to move) gets SQUARE_BONUS in the endgame. If both sides
+    have one, only the side that promotes first gets it. White's point of view."""
+    occ = occ_w | occ_b
+    dw = db = 99
+    if wpass and not pieces & occ_b:
+        for sq in chess.scan_forward(wpass):
+            r, f = sq >> 3, sq & 7
+            d = 7 - r - (r == 1)                                   # moves to promote (double step from rank 2)
+            if chess.BB_FILES[f] & ~((1 << (sq + 8)) - 1) & occ:   # something stands in front
+                continue
+            if chess.square_distance(bk, 56 + f) - (not white) > d and d < dw:
+                dw = d
+    if bpass and not pieces & occ_w:
+        for sq in chess.scan_forward(bpass):
+            r, f = sq >> 3, sq & 7
+            d = r - (r == 6)
+            if chess.BB_FILES[f] & ((1 << (sq - 7)) - 1) & occ:    # squares below it on its file
+                continue
+            if chess.square_distance(wk, f) - white > d and d < db:
+                db = d
+    if dw == db == 99:
+        return 0
+    tw = 2 * dw - white if dw < 99 else 999                        # ply at which each side would promote
+    tb = 2 * db - (not white) if db < 99 else 999
+    return SQUARE_BONUS if tw < tb else (-SQUARE_BONUS if tb < tw else 0)
+
+
 def _passer_king(wk, bk, wpass, bpass, occ_w, occ_b):
     """E2, white's view (endgame): a passed pawn is worth more with the enemy king far from its stop
     square and our king near; a blocked stop square halves the pawn's own bonus."""
@@ -1477,6 +1509,8 @@ def evaluate(board):
 
         if USE_PASSER_KING and USE_EVAL_A4 and (wpass or bpass):
             eg += _passer_king(wk, bk, wpass, bpass, occ_w, occ_b)
+        if USE_SQUARE and (wpass or bpass):
+            eg += _unstoppable(wk, bk, wpass, bpass, occ_w, occ_b, knights | bishops | rooks | queens, white)
 
     phase = knights.bit_count() + bishops.bit_count() + 2 * rooks.bit_count() + 4 * queens.bit_count()
     if phase > 24:
@@ -3156,6 +3190,8 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
         if (USE_NMP and depth >= NMP_MIN_DEPTH and static >= beta and c.stack and c.stack[-1][0]
                 and (t[2] | t[3] | t[4] | t[5]) & c.occ[side]):
             r = NMP_BASE + depth // NMP_DIV
+            if NMP_EVAL_DIV:                    # A1 9 Dec: reduce more the further the static eval is above beta
+                r += min((static - beta) // NMP_EVAL_DIV, 3)
             # DIAG: DIAG_STATS[19] += 1
             c.make_null()
             PATH.append(key)
