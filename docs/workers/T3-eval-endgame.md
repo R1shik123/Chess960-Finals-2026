@@ -13,9 +13,32 @@ Data note: tools/books/conversion_audit.epd was built from the data-branch archi
 (MANIFEST starts=all, so holdout starts too) and include Stockfish games. This chat uses it as a diagnostic only;
 fits and choices use our own self-play on tuning starts (calib runs, YslStart in tools/books/starts_tune.txt).
 ## Pre-registered (before measuring)
-- (none yet: every check is written here before it runs)
+- P1 OCB scale (lanes.md row "Evaluation knowledge: ... conversion", B1, planned). NOTE: this line was written at 11:27
+  UTC, AFTER the fit run below (my error). The fit procedure was fixed in tools/t3/fit_scale.py before it ran and
+  nothing was changed after seeing it; the gates G1-G4 are registered here before they run. | Hypothesis: in
+  opposite-coloured-bishop endings with no other pieces, main's eval is overconfident; scaling the score by
+  OCB_SCALE / 64 fitted on our own data calibrates it. | Setting: USE_OCB_SCALE on, OCB_SCALE 20 (fit-half argmin;
+  never re-chosen). | Checks: G1 `tools/tune.py --check` 2000/2000 off and on (copy with the flag on); G2 bench nodes
+  off and on; G3 WAC 300 at 10,000 nodes, on vs off; G4 current engine: from the first OCB-only position with
+  |eval| >= 100 of each tuning-start self-play game, main vs main at 4,000 nodes a move to the game's 200-ply cap;
+  favoured side's score vs sigmoid of its eval off / on. | Thresholds: G1 exact; G2 identical with the flag off;
+  G3 <= 2 positions differ; G4 descriptive (a favoured score >= 0.70 means the 5-Dec labels look stale: reported,
+  value unchanged).
 ## Trials (every one, failures too)
-- (none yet)
+- 2026-12-09 11:20 UTC main e9f1bfc (same code on w/t3-ocb-scale@289a3fb), exploratory MEASURE:
+  `python tools/t3/endgame_classes.py` -> 2,340 tuning-start self-play games (data-branch calib runs); favoured side's
+  score vs sigmoid(0.00533 x |eval|), first position per game with |eval| >= 150: OCB only 0.544 vs 0.776 (45 g, 69%
+  draws); pawnless diff <= 300 0.683 vs 0.839 (63 g); pawnless diff > 300 0.874 vs 0.985 (131 g); OCB + equal R/Q
+  0.716 vs 0.749 (197 g); rook ending 0.783 vs 0.785 (267 g); pawn ending 0.859 vs 0.814 (230 g) -> overconfident:
+  OCB only and small pawnless; underconfident: pawn endings.
+- 2026-12-09 11:22 UTC same, diagnostic: `python tools/t3/cap_draws.py` -> 239 / 2,340 games are 200-ply draws; at
+  ply 199: 115 level, 55 lone king (A1's mop-up lane), 41 strong side with pawns, 22 strong side without pawns, 6 OCB.
+  `python tools/t3/cap_draws.py --sf` (diagnostic only) -> vs SF1320 / ladder-1400 we score 0.912 / 0.906 with 1 / 3
+  cap draws while >= +3 material -> no separate ply-200 item from this chat.
+- 2026-12-09 11:24 UTC w/t3-ocb-scale@30cc3ce `python tools/t3/fit_scale.py` -> 3,383 OCB-only positions / 50 games
+  (fit half 23 g, validation half 27 g), K 0.00485 (flag off, 57,079 positions); game-weighted Brier, fit half
+  0.10464 at 64 (off) -> 0.07671 at 20 (argmin); validation half 0.09470 -> 0.06973 at 20 (its own min 0.06934 at
+  16); parity exact_eval == evaluate 3383/3383 at 20 -> OCB_SCALE 20.
 ## Ready for owners
 - (none yet)
 ## Asks
