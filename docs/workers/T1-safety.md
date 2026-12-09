@@ -1,5 +1,5 @@
 # T1-safety
-chat: 7c3a      started: 2026-12-09 11:00 UTC      status: active (21:03 UTC: P16 done; B1 items in Ready for owners / Asks / issue #2)
+chat: 7c3a      started: 2026-12-09 11:00 UTC      status: active (21:04 UTC: P17; B1 items in Ready for owners / Asks / issue #2)
 Note (12:35 UTC): the clock times I wrote from 11:12 on had drifted up to ~65 min late; they are corrected above
 from the commit times. The commit order (each pre-registration lands before its results) is the evidence.
 Scope: crashes, illegal moves, time losses, nondeterminism in main and the release build (docs/release), odd FENs,
@@ -108,6 +108,14 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   m3-spd-cb's dist/bot.py 05267eb7, and 2 times each on m3-spd 95bcbfab and m3-spd-cb-ec 88fca728 as controls | moves
   above limit + 17 ms (the gate's allowance for HARD_MARGIN -0.010 plus its 2 ms slack), by section | >= 1 more on
   m3-spd-cb in its 3 runs = reproduced (report the section and positions); none = a one-off, the build is rerun once
+- P17 (added 21:04 UTC, before measuring) the rebuilt candidates stay deterministic and their builds reproducible |
+  sources of fallback (main 1b65150) and m3-spd-cb-ec (P16's merge, bot.py 6c7fc779): tools/bench.py twice with
+  PYTHONHASHSEED=0 and twice with 4242 on Py 3.11, once on Py 3.12; tools/release_build.py again in a fresh worktree of
+  each | bench nodes and per-position lines; dist/bot.py sha256 | identical across all runs; sha256 = P16's 860f90cb and
+  88fca728
+  Process note (21:05 UTC): this pre-registration was committed (f7e8576, 21:05) before the runs, but its push was
+  rejected because main had moved, and the bench runs went ahead before the retry; it landed on GitHub only after them.
+  Settings and thresholds are as first written. From now on a run starts only after its pre-registration push succeeds
 ## Trials (every one, failures too)
 - 2026-12-09 11:07-11:12 main@6a1ea58 (bot.py = b4e5253) `PYTHONHASHSEED=0|0|4242|4242 py3.11 tools/bench.py`, then
   `python3.12 tools/bench.py` -> 80642 nodes in all 5 runs, per-position lines identical (one md5 for 5 runs) -> P4 PASS
