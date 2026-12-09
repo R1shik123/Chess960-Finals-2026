@@ -39,7 +39,7 @@ Teammates: `FARM_REPO=<you>/YSL-TWIZZY-IITB-CHESSBOT-EDITION` runs the farm on y
 | Evaluation knowledge: overloaded defender, safe mobility for attacked majors, passed-pawn races, conversion near ply 200 | B1 | planned (conversion: tools/books/conversion_audit.epd) |
 | F1-F4 structure terms | A1 fitted | parked (held-out -0.2%, weights tiny) |
 | Q9 mate-threat extension, Q7 win contempt on current main; S6 one-reply extension | B1 (Ishan out) | planned |
-| One Texel round with tools/loop_round.py, labels at 16,000 nodes | Ishan (training), B1 (R4 and release) | Round 8 stopped at 0.25 s after a B time forfeit. A undecided. No W candidate qualified. |
+| One Texel round with tools/loop_round.py, labels at 16,000 nodes | Ishan (training), B1 (R4 and release) | Original Round 8 stopped after a B time forfeit. Rishik authorized fresh trials on Ishan's fork under the same gates. |
 | Scoreboard: SF2100 / SF2300 at 0.20 / 0.25 / 0.5 s after merges; Codex #18 SF2100 / SF2400 paired checks | B1 | planned (after merges) |
 | Game review protocol: fixed tools, 24-pair refresh per clock, steps 2-4 (tools/review_steps.py) | B1 | running (0.5 s scan, then steps) |
 | Data: self-play 12,000 games at 4,000 nodes (runners, datagen batch 48140434297); decision dataset; 807k salvage; curation; blunder suite | B1 | generating / planned |
