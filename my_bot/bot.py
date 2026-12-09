@@ -92,7 +92,8 @@ IIR_DEPTH = 4
 USE_ASP = True
 USE_NMP = True
 USE_LMR = True
-R2_PARAMS = {}       # R2a: Round 2 values (time_limit >= 0.45 s) of the SPSA parameters: name -> value
+R2_PARAMS = {"LMR_BASE": 0.8917, "LMR_DIV": 2.4876, "LMR_SHALLOW": 4, "RFP_MARGIN": 107, "FUT_MARGIN": 132,
+             "NMP_BASE": 3}  # R2a: Round 2 values (time_limit >= 0.45 s); CLOP r2 winner, 0.5 s H1 +21.6 +/- 13.6
 POLICY_CLOCK = None       # replays / tests only: the clock whose policy applies (R2 overlay, verifier); None = time_limit
 USE_TT_KEEP = True   # an UPPER-bound store keeps the slot's old move for the same position (D1, night 2)
 USE_RFP = True
