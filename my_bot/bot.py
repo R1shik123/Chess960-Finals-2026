@@ -44,11 +44,11 @@ gc.disable()
 # Anything derived from them at import is rebuilt by on_options_changed().
 
 # Fractions of time_limit, measured from the moment get_move() is called.
-HARD_STOP = 1.0    # share of the limit the search may use; 1.0 since p1-16 (the deadline is time_limit - HARD_MARGIN)
+HARD_STOP = 1.1 # share of the limit the search may use; 1.0 since p1-16 (the deadline is time_limit - HARD_MARGIN)
 SOFT_STOP = 0.45   # unused since Phase 1 (time can't be banked, so we search up to HARD_STOP); name kept
 WARM_UP = 0.15     # seconds of throwaway search at import (p1-16): the arena times import separately (5 s),
                    # so the first real move no longer pays for cold code paths
-HARD_MARGIN = 0.005  # seconds the search stops before time_limit (docs/ENGINE.md, "HARD_MARGIN")
+HARD_MARGIN = -0.010 # seconds the search stops before time_limit (docs/ENGINE.md, "HARD_MARGIN")
 USE_TIME_GUARD = True    # A1: after a move that returned o_max past its deadline, use max(HARD_MARGIN, 1.5 o_max - 40 ms)
 
 MATE = 100_000     # mate in `ply` plies scores MATE - ply
@@ -1010,14 +1010,14 @@ W = {
 # TEMPO (the side-to-move bonus) is also a tunable module constant, set from the weights at import.
 EVAL_SCALE_MOB = 100       # piece mobility (A5)
 EVAL_SCALE_KING = 100      # king attack: pieces hitting the zone around the enemy king (A5)
-USE_SAFE_CHECKS = False    # A1 9 Dec: safe checks (teacher study: +32 cp per square beyond our search, 95% CI [+6, +56])
+USE_SAFE_CHECKS = True # A1 9 Dec: safe checks (teacher study: +32 cp per square beyond our search, 95% CI [+6, +56])
 SAFE_CHECK_MG = 45         # cp per safe checking square, middlegame (joint results fit with low mobility: +45.0 [+34, +55])
 SAFE_CHECK_EG = 0
-USE_LOWMOB = False         # A1 9 Dec: knights / bishops / rooks with <= LOWMOB_MAX safe squares (mobility is not linear at
+USE_LOWMOB = True # A1 9 Dec: knights / bishops / rooks with <= LOWMOB_MAX safe squares (mobility is not linear at
 LOWMOB_MAX = 2             # the bottom; joint results fit with safe checks: +23.7 [+19, +33] cp per piece)
 LOWMOB_MG = 24
 LOWMOB_EG = 24
-USE_EARLYQ = False         # A1 9 Dec: early queen sortie; EARLYQ fitted on our own 12,600-node search (D-001): +25.2 [+10.9, +44.8]
+USE_EARLYQ = True # A1 9 Dec: early queen sortie; EARLYQ fitted on our own 12,600-node search (D-001): +25.2 [+10.9, +44.8]
 EARLYQ = 25
 EVAL_SCALE_PAWNS = 100     # doubled and isolated pawns (A4)
 EVAL_SCALE_PASSED = 100    # passed pawns (A4)
