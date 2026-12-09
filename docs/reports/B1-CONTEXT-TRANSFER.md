@@ -1,6 +1,7 @@
 # B1 CONTEXT TRANSFER — YSL TWIZZY, Chessbot League 2026 (written Thu 10 Dec 2026 ~01:50 IST)
 
 Read this first if you are taking over as B1 (builder). Everything needed to continue is here or linked.
+The bot itself (architecture, full history, rejected ideas, lessons): ~/bc/BOT-HISTORY-AND-BEST.md (repo docs/reports/).
 
 ## 1. Who / what / deadlines
 - Team YSL TWIZZY (Rishik Siripurapu, Ishan). IIT Bombay Quant Club Chessbot League. Only `my_bot/bot.py` is
