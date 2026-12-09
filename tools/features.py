@@ -126,6 +126,8 @@ def endgame_parameters(bot):
         extras["ocb"] = bot.OCB_SCALE
     if getattr(bot, "USE_PAWNLESS_SCALE", False):         # T3: no pawns, small nominal material difference
         extras["pawnless"] = bot.PAWNLESS_SCALE
+    if getattr(bot, "USE_NOPAWN_SCALE", False):           # T3: the side ahead has no pawns, the other has some
+        extras["nopawn"] = bot.NOPAWN_SCALE
     return (passer_king, mop_up, extras) if extras else (passer_king, mop_up)
 
 
@@ -173,6 +175,28 @@ def _pawnless_scale(board, sections, endgame_terms):
     extras = endgame_terms[2] if len(endgame_terms) > 2 else {}
     if "pawnless" in extras and "A8" in sections and pawnless_small(board):
         return extras["pawnless"]
+    return None
+
+
+def nopawn_class(board):
+    """T3: some side has no pawns but a piece while the other side has pawns (the scale needs that side ahead)."""
+    for strong in (chess.WHITE, chess.BLACK):
+        if (not board.pawns & board.occupied_co[strong] and board.pawns & board.occupied_co[not strong]
+                and board.occupied_co[strong] & ~board.kings):
+            return True
+    return False
+
+
+def _nopawn_scale(board, sections, endgame_terms, score):
+    """T3: NOPAWN_SCALE in 64ths when the side `score` (white's view, after A8 and the other T3 scales) favours has no
+    pawns but a piece and the other side has pawns; None otherwise."""
+    extras = endgame_terms[2] if len(endgame_terms) > 2 else {}
+    if "nopawn" not in extras or "A8" not in sections or not score:
+        return None
+    strong = chess.WHITE if score > 0 else chess.BLACK
+    if (not board.pawns & board.occupied_co[strong] and board.pawns & board.occupied_co[not strong]
+            and board.occupied_co[strong] & ~board.kings):
+        return extras["nopawn"]
     return None
 
 
@@ -427,6 +451,9 @@ def exact_eval(board, weights=W, sections=SECTIONS, threats=None, endgame_terms=
     pawnless = _pawnless_scale(board, sections, endgame_terms)
     if pawnless is not None:
         score = _truncate(score * pawnless, 64)
+    nopawn = _nopawn_scale(board, sections, endgame_terms, score)
+    if nopawn is not None:
+        score = _truncate(score * nopawn, 64)
     return (score if board.turn else -score) + weights["TEMPO"]
 
 
@@ -450,6 +477,11 @@ def trace(board, sections=SECTIONS, threats=None, weights=W, endgame_terms=(None
     ocb = _ocb_scale(board, sections, endgame_terms)
     pawnless = _pawnless_scale(board, sections, endgame_terms)
     scale = fade / 100 * (1 if ocb is None else ocb / 64) * (1 if pawnless is None else pawnless / 64)   # T3
+    extras = endgame_terms[2] if len(endgame_terms) > 2 else {}
+    if "nopawn" in extras and nopawn_class(board):    # T3: its sign comes from the exact score
+        exact = exact_eval(board, weights, sections, threats, endgame_terms) - weights["TEMPO"]
+        nopawn = _nopawn_scale(board, sections, endgame_terms, exact if board.turn else -exact)
+        scale *= 1 if nopawn is None else nopawn / 64
     offset = ((attack * phase + passer * (MAX_PHASE - phase)) / MAX_PHASE + threat + mop_up) * scale
     return (
         [INDEX[name] for name in names], [mg.get(name, 0) for name in names],

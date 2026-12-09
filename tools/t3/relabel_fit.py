@@ -19,7 +19,7 @@ import chess
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _common import load_bot, resolve_bot  # noqa: E402
-from features import ocb_only, pawnless_small  # noqa: E402
+from features import ocb_only, pawnless_small, _nopawn_scale  # noqa: E402
 from t3.archive import unique_tuning_games  # noqa: E402
 from t3.playout import play  # noqa: E402
 
@@ -47,7 +47,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("mode", choices=("play", "fit"))
     ap.add_argument("--bot", default="my_bot")
-    ap.add_argument("--cls", default="ocb", choices=sorted(CLASSES))
+    ap.add_argument("--cls", default="ocb", choices=sorted(CLASSES) + ["nopawn"])
     ap.add_argument("--flag", default="USE_OCB_SCALE")
     ap.add_argument("--param", default="OCB_SCALE")
     ap.add_argument("--every", type=int, default=10)
@@ -63,7 +63,12 @@ def main():
     path = resolve_bot(args.bot)
     bot = load_bot(path)
     setattr(bot, args.flag, False)
-    todo = positions(bot, CLASSES[args.cls], args.every, args.min, args.cap)
+    if args.cls == "nopawn":        # membership needs the sign of the (flag-off) score: white's view
+        member = lambda b: _nopawn_scale(b, ("A8",), (None, None, {"nopawn": 1}),
+                                         (lambda e: e if b.turn else -e)(bot.evaluate(b))) is not None
+    else:
+        member = CLASSES[args.cls]
+    todo = positions(bot, member, args.every, args.min, args.cap)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     rows = [json.loads(line) for line in out.read_text().splitlines()] if out.exists() else []

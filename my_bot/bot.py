@@ -159,6 +159,8 @@ USE_OCB_SCALE = False     # T3 (improver 78cd): opposite-coloured bishops and no
 OCB_SCALE = 32            # ... the score is multiplied by OCB_SCALE / 64 (tools/t3/relabel_fit.py, our self-play)
 USE_PAWNLESS_SCALE = False  # T3 (78cd): no pawns, both sides keep a piece, nominal material within 3 pawns:
 PAWNLESS_SCALE = 24       # ... the score is multiplied by PAWNLESS_SCALE / 64 (tools/t3/relabel_fit.py)
+USE_NOPAWN_SCALE = False  # T3 (78cd): the side the score favours has no pawns (but a piece), the other has pawns:
+NOPAWN_SCALE = 64         # ... the score is multiplied by NOPAWN_SCALE / 64 (tools/t3/relabel_fit.py)
 USE_EVAL_A4 = True
 USE_EVAL_A5 = True
 USE_EVAL_A6 = True
@@ -1502,6 +1504,12 @@ def evaluate(board):
                  + 9 * ((queens & occ_w).bit_count() - (queens & occ_b).bit_count()))
             if -3 <= d <= 3:
                 s = score * PAWNLESS_SCALE
+                score = s // 64 if s >= 0 else -(-s // 64)
+        # T3: the side the score favours has no pawns but keeps a piece, and the other side has pawns
+        if USE_NOPAWN_SCALE and score and STANDARD:
+            strong, weak = (occ_w, occ_b) if score > 0 else (occ_b, occ_w)
+            if not pawns & strong and pawns & weak and strong & ~kings:
+                s = score * NOPAWN_SCALE
                 score = s // 64 if s >= 0 else -(-s // 64)
     if _EVAL_EXTRAS and type(board) is not Core:
         mg, eg = _variant_terms(board)
