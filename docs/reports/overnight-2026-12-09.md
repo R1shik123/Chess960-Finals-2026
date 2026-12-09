@@ -89,3 +89,15 @@ Base = current main (dc49c41 lineage). Nothing undecided at Fri 06:00 IST ships.
 - Confirmation: FINAL=1 build + T1 suites + A/B vs main release e02cce6b at both clocks, >= 3,000 games each, lower 95%
   bound > -10 Elo, 0 extra time losses. On failure drop the newest non-exact item and re-confirm.
   Fallback: main release e02cce6b (kit 89463e3d with README).
+
+## Hand-off (Wed 9 Dec ~20:00 IST, laptop closed)
+- Main 926fa97 = Stack-1 + README + time10. Release 860f90cb (63,464 B, --allow-past-limit-ms 15); kit
+  dist/ysl_twizzy_926fa97_kit.zip sha256 d35d1c343e011464... (validate PASSED). Not yet confirmed by the final A/B.
+- Confirmed fallback: main e716f0c release e02cce6b, kit ysl_twizzy_e716f0c_kit.zip sha256 89463e3d...
+- Running on GitHub when the laptop closed (results collect on resume): speed bundle sp-025/05, mop-up 3 m3-025/05,
+  pack-m3-025, lazy-05, ec-025/05, cbishop-s1-025, tempo14-025, nmpev-025/05, square-025, c20-self, buildA3-05,
+  t10main-smoke025/05; CLOPs t0_qs, r2_qs, lazyM025.
+- Resume everything: bash ~/bc/RESUME-B1.sh (copy: docs/reports/b1-resume-2026-12-09.sh). Farm state is saved per
+  wave; no games are lost.
+- Next steps: merge speed bundle + m3 on non-regression pass; H1-only extras; final A/B of the finalist build vs
+  e02cce6b at both clocks (>= 3,000 g, lower bound > -10, 0 extra time losses) before Fri 06:00 IST.
