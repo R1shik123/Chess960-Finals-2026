@@ -126,3 +126,17 @@ When a CLOP finishes: confirmation SPRT (0.25 values [0,10] at 0.25 on main; r2 
 6. Thu 19:30: freeze fallback ZIP + table (one row per candidate: switches, base, games, Elo +/-, LLR, time losses,
    decision). `bash tools/orders/a1-freeze.sh` rebuilds candidates with hashes.
 7. Fri 06:00: finalist confirmation A/B (section 4), then kit + validate + sha256 + notification to Rishik.
+
+## 9. A1 deltas, Thu 03:50 IST (supersede earlier A1 messages where they differ)
+- FINALIST at Fri 06:00: `bash tools/orders/a1-finalist.sh m3-spd-x [USE_CORNER_BISHOP=True] [NMP_EVAL_DIV=200]
+  [USE_SQUARE=True] [W:TEMPO=14]` on main >= 8d597a7. m3-spd-x = main + m3 + TESTED speed bundle (release c0d4d1f0) +
+  corner bishop + nmpev/square code, all OFF (bench 83371 = m3). Pass ONLY H1 items; drop m3 / speed lines for any
+  item that ends H0. TEMPO goes in as W:TEMPO=14 (edits W). Script runs FINAL=1, all gates, mate test, prints hashes.
+- release_build.py derives the timing allowance from HARD_MARGIN (main 91f7605): no --allow-past-limit-ms flag needed.
+- Lazy qsearch, only if lazy-05 passes: merge p1/a1-lazy-r2 (b3abb42) = USE_LAZY / LAZY_MARGIN in R2 lists +
+  R2_PARAMS {USE_LAZY: True, LAZY_MARGIN: 254} (off at 0.25 s, verified).
+- Do NOT merge T3's w/t3-square (same names as A1's USE_SQUARE under test; weaker).
+- Since main b33b283, 0.5 s option tests on R2 keys (FUT_MARGIN / LMR_* / NMP_BASE / RFP_MARGIN) work; before it they
+  were silently replaced by R2 values. Checked: tempo14-05 (TEMPO not set by R2_PARAMS), nmpev-05, lazy-05 are valid.
+- Optional if runners idle: ROOT_NODE_ORDER=1 at 0.5 s [0,10] on p1/a1-tune05b (3896c21). No more CLOPs.
+- Eval cache (ec-025 -10.8) expected to drop; not in m3-spd-x.
