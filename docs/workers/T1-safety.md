@@ -1,5 +1,5 @@
 # T1-safety
-chat: 7c3a      started: 2026-12-09 11:00 UTC      status: active (21:04 UTC: P17; B1 items in Ready for owners / Asks / issue #2)
+chat: 7c3a      started: 2026-12-09 11:00 UTC      status: active (21:08 UTC: P17 done; B1 items in Ready for owners / Asks / issue #2)
 Note (12:35 UTC): the clock times I wrote from 11:12 on had drifted up to ~65 min late; they are corrected above
 from the commit times. The commit order (each pre-registration lands before its results) is the evidence.
 Scope: crashes, illegal moves, time losses, nondeterminism in main and the release build (docs/release), odd FENs,
@@ -246,6 +246,11 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   plies, slowest 0.518 s, memory 88 MB
 - core.checks.scan() on A1's fixed p1/a1-r2-generic f60f159 -> only the source-size error: globals() is gone
   -> P16 PASS for all six candidates
+- 2026-12-09 21:05-21:08 P17 `PYTHONHASHSEED=0|0|4242|4242 py3.11 tools/bench.py`, then `python3.12 tools/bench.py` ->
+  fallback: 80642 nodes in all 5 runs, per-position lines identical (one md5 for 5 runs, the same as P4's main);
+  m3-spd-cb-ec: 83371 nodes in all 5, per-position lines identical. Fresh worktrees, merged and built again ->
+  fallback source 9270f750, release 860f90cb, 63,464 bytes; m3-spd-cb-ec source 6c7fc779, release 88fca728, 65,146
+  bytes: byte-identical to P16 -> P17 PASS
 ## Ready for owners
 - B1 / A3: w/t1-oddpos@a5c4683, w/t1-fault@9ec6155, w/t1-memprobe@7041dfa, w/t1-ep-repro@2264c28: four tools/-only
   scripts (never submitted, no play change) for checking the final dist/bot.py before the upload:
