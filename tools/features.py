@@ -126,6 +126,8 @@ def endgame_parameters(bot):
         extras["ocb"] = bot.OCB_SCALE
     if getattr(bot, "USE_PAWNLESS_SCALE", False):         # T3: no pawns, small nominal material difference
         extras["pawnless"] = bot.PAWNLESS_SCALE
+    if getattr(bot, "USE_SQUARE", False):                 # T3: rule of the square in pure pawn endings
+        extras["square"] = bot.SQUARE_BONUS
     return (passer_king, mop_up, extras) if extras else (passer_king, mop_up)
 
 
@@ -146,6 +148,38 @@ def ocb_only(board):
     return bool(not (board.knights | board.rooks | board.queens) and bishops.bit_count() == 2
                 and bishops & board.occupied_co[True] and bishops & board.occupied_co[False]
                 and (bishops & chess.BB_LIGHT_SQUARES).bit_count() == 1)
+
+
+def _uncatchable(passers, enemy_king, occupied, white, enemy_to_move):
+    for square in passers:
+        queening = (56 if white else 0) | (square & 7)
+        moves = 7 - (square >> 3) if white else square >> 3
+        if moves == 6:
+            moves = 5
+        if (chess.between(square, queening) | chess.BB_SQUARES[queening]) & occupied:
+            moves += 1
+        if chess.square_distance(enemy_king, queening) - enemy_to_move > moves:
+            return True
+    return False
+
+
+def square_rule(board, passers=None):
+    """T3, white's view: +1 when only white has a passer the black king can't catch (pure pawn ending), -1 for black."""
+    if board.knights | board.bishops | board.rooks | board.queens:
+        return 0
+    wk, bk = board.king(chess.WHITE), board.king(chess.BLACK)
+    if wk is None or bk is None:
+        return 0
+    if passers is None:
+        passers = {color: [s for s in board.pieces(chess.PAWN, color)
+                            if not board.pieces_mask(chess.PAWN, not color) & PASSED[color][s]] for color in (True, False)}
+    w = _uncatchable(passers[True], bk, board.occupied, True, int(not board.turn))
+    b = _uncatchable(passers[False], wk, board.occupied, False, int(board.turn))
+    return (1 if w else -1) if w != b else 0
+
+
+def square_fires(board):
+    return square_rule(board) != 0
 
 
 def pawnless_small(board):
@@ -241,6 +275,7 @@ def _components(board, sections, threats=None, endgame_terms=(None, None)):
     extras = endgame_terms[2] if len(endgame_terms) > 2 else {}
     lowmob, safe_checks, earlyq = extras.get("lowmob"), extras.get("safe_checks"), extras.get("earlyq")
     low = [0, 0]
+    passers = {chess.WHITE: [], chess.BLACK: []}
     phase = attack = mop_up = passer = 0
     mop_applies = False
     pawn_terms, mobility, shelter, development, endgame = (
@@ -299,6 +334,7 @@ def _components(board, sections, threats=None, endgame_terms=(None, None)):
                     if not own_pawns & ADJACENT[file]:
                         add("isolated")
                     if 1 <= rank <= 6 and not enemy_pawns & PASSED[color][square]:
+                        passers[color].append(square)
                         name = f"passed_{rank}"
                         add(name)
                         if passer_king is not None and king is not None and enemy_king is not None:
@@ -360,6 +396,8 @@ def _components(board, sections, threats=None, endgame_terms=(None, None)):
             cb += 4 if occupied & 0x400000000000 else 1
         attack += cb * corner
         passer += cb * corner
+    if pawn_terms and "square" in extras:                 # T3: rule of the square (eg, white's view)
+        passer += extras["square"] * square_rule(board, passers)
     if mobility and lowmob is not None and low[True] != low[False]:      # A1 pack: low mobility (bot: mg/eg)
         attack -= (low[True] - low[False]) * lowmob[1]
         passer -= (low[True] - low[False]) * lowmob[2]
