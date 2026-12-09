@@ -2,6 +2,14 @@
 
 Newest entry first. Decisions are numbered D-nnn and stay valid until a later entry replaces them.
 
+## 9 Dec 2026 (Wed), 11:00 UTC: improver chats
+
+- D-028 The user is adding about five identical Claude chats. docs/prompts/IMPROVER.md gives them five tracks
+  (safety, pure speed, fitted eval items, finals drill, endgame conversion), a git-push claim lock in
+  docs/workers/, the team's evidence rules (timed farm SPRT on holdout starts decides; pre-registration; no
+  holdout or external labels for fitting; every trial logged) and branch-only delivery to the owners. They cannot
+  read Actions artifacts from a chat sandbox, so decision tests stay with B1 / the user's fork.
+
 ## 9 Dec 2026 (Wed), 10:40 UTC: loop v2 with overfitting rules
 
 Read B2's loop reports: rounds 2, 4, 5 merged (lam 0.25: +58.8, +16.5, +13.4 at stopping); lam 0.5 never moved
