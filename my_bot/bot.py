@@ -3338,13 +3338,18 @@ _R2_BASE = [None]            # the base values while the Round 2 overlay is on
 
 
 def _use_r2(time_limit):
-    """R2a: R2_PARAMS is an overlay: on while time_limit >= 0.45 s, the base values back otherwise (A1)."""
+    """R2a: R2_PARAMS is an overlay: on while time_limit >= 0.45 s, the base values back otherwise (A1).
+    Generic (A1 9 Dec): ANY module-level tunable named in R2_PARAMS takes its 0.5 s value; exactly those names are
+    saved first and restored at 0.25 s. Derived tables (LMR) are rebuilt by on_options_changed()."""
+    g = globals()
     if time_limit >= 0.45 and _R2_BASE[0] is None:
-        _R2_BASE[0] = _r2_values()
-        _r2_set(R2_PARAMS)
+        _R2_BASE[0] = {k: g[k] for k in R2_PARAMS if k in g}
+        g.update({k: v for k, v in R2_PARAMS.items() if k in g})
+        on_options_changed()
     elif time_limit < 0.45 and _R2_BASE[0] is not None:
-        _r2_set(_R2_BASE[0])
+        g.update(_R2_BASE[0])
         _R2_BASE[0] = None
+        on_options_changed()
 
 
 def get_move(board: chess.Board, time_limit: float) -> chess.Move:
