@@ -2,6 +2,7 @@
 
   python tools/t1_oddpos.py --bot dist/bot.py --time 0.25          # one pass (fresh import), one line per position
   python tools/t1_oddpos.py --validate-only                        # only check that every position is a legal board
+  python tools/t1_oddpos.py --set guard --bot dist/bot.py --time 0.25   # P3b: the root draw guard on long histories
 
 Every position goes through the bot's real get_move(board, time_limit) on a chess.Board built the way core/worker.py
 builds it (chess960=True; the long-history boards carry their move stack). Per call: the answer is a chess.Move and
@@ -93,13 +94,21 @@ def boards():
     return out
 
 
+def guard_boards():
+    """P3b: KQ v K with long reversible histories where mate is still reachable, so the root draw guard
+    (score >= GUARD_SCORE) runs after the deadline on top of the search."""
+    return [("guard-kqk-ply150-hm40", walk("8/8/8/4k3/8/8/8/3QK3 w - - 0 56", 40, 41)),
+            ("guard-kqk-ply170-hm70", walk("8/8/8/4k3/8/8/8/3QK3 w - - 0 51", 70, 42))]
+
+
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument("--set", choices=["main", "guard"], default="main", help="main: the 29 P3 boards; guard: P3b")
     ap.add_argument("--bot", default="dist/bot.py")
     ap.add_argument("--time", type=float, default=0.25)
     ap.add_argument("--validate-only", action="store_true")
     a = ap.parse_args()
-    cases = boards()
+    cases = boards() if a.set == "main" else guard_boards()
     bad_boards = [(n, b.fen(), b.status()) for n, b in cases if b.status() != chess.STATUS_VALID or b.is_game_over()]
     if a.validate_only or bad_boards:
         for n, fen, st in bad_boards:
