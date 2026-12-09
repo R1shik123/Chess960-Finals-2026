@@ -40,7 +40,7 @@ Stack for every row: CPython 3.11.15 (uv), chess 1.11.2, this sandbox (1 vCPU In
   bench d5 / d6 and 40 tuning starts at d4; (a') s3_parity.py --games 200 --seed 23; (b)-(d) as S1 | (a) and (a') 0
   mismatches; (b) identical; (c) all pass; (d) median >= +2.0% (expected well under: small single items are logged
   so B1 has per-item numbers if bundling is allowed); anything less is a measured "no"
-- S3c gen-loops on A1's freeze stack, informational, NOT a gate (added 12:4x UTC, before measuring) | gen-loops
+- S3c gen-loops on A1's freeze stack, informational, NOT a gate (added 12:36 UTC, before measuring) | gen-loops
   merges cleanly onto A1's m3-pack-eq candidate (a1-stack.sh's `merge --no-ff`) and keeps its tree | stack = main
   + origin/p1/a1-mopup3 (2d423ac) + origin/p1/a1-evalpack-eq (c541056) with USE_SAFE_CHECKS / USE_LOWMOB / USE_EARLYQ
   on, with vs without origin/w/t2-gen-loops; bench nodes d5 / d6, then `tools/t2_ab_bench.py --runs 5` with those
@@ -83,7 +83,7 @@ Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/
   23,338 plies, 0 mismatches; (b) bench nodes d5 80642 / d6 167871 identical; (c) selftest 12/12; (d)
   `tools/t2_ab_bench.py --runs 5`: 64065/65270 64330/65628 63568/65142 64489/65239 63833/64909 -> medians 64065 vs
   65239 = +1.83% (paired +1.9 +2.0 +2.5 +1.2 +1.7%, consistent) -> measured NO (< +2.0%); not retuned
-- 2026-12-09 12:4x UTC S3c (informational) gen-loops on A1's m3-pack-eq stack -> stacks built with a1-stack.sh's
+- 2026-12-09 12:37 UTC S3c (informational) gen-loops on A1's m3-pack-eq stack -> stacks built with a1-stack.sh's
   `git merge --no-ff --no-edit`: origin/main b8e080a + p1/a1-mopup3 2d423ac (+ w/t2-gen-loops 5e5c6a9) +
   p1/a1-evalpack-eq c541056, all merges clean; bot.py of the two stacks differs by exactly gen-loops' 79 lines; bench
   with --opt USE_SAFE_CHECKS=True USE_LOWMOB=True USE_EARLYQ=True: nodes d5 71057 / d6 172364 on both; m3 alone (no
