@@ -1633,6 +1633,10 @@ def _ratt(s, occ):
     return _RQA[s][occ & _RQM[s]]
 
 
+_DLINE = [_DA[s][0] for s in range(64)]     # empty-board diagonals through s: blockers only shorten them
+_RLINE = [_RQA[s][0] for s in range(64)]    # empty-board rank and file through s
+
+
 class Core:
     """The search's board: bitboards per colour and type, a mailbox, make / unmake with an undo stack, an
     incremental Zobrist key and incremental material + PST sums (mg, eg: White's view, as evaluate() wants)."""
@@ -1675,12 +1679,14 @@ class Core:
         b = self.bb[by]
         if _NA[s] & b[2] or _KA[s] & b[6] or _PA[by ^ 1][s] & b[1]:
             return True
+        d = (b[3] | b[5]) & _DLINE[s]               # only sliders on a line through s can attack it
+        r = (b[4] | b[5]) & _RLINE[s]
+        if not (d or r):
+            return False
         occ = self.occ[0] | self.occ[1]
-        x = b[3] | b[5]
-        if x and _DA[s][occ & _DM[s]] & x:
+        if d and _DA[s][occ & _DM[s]] & d:
             return True
-        x = b[4] | b[5]
-        return bool(x and _RQA[s][occ & _RQM[s]] & x)
+        return bool(r and _RQA[s][occ & _RQM[s]] & r)
 
     def pins(self, side, k):
         """Pieces that alone stand between king square k (of `side`) and an enemy slider: moving one of them,
