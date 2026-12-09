@@ -140,8 +140,8 @@ USE_THREATS = True        # E1: own pieces attacked by enemy pawns; hanging piec
 THREAT_MINOR = 29
 THREAT_MAJOR = 29
 HANGING = 28
-USE_PASSER_KING = False   # E2: passed pawns score by both kings' distance to their stop square
-PASSER_KING = 2
+USE_PASSER_KING = True # E2: passed pawns score by both kings' distance to their stop square
+PASSER_KING = 1
 USE_SHELTER960 = False    # E3: Chess960-aware king shelter
 CASTLE_CENTER = 10        # ... extra per castling right while the king is still on the d or e file
 KFILE_SEMI = 10           # ... king-side file with no own pawn while the enemy has a rook or queen
@@ -149,7 +149,7 @@ KFILE_OPEN = 20           # ... the same file with no pawns at all
 ROOK_TRAPPED = 40         # ... rook behind its own king on the back rank, no castling rights left
 USE_CORRIDOR = False      # E6: pieces standing where castling needs empty squares, per right still held
 CORRIDOR_BLOCK = 6
-USE_MOPUP2 = False         # A1 9 Dec: lone-king mates: no 50-move fade + steeper mop-up (KRK failed to mate in 2 / 6 at 12.6k nodes)
+USE_MOPUP2 = True # A1 9 Dec: lone-king mates: no 50-move fade + steeper mop-up (KRK failed to mate in 2 / 6 at 12.6k nodes)
 MOPUP_EDGE = 40
 MOPUP_DIST = 20
 MOPUP_CORNER = 60          # bishop + knight: pull the lone king toward a corner of the bishop's colour
@@ -1010,10 +1010,10 @@ W = {
 # TEMPO (the side-to-move bonus) is also a tunable module constant, set from the weights at import.
 EVAL_SCALE_MOB = 100       # piece mobility (A5)
 EVAL_SCALE_KING = 100      # king attack: pieces hitting the zone around the enemy king (A5)
-USE_SAFE_CHECKS = False    # A1 9 Dec: safe checks (teacher study: +32 cp per square beyond our search, 95% CI [+6, +56])
+USE_SAFE_CHECKS = True # A1 9 Dec: safe checks (teacher study: +32 cp per square beyond our search, 95% CI [+6, +56])
 SAFE_CHECK_MG = 45         # cp per safe checking square, middlegame (joint results fit with low mobility: +45.0 [+34, +55])
 SAFE_CHECK_EG = 0
-USE_LOWMOB = False         # A1 9 Dec: knights / bishops / rooks with <= LOWMOB_MAX safe squares (mobility is not linear at
+USE_LOWMOB = True # A1 9 Dec: knights / bishops / rooks with <= LOWMOB_MAX safe squares (mobility is not linear at
 LOWMOB_MAX = 2             # the bottom; joint results fit with safe checks: +23.7 [+19, +33] cp per piece)
 LOWMOB_MG = 24
 LOWMOB_EG = 24
