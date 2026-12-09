@@ -14,11 +14,12 @@ ROOT=$(git rev-parse --show-toplevel); WT=/tmp/stack-$NAME; REPORT=$ROOT/runs/or
 mkdir -p "$ROOT/runs/orders"; exec > >(tee "$REPORT") 2>&1
 PY=$(command -v python3.11 || echo /root/.local/bin/python3.11); [ -x "$PY" ] || PY=python3
 SF=${STOCKFISH:-$(command -v stockfish || echo /usr/games/stockfish)}
+COAUTHOR='Co-Authored-By: GPT-6.2 Sol <noreply@anthropic.com>'
 git fetch -q origin
 git worktree remove -f "$WT" 2>/dev/null || true; git branch -D "stack/$NAME" 2>/dev/null || true
 git worktree add -q -b "stack/$NAME" "$WT" "$BASE"; cd "$WT"
 for b in ${BRANCHES[@]+"${BRANCHES[@]}"}; do
-  git -c user.name="stack" -c user.email="stack@local" merge -q --no-ff --no-edit "$b" || { echo "FAIL: merge conflict with $b"; exit 1; }
+  git -c user.name="stack" -c user.email="stack@local" merge -q --no-ff -m "Merge $b into stack/$NAME" -m "$COAUTHOR" "$b" || { echo "FAIL: merge conflict with $b"; exit 1; }
   echo "merged $b"
 done
 for s in ${SWITCHES[@]+"${SWITCHES[@]}"}; do
@@ -44,11 +45,16 @@ open(p, "w").write(s2)
 PYEOF
   echo "switch $(grep -m1 "^$k = " my_bot/bot.py | cut -c1-60)"
 done
-git -c user.name="stack" -c user.email="stack@local" commit -qam "stack $NAME: ${BRANCHES[*]} | ${SWITCHES[*]:-no switches}" || true
+if ! git diff --quiet; then
+  git -c user.name="stack" -c user.email="stack@local" commit -qam "stack $NAME: ${BRANCHES[*]:-base only} | ${SWITCHES[*]:-no switches}" -m "$COAUTHOR"
+fi
 echo; echo "== gates"
 echo "bench: $(python3 tools/bench.py | tail -1)"
 st=$(python3 tools/bench.py --selftest | tail -1); echo "$st"; case "$st" in *"12/12"*) ;; *) echo "FAIL: selftest"; exit 1;; esac
-if [ "${SKIP_MATE:-0}" != 1 ] && grep -q "^USE_MOPUP2 = True" my_bot/bot.py; then python3 tools/a1_train/mate_technique.py my_bot/bot.py 12600 "$SF" | tail -1; fi
+if [ "${SKIP_MATE:-0}" != 1 ] && grep -q "^USE_MOPUP2 = True" my_bot/bot.py; then
+  "$PY" "$ROOT/tools/a1_train/mate_technique.py" my_bot/bot.py 12600 "$SF" --policy 0.25
+  "$PY" "$ROOT/tools/a1_train/mate_technique.py" my_bot/bot.py 29800 "$SF" --policy 0.5
+fi
 if grep -q "^USE_QCHECK_EXTRA = True" my_bot/bot.py; then python3 tools/a1_train/qcheck_extra_test.py my_bot/bot.py | tail -1; fi
 rb=$("$PY" tools/release_build.py ${ALLOW_PAST_LIMIT_MS:+--allow-past-limit-ms $ALLOW_PAST_LIMIT_MS} 2>&1 | tail -1)
 if [ "${rb#release build OK}" = "$rb" ]; then   # one retry: check_bot timing can WARN on a busy machine
