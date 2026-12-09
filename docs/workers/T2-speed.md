@@ -197,6 +197,11 @@ Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/
   (w/t2-tools@00154a6), base / new as S8d: base 300 moves p50 0.2602 s, p90 0.2604, p99 0.2618, max 0.2650, 0 over
   0.265 s; new 300 moves p50 0.2602, p90 0.2603, p99 0.2636, max 0.2742, 1 over 0.265 s; paired new - base median
   -0.01 ms, mean +0.03 ms -> typical moves identical; one tail outlier on new, too few samples to call it (S8g)
+- 2026-12-09 21:2x-21:3x UTC S8g (informational) -> `tools/t2_timing.py <base> <new> --starts 25 --offset 25 --time
+  0.25 --rounds 3` (w/t2-tools@854b42f), twice: batch 1 base max 0.2685 s (1 over 0.265), new max 0.2636 (0), paired
+  mean -0.01 ms; batch 2 base max 0.2638 (0), new max 0.2618 (0), paired mean -0.02 ms. Pooled with S8f, 900 moves a
+  side: 1 move over 0.265 s on each side (base 0.2685, new 0.2742), p50 0.2602 on both, paired means within 0.03 ms
+  -> no timing difference from the bundle; the rare slow moves come from the sandbox, on both sides
 - Reading S3 / S6 / S7 together: their informational checks scatter from -1.5% to +2.5% around the bench results, as
   expected if each is worth about +1-2% under +-2% noise. Only a bundle of all four Core changes (S2 + S3 + S4 + S6)
   would clearly stand out of the noise
