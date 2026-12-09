@@ -153,6 +153,7 @@ USE_MOPUP2 = True          # A1 9 Dec: lone-king mates: no 50-move fade + steepe
 MOPUP_EDGE = 40
 MOPUP_DIST = 20
 MOPUP_CORNER = 60          # bishop + knight: pull the lone king toward a corner of the bishop's colour
+USE_TT_EVAL = False        # A1 9 Dec: pruning (RFP, NMP, futility) uses the TT score when its bound improves the static eval
 USE_DEVDEF = False        # E7: development deficit (opponent's developed minors - own >= 2), squared
 DEVDEF = 3
 USE_EVAL_A4 = True
@@ -3143,17 +3144,24 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
         static = evaluate(c)
     STATIC[ply] = static
     improving = not in_check and ply >= 2 and static > STATIC[ply - 2]
+    ev = static                            # what the pruning decisions use (A1: may be refined by a TT bound)
+    if USE_TT_EVAL and entry is not None and entry[0] == key and static > -INF and not in_check:
+        tv = entry[3]
+        if -MATE_BOUND < tv < MATE_BOUND and entry[1] >= depth - 1:
+            fl = entry[2]
+            if fl == EXACT or (fl == LOWER and tv > static) or (fl == UPPER and tv < static):
+                ev = tv
     prune_ok = not pv and not in_check
     if USE_MTEXT:
         MTP[ply + 1] = MTP[ply]
 
     if prune_ok and abs(beta) < MATE_BOUND:
         if USE_RFP and depth <= RFP_DEPTH:
-            if static - (RFP_MARGIN * depth - (RFP_IMPROVING if improving else 0)) >= beta:
+            if ev - (RFP_MARGIN * depth - (RFP_IMPROVING if improving else 0)) >= beta:
                 # DIAG: DIAG_STATS[21] += 1
-                return static
+                return ev
         t = c.t
-        if (USE_NMP and depth >= NMP_MIN_DEPTH and static >= beta and c.stack and c.stack[-1][0]
+        if (USE_NMP and depth >= NMP_MIN_DEPTH and ev >= beta and c.stack and c.stack[-1][0]
                 and (t[2] | t[3] | t[4] | t[5]) & c.occ[side]):
             r = NMP_BASE + depth // NMP_DIV
             # DIAG: DIAG_STATS[19] += 1
@@ -3202,7 +3210,7 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
                 if SEE_VAL[box[m & 63] & 7] > SEE_VAL[box[t] & 7 or 1] and _c_see(c, m) < -FSEE_MARGIN * depth:
                     continue
             if (USE_FUT and prune_ok and quiet and flag != 1 and depth <= FUT_DEPTH and best > -MATE_BOUND
-                    and static + FUT_MARGIN * depth <= alpha):
+                    and ev + FUT_MARGIN * depth <= alpha):
                 if geo is None:
                     geo = _c_check_geo(c)
                 if not _c_gives_check(c, m, geo):
@@ -3216,7 +3224,7 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
                 continue
             checks = c.attacked(eks, side)
             if (USE_FUT and prune_ok and quiet and not checks and depth <= FUT_DEPTH and best > -MATE_BOUND
-                    and static + FUT_MARGIN * depth <= alpha):
+                    and ev + FUT_MARGIN * depth <= alpha):
                 # DIAG: DIAG_STATS[22] += 1
                 c.unmake()
                 continue
