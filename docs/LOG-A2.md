@@ -2,6 +2,15 @@
 
 Newest entry first. Decisions are numbered D-nnn and stay valid until a later entry replaces them.
 
+## 9 Dec 2026 (Wed), 23:40 UTC: Astra
+
+- D-029 docs/prompts/ASTRA.md for a new single-agent account in the last day: goal = the largest gain that passes
+  timed tests at both 0.25 s and 0.5 s before Fri 06:00 IST, never a weaker or less reliable bot; reads the finalist
+  rules; lists work already owned and ideas already measured (FastBoard alone +0.3 +/- 8.2 at 1.09x on x86, PVS,
+  countermoves, continuation history, threat ordering); points it at per-clock parameter tuning (CLOP R2 +21.6 at
+  0.5 s; 0.25 s untouched), loss analysis of saved Stockfish-scoreboard PGNs, and game-record bugs; ideas from
+  public engines allowed, code and tables not (similarity check).
+
 ## 9 Dec 2026 (Wed), 11:00 UTC: improver chats
 
 - D-028 (amended 11:05 UTC: three chats, tracks T1-safety, T2-speed, T3-eval-endgame; the finals drill folds into
