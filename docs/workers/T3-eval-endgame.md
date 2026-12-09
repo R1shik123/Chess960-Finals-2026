@@ -133,7 +133,7 @@ fits and choices use our own self-play on tuning starts (calib runs, YslStart in
 - 2026-12-09 16:17 UTC w/t3-square@aceedd9 (SQUARE_BONUS 350), gates: tune.py --check 2000/2000 off, on, and with
   all three T3 terms on; 3,667/3,667 pure pawn-ending and 55,176/55,176 archive positions exact; bench 80642 off,
   80643 on; WAC 219/300 on = off position by position; release build 64,800 bytes, all gates OK -> pass.
-- 2026-12-09 16:30 UTC main moved (time10 merged at 926fa97; A1 rebuilt the freeze list at 60c440e: the pack is out,
+- 2026-12-09 16:22 UTC main moved (time10 merged at 926fa97; A1 rebuilt the freeze list at 60c440e: the pack is out,
   mop-up 3 is in every candidate, corner bishop in two). Rebased everything on main 2df965a: w/t3-parity@9d17c2d =
   P2 + corner-bishop tracing; w/t3-ocb-r@8e33cfb, w/t3-pawnless-r@3c0bba3, w/t3-square-r@32bd75b stacked on it (the
   old branches stay for the trial record). `python tools/tune.py --check <candidate bot.py>` on the five built
@@ -141,24 +141,33 @@ fits and choices use our own self-play on tuning starts (calib runs, YslStart in
   1793); parity_archive on m3-spd-cb-ec 55,176/55,176. On the rebased stack head: tune.py --check 2000/2000 off and
   with each T3 flag and all three on; bench 80642 off, OCB 80642, pawnless 80642, square 80643, all 80643; release
   build with all three on 64,799 bytes, all gates OK (time10 timing WARNs accepted by design).
+- 2026-12-09 16:33 UTC COLLISION, P5 WITHDRAWN: A1 pushed the same idea, with the same switch names, at 12:49 UTC:
+  p1/a1-nmpev-square@aeaa903 (also in p1/a1-tune05), USE_SQUARE / SQUARE_BONUS 500 via _unstoppable(); B1's notes
+  list "square-025 [-10,0] (USE_SQUARE) on aeaa903" launched 12:54 UTC. My P5 started 13:29 without seeing it (my
+  branch check grepped OCB / pawnless terms, not "square"). A1's version stands; w/t3-square and w/t3-square-r must
+  not be merged (same names). If useful to A1: tools/t3/labels/relabel-square.jsonl (156 positions, today's engine at
+  8,000 nodes) put the best bonus for MY rule at 350 (validation 0.05553 -> 0.02988); A1's rule differs (defender
+  with king + pawns only, clear path, first-to-promote when both), so the number does not transfer as is.
+  `git grep -n -i -E 'OCB|PAWNLESS|opposite.col|drawish|unstoppable|USE_SQUARE' <every origin branch> -- my_bot/bot.py`
+  finds no other collision (A1's mop-up 3 is the lone-king case; the pawnless scale needs a piece on each side).
 ## Ready for owners
 - B2 / A2 / B1: w/t3-parity@9d17c2d (tools only, bot.py untouched; replaces w/t3-pack-parity): tools/features.py
   traces mop-up part 3 (in every freeze candidate but fallback) and the corner bishop (m3-spd-cb, m3-spd-cb-ec), plus
   the dropped pack terms, as fixed offsets read from the bot. Without it tools/loop_round.py's parity gate stops the
-  Texel loop after the freeze merge (1970/2000 or 1793/2000). Evidence: the 16:30 trial. Decision test: none (no
+  Texel loop after the freeze merge (1970/2000 or 1793/2000). Evidence: the 16:22 trial. Decision test: none (no
   play change); merge it with the chosen candidate, then `python tools/tune.py --check my_bot` must read 2000/2000.
-- B1: three eval terms, one flag each, all off by default, fitted on today's-engine playout labels from tuning-start
-  self-play, stacked on w/t3-parity. Each A/B tests one flag on the stack head w/t3-square-r@32bd75b (the other two
-  stay off). Decision tests at 0.25 s [0, 10], then the same at 0.5 s with --elo0 -10 --elo1 0:
+- B1: two endgame scales, one flag each, off by default, fitted on today's-engine playout labels from tuning-start
+  self-play, stacked on w/t3-parity. Test each flag on the stack head w/t3-pawnless-r@3c0bba3 (the other stays off):
   `python tools/farm/farm.py run --name t3-<x>-025 --a my_bot --b my_bot --a-opt <FLAG>=1 --b-opt <FLAG>=0 --st 0.25
   --ts 2 --actions --only '' --actions-shards 6 --actions-conc 2 --starts holdout --nps-ref 29000
-  --ref 32bd75ba634e09f41dc7e3d790a5dcbc01ecca09 --save-pgn --elo0 0 --elo1 10`
-  1. USE_SQUARE (SQUARE_BONUS 350): pure pawn ending, a passer the enemy king can't catch (rule of the square) for one
-     side only -> +350 eg. Validation Brier 0.05553 -> 0.02988 (156 positions); bench 80643 with it on. Fires in 119 of
-     2,234 games (5%): the most frequent of the three (pawnless 46, OCB 43 games).
-  2. USE_PAWNLESS_SCALE (24/64): no pawns, a piece each, nominal material within 3 pawns. 0.08318 -> 0.04141 (99).
-  3. USE_OCB_SCALE (32/64): one bishop each on opposite colours and only pawns besides. 0.06421 -> 0.04561 (113).
-  Risk: each class is rare (2-5% of our games), so an SPRT may run long; labels come from 99-156 positions.
+  --ref 3c0bba3fa1c4506772f07b7adc3857f4895bf443 --save-pgn --elo0 0 --elo1 10`, then the same at --st 0.5 with
+  --elo0 -10 --elo1 0.
+  1. USE_PAWNLESS_SCALE (24/64): no pawns, a piece each, nominal material within 3 pawns. Validation Brier 0.08318 ->
+     0.04141 (99 positions, 46 games). Bench 80642 on and off.
+  2. USE_OCB_SCALE (32/64): one bishop each on opposite colours and only pawns besides. 0.06421 -> 0.04561 (113
+     positions, 43 games). Bench 80642 on and off.
+  Risk: both classes are rare (about 2% of our games each), so an SPRT may run long; small label sets.
 ## Asks
 - user: relay w/t3-parity to B1 / B2 so it lands with the freeze candidate (w/t3-pack-parity is superseded).
-- user / B1: the T3 SPRTs above, USE_SQUARE first, if farm time allows before Friday 06:00 IST.
+- user: tell A1 that T3's P5 duplicated p1/a1-nmpev-square's USE_SQUARE and is withdrawn (labels offered above).
+- user / B1: the two T3 scale SPRTs above, if farm time allows before Friday 06:00 IST.
