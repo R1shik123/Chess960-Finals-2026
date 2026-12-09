@@ -33,7 +33,7 @@ for r in rows:
         M.TT[:] = [None] * len(M.TT)
         for side in M.HISTORY:
             for rr in side: rr[:] = [0] * len(rr)
-        M.NODE_LIMIT = a.nodes; M.POLICY_CLOCK = 0.25; mv = M.get_move(b.copy(), 600.0).uci(); M.POLICY_CLOCK = None
+        M.NODE_LIMIT = a.nodes; M.POLICY_CLOCK = 0.25 if a.nodes < 20000 else 0.5; mv = M.get_move(b.copy(), 600.0).uci(); M.POLICY_CLOCK = None
         out.append(best - r["w"].get(mv, 0.0))
     diffs.append(out[1] - out[0]); blA += out[0] >= 30; blB += out[1] >= 30
 print(json.dumps({"n": len(diffs), "sum_diff": sum(diffs), "sum_sq": sum(d * d for d in diffs), "blA": blA, "blB": blB}))
