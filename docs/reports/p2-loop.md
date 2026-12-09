@@ -77,3 +77,4 @@
 
 - Rishik authorized a fresh trial after the runner-throttling stop. The original results stay closed. Reuse the same registered A and B fits, with published refs eccabbd and ac59d25, since current main has the same engine source as c697e80.
 - Start both timed tests from zero games on the public fork with 18 standard jobs each. Use the same holdout book, Docker clock protocol, SPRT bounds, zero-time-loss gate, release and transfer checks. Every gate must finish by Thu 12:00 IST (06:30 UTC).
+- The two 18-shard trials started with no carried-over games. [A](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48405581815) · [B](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48405581300)
