@@ -19,11 +19,11 @@ import chess
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from _common import load_bot, resolve_bot  # noqa: E402
-from features import ocb_only, pawnless_small  # noqa: E402
+from features import ocb_only, pawnless_small, square_fires  # noqa: E402
 from t3.archive import unique_tuning_games  # noqa: E402
 from t3.playout import play  # noqa: E402
 
-CLASSES = {"ocb": ocb_only, "pawnless": pawnless_small}
+CLASSES = {"ocb": ocb_only, "pawnless": pawnless_small, "square": square_fires}
 
 
 def positions(bot, member, every, minimum, cap):
@@ -56,6 +56,8 @@ def main():
     ap.add_argument("--nodes", type=int, default=8000)
     ap.add_argument("--k", type=float, default=0.00480)
     ap.add_argument("--grid", default="8,12,16,20,24,28,32,36,40,44,48,52,56,60,64")
+    ap.add_argument("--off", type=int, default=64, help="the value that equals the flag off (64 for a scale, 0 for a bonus)")
+    ap.add_argument("--every-mod", type=int, default=None, help=argparse.SUPPRESS)
     ap.add_argument("--out", default="runs/t3/relabel-ocb.jsonl")
     ap.add_argument("--lo", type=int, default=0)
     ap.add_argument("--hi", type=int, default=10 ** 6)
@@ -105,10 +107,11 @@ def main():
           f"{len({r['key'] for r in halves[1]})} validation games); playout draws {sum(r['playout'] == 0.5 for r in rows) / max(1, len(rows)):.2f}")
     print(f"{args.param:>10s}  {'fit (even starts)':>18s}  {'validation (odd starts)':>24s}")
     for value in grid:
-        mark = " <- chosen on the fit half" if value == best else (" (= flag off)" if value == 64 else "")
+        mark = " <- chosen on the fit half" if value == best else (" (= flag off)" if value == args.off else "")
         print(f"{value:10d}  {table[value][0]:18.5f}  {table[value][1]:24.5f}{mark}")
-    print(f"validation: {table[best][1]:.5f} at {best} vs {table[64][1]:.5f} at 64 (off): "
-          f"{'better' if table[best][1] < table[64][1] else 'NOT better'} by {table[64][1] - table[best][1]:+.5f}")
+    off = args.off
+    print(f"validation: {table[best][1]:.5f} at {best} vs {table[off][1]:.5f} at {off} (off): "
+          f"{'better' if table[best][1] < table[off][1] else 'NOT better'} by {table[off][1] - table[best][1]:+.5f}")
 
 
 if __name__ == "__main__":

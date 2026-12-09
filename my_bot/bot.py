@@ -159,6 +159,8 @@ USE_OCB_SCALE = False     # T3 (improver 78cd): opposite-coloured bishops and no
 OCB_SCALE = 32            # ... the score is multiplied by OCB_SCALE / 64 (tools/t3/relabel_fit.py, our self-play)
 USE_PAWNLESS_SCALE = False  # T3 (78cd): no pawns, both sides keep a piece, nominal material within 3 pawns:
 PAWNLESS_SCALE = 24       # ... the score is multiplied by PAWNLESS_SCALE / 64 (tools/t3/relabel_fit.py)
+USE_SQUARE = False        # T3 (78cd): pure pawn ending, rule of the square: a passer the enemy king can't catch
+SQUARE_BONUS = 0          # ... endgame bonus for the side that alone has one (tools/t3/relabel_fit.py)
 USE_EVAL_A4 = True
 USE_EVAL_A5 = True
 USE_EVAL_A6 = True
@@ -1289,6 +1291,36 @@ def _passer_king(wk, bk, wpass, bpass, occ_w, occ_b):
     return eg
 
 
+def _square_rule(wk, bk, wpass, bpass, occupied, white_to_move):
+    """T3, pure pawn ending, white's view: +SQUARE_BONUS when only white has a passer the black king can't catch,
+    -SQUARE_BONUS when only black has one. Moves to queen: ranks to go (5 from the 2nd rank), +1 with any piece on
+    the path; caught if the king's distance to the queening square, less 1 when it is to move, is not larger."""
+    w = b = False
+    for sq in chess.scan_forward(wpass):
+        q = 56 | (sq & 7)
+        d = 7 - (sq >> 3)
+        if d == 6:
+            d = 5
+        if (_BETWEEN[sq][q] | _SQ[q]) & occupied:
+            d += 1
+        if chess.square_distance(bk, q) - (not white_to_move) > d:
+            w = True
+            break
+    for sq in chess.scan_forward(bpass):
+        q = sq & 7
+        d = sq >> 3
+        if d == 6:
+            d = 5
+        if (_BETWEEN[sq][q] | _SQ[q]) & occupied:
+            d += 1
+        if chess.square_distance(wk, q) - white_to_move > d:
+            b = True
+            break
+    if w != b:
+        return SQUARE_BONUS if w else -SQUARE_BONUS
+    return 0
+
+
 def _shelter960(color, king, shelter, rights, pawns, own_pawns, enemy_heavy, own_rooks):
     """E3: (shelter, castling bonus) for one side; central king with rights, king-side files,
     rook trapped behind the king."""
@@ -1481,6 +1513,9 @@ def evaluate(board):
 
         if USE_PASSER_KING and USE_EVAL_A4 and (wpass or bpass):
             eg += _passer_king(wk, bk, wpass, bpass, occ_w, occ_b)
+        if (USE_SQUARE and USE_EVAL_A4 and (wpass or bpass) and wk is not None and bk is not None
+                and not (knights | bishops | rooks | queens) and STANDARD):
+            eg += _square_rule(wk, bk, wpass, bpass, occupied, white)
 
     phase = knights.bit_count() + bishops.bit_count() + 2 * rooks.bit_count() + 4 * queens.bit_count()
     if phase > 24:
