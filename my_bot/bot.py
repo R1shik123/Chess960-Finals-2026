@@ -1859,29 +1859,32 @@ class Core:
         flag = m >> 15
         box, bb, occ, tt = self.box, self.bb, self.occ, self.t
         key, mg, eg = self.key, self.mg, self.eg
+        ep, half, cr = self.ep, self.half, self.castle
+        sf, st = _SQ[f], _SQ[t]
+        own = bb[c]
         pc = box[f]
         pt = pc & 7
         cap = 0 if flag == 1 else box[t - 8 if c == 0 else t + 8] if flag == 2 else box[t]
-        self.stack.append((m, self.castle, self.ep, self.half, key, cap, mg, eg))
-        if self.ep >= 0:
-            key ^= Z_EP[self.ep & 7]
+        self.stack.append((m, cr, ep, half, key, cap, mg, eg))
+        if ep >= 0:
+            key ^= Z_EP[ep & 7]
             self.ep = -1
         if flag == 1:                              # castling: king on f, rook on t
             base = 56 * c
             kd, rd = (base + 2, base + 3) if t < f else (base + 6, base + 5)
             rc = c * 8 + 4
-            bb[c][6] = (bb[c][6] & ~_SQ[f]) | _SQ[kd]    # clear, then set: in Chess960 a piece may stay put
-            bb[c][4] = (bb[c][4] & ~_SQ[t]) | _SQ[rd]
-            tt[6] = (tt[6] & ~_SQ[f]) | _SQ[kd]
-            tt[4] = (tt[4] & ~_SQ[t]) | _SQ[rd]
-            occ[c] = (occ[c] & ~(_SQ[f] | _SQ[t])) | _SQ[kd] | _SQ[rd]
+            own[6] = (own[6] & ~sf) | _SQ[kd]    # clear, then set: in Chess960 a piece may stay put
+            own[4] = (own[4] & ~st) | _SQ[rd]
+            tt[6] = (tt[6] & ~sf) | _SQ[kd]
+            tt[4] = (tt[4] & ~st) | _SQ[rd]
+            occ[c] = (occ[c] & ~(sf | st)) | _SQ[kd] | _SQ[rd]
             box[f] = box[t] = 0
             box[kd] = pc
             box[rd] = rc
             key ^= Z_PC[pc][f] ^ Z_PC[pc][kd] ^ Z_PC[rc][t] ^ Z_PC[rc][rd]
             mg += _PM[pc][kd] - _PM[pc][f] + _PM[rc][rd] - _PM[rc][t]
             eg += _PE[pc][kd] - _PE[pc][f] + _PE[rc][rd] - _PE[rc][t]
-            self.half += 1
+            self.half = half + 1
         else:
             if cap:
                 cs = t if flag != 2 else t - 8 if c == 0 else t + 8
@@ -1893,15 +1896,15 @@ class Core:
                 key ^= Z_PC[cap][cs]
                 mg -= _PM[cap][cs]
                 eg -= _PE[cap][cs]
-            bb[c][pt] ^= _SQ[f]
-            tt[pt] ^= _SQ[f]
-            occ[c] ^= _SQ[f] | _SQ[t]
+            own[pt] ^= sf
+            tt[pt] ^= sf
+            occ[c] ^= sf | st
             box[f] = 0
             promo = m >> 12 & 7
             npc = c * 8 + promo if promo else pc
             np = npc & 7
-            bb[c][np] |= _SQ[t]
-            tt[np] |= _SQ[t]
+            own[np] |= st
+            tt[np] |= st
             box[t] = npc
             key ^= Z_PC[pc][f] ^ Z_PC[npc][t]
             mg += _PM[npc][t] - _PM[pc][f]
@@ -1911,10 +1914,9 @@ class Core:
                 if _PA[c][es] & bb[o][1]:
                     self.ep = es
                     key ^= Z_EP[es & 7]
-            self.half = 0 if (pt == 1 or cap) else self.half + 1
-        cr = self.castle
+            self.half = 0 if (pt == 1 or cap) else half + 1
         if cr:                                     # a king move clears its rights; a rook leaving or taken, its own
-            new = cr & ~(_SQ[f] | _SQ[t])
+            new = cr & ~(sf | st)
             if pt == 6:
                 new &= ~(_R1 if c == 0 else _R8)
             if new != cr:
@@ -1945,30 +1947,32 @@ class Core:
         t = m >> 6 & 63
         flag = m >> 15
         box, bb, occ, tt = self.box, self.bb, self.occ, self.t
+        sf, st = _SQ[f], _SQ[t]
+        own = bb[c]
         if flag == 1:
             base = 56 * c
             kd, rd = (base + 2, base + 3) if t < f else (base + 6, base + 5)
-            bb[c][6] = (bb[c][6] & ~_SQ[kd]) | _SQ[f]
-            bb[c][4] = (bb[c][4] & ~_SQ[rd]) | _SQ[t]
-            tt[6] = (tt[6] & ~_SQ[kd]) | _SQ[f]
-            tt[4] = (tt[4] & ~_SQ[rd]) | _SQ[t]
-            occ[c] = (occ[c] & ~(_SQ[kd] | _SQ[rd])) | _SQ[f] | _SQ[t]
+            own[6] = (own[6] & ~_SQ[kd]) | sf
+            own[4] = (own[4] & ~_SQ[rd]) | st
+            tt[6] = (tt[6] & ~_SQ[kd]) | sf
+            tt[4] = (tt[4] & ~_SQ[rd]) | st
+            occ[c] = (occ[c] & ~(_SQ[kd] | _SQ[rd])) | sf | st
             box[kd] = box[rd] = 0
             box[f] = c * 8 + 6
             box[t] = c * 8 + 4
             return
         np = box[t] & 7
         if m >> 12 & 7:
-            bb[c][np] ^= _SQ[t]
-            tt[np] ^= _SQ[t]
-            bb[c][1] |= _SQ[f]
-            tt[1] |= _SQ[f]
+            own[np] ^= st
+            tt[np] ^= st
+            own[1] |= sf
+            tt[1] |= sf
             box[f] = c * 8 + 1
         else:
-            bb[c][np] ^= _SQ[t] | _SQ[f]
-            tt[np] ^= _SQ[t] | _SQ[f]
+            own[np] ^= st | sf
+            tt[np] ^= st | sf
             box[f] = box[t]
-        occ[c] ^= _SQ[t] | _SQ[f]
+        occ[c] ^= st | sf
         box[t] = 0
         if cap:
             cs = t if flag != 2 else t - 8 if c == 0 else t + 8
