@@ -47,6 +47,11 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   t1_fault.py, 1 pass at 0.25 and 0.5 s | as P2 / P3 / P8 | release gates OK; parity 0 mismatches apart from the known
   ep-key class (counted separately); 0 FAIL in the suites; for t10 the worst return minus the limit is reported,
   FAIL only above limit + 40 ms. Not run: m3-pack (no built branch)
+- P10 (added 13:00 UTC, before measuring) a check_bot memory line that measures the bot | tools/check_bot.py on
+  w/t1-checkbot-mem: section 7 samples /proc/<pid>/status VmHWM of both referee bot processes every 50 ms (Linux); the
+  old ru_maxrss line stays as the fallback where /proc is missing | `check_bot.py --bot dist/bot.py --long --time 0.5`
+  on main's release e02cce6b (before: P1's 329 MB FAIL), and a control bot that holds 300 MB from import, `--long --time
+  0.25` | the memory line | release: < 205 MB (OK level) and within 20 MB of t1_memprobe's 68-92 MB; control: still FAIL
 ## Trials (every one, failures too)
 - 2026-12-09 11:05 main@6a1ea58 (bot.py = b4e5253) `PYTHONHASHSEED=0|0|4242|4242 py3.11 tools/bench.py`, then
   `python3.12 tools/bench.py` -> 80642 nodes in all 5 runs, per-position lines identical (one md5 for 5 runs) -> P4 PASS
