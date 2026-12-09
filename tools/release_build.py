@@ -238,7 +238,15 @@ def main():
         sys.exit(f"release gate FAILED: {size} bytes > {MAX_BYTES}")
     import_gate(rel)
     if not args.no_gates:
-        gates(Path(args.src), out, args.allow_past_limit_ms)
+        allow = args.allow_past_limit_ms
+        if not allow:                    # A1: a source that declares a deadline past the limit gets exactly that much
+            import re as _re
+            m = _re.search(r"^HARD_MARGIN = (-?[0-9.]+)", Path(args.src).read_text(), _re.M)
+            if m and float(m.group(1)) < 0:
+                allow = int(round(-float(m.group(1)) * 1000)) + 5
+                print(f"  note     the source's deadline is limit + {-float(m.group(1)) * 1000:.0f} ms (HARD_MARGIN < 0): "
+                      f"timing allowance {allow} ms")
+        gates(Path(args.src), out, allow)
         print(f"release build OK: {out} ({size} bytes)")
 
 

@@ -1,13 +1,10 @@
-# Thursday-freeze candidates for tools/orders/a1-freeze.sh (main now includes Stack-1: evasion + mop-up 1-2 + E2).
-# NAME | BASE | BRANCHES (space separated, may be empty) | SWITCHES NAME=VALUE (may be empty) | ENV for a1-stack.sh (optional,
-# e.g. ALLOW_PAST_LIMIT_MS=5 for the deadline-at-the-limit time step p1/a1-time0, after Rishik's approval)
-fallback   | origin/main |  |
-m3         | origin/main | origin/p1/a1-mopup3 |
-m3-pack    | origin/main | origin/p1/a1-mopup3 origin/p1/a1-evalpack | USE_SAFE_CHECKS=True USE_LOWMOB=True
-m3-pack-eq | origin/main | origin/p1/a1-mopup3 origin/p1/a1-evalpack-eq | USE_SAFE_CHECKS=True USE_LOWMOB=True USE_EARLYQ=True
-# Time step (A1's call, 9 Dec, per Rishik: "push on the neck of the limit"): deadline = limit + 10 ms at both clocks
-m3-t10         | origin/main | origin/p1/a1-mopup3 |  HARD_MARGIN=-0.010 HARD_STOP=1.1 | ALLOW_PAST_LIMIT_MS=15
-m3-pack-eq-t10 | origin/main | origin/p1/a1-mopup3 origin/p1/a1-evalpack-eq | USE_SAFE_CHECKS=True USE_LOWMOB=True USE_EARLYQ=True HARD_MARGIN=-0.010 HARD_STOP=1.1 | ALLOW_PAST_LIMIT_MS=15
-# + T2 S8 speed bundle (w/t2-bundle-all: gen-loops + make-locals + attacked + attackers pre-filters; identical nodes; +3.51% timed)
-m3-t10-spd         | origin/main | origin/p1/a1-mopup3 origin/w/t2-bundle-all | HARD_MARGIN=-0.010 HARD_STOP=1.1 | ALLOW_PAST_LIMIT_MS=15
-m3-pack-eq-t10-spd | origin/main | origin/p1/a1-mopup3 origin/p1/a1-evalpack-eq origin/w/t2-bundle-all | USE_SAFE_CHECKS=True USE_LOWMOB=True USE_EARLYQ=True HARD_MARGIN=-0.010 HARD_STOP=1.1 | ALLOW_PAST_LIMIT_MS=15
+# Thursday-freeze candidates for tools/orders/a1-freeze.sh. main now = Stack-1 + Round 2 tuning + time10 (limit + 10 ms)
+# + README. release_build.py derives the timing allowance from the source's HARD_MARGIN, so no env column is needed.
+# NAME | BASE | BRANCHES (space separated, may be empty) | SWITCHES NAME=VALUE (may be empty) | ENV (optional)
+fallback       | origin/main |  |
+m3             | origin/main | origin/p1/a1-mopup3 |
+m3-pack        | origin/main | origin/p1/a1-mopup3 origin/p1/a1-evalpack | USE_SAFE_CHECKS=True USE_LOWMOB=True
+m3-pack-eq     | origin/main | origin/p1/a1-mopup3 origin/p1/a1-evalpack-eq | USE_SAFE_CHECKS=True USE_LOWMOB=True USE_EARLYQ=True
+# + T2 S8 speed bundle (w/t2-bundle-all: all four exact speed changes, identical nodes, +3.51% timed moves)
+m3-spd         | origin/main | origin/p1/a1-mopup3 origin/w/t2-bundle-all |
+m3-pack-eq-spd | origin/main | origin/p1/a1-mopup3 origin/p1/a1-evalpack-eq origin/w/t2-bundle-all | USE_SAFE_CHECKS=True USE_LOWMOB=True USE_EARLYQ=True
