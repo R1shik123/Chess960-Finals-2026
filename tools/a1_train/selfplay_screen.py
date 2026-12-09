@@ -1,4 +1,5 @@
-"""Fast self-play screen (A1): two bot files play paired games (each opening twice, colours swapped) at a fixed node
+"""Fast self-play screen (A1): LOCAL ONLY, to catch gross regressions (e.g. Texel W1, -86.8 on the farm) and crashes
+before farm time; never an Elo claim (only timed farm SPRTs decide). Two bot files play paired games (each opening twice, colours swapped) at a fixed node
 budget per move, to catch LARGE regressions cheaply before farm time (validated on Texel W1, which lost -86.8 on the
 farm). Not a substitute for the timed SPRT: the error is about +-40 Elo at 80 games.
 Usage: python tools/a1_train/selfplay_screen.py A.py B.py [--nodes 1500] [--lo 0 --hi 40] [--book tools/books/chess960_holdout.epd]
@@ -6,7 +7,7 @@ Prints one JSON line {"pairs", "a_points", "b_points", "games"} for chunk aggreg
 import argparse, json, math, importlib.util, chess
 ap = argparse.ArgumentParser(); ap.add_argument("a"); ap.add_argument("b")
 ap.add_argument("--nodes", type=int, default=1500); ap.add_argument("--lo", type=int, default=0); ap.add_argument("--hi", type=int, default=40)
-ap.add_argument("--book", default="tools/books/chess960_holdout.epd"); ap.add_argument("--summary", nargs="*")
+ap.add_argument("--book", default="tools/books/chess960_tune.epd")   # never holdout starts for choosing (IMPROVER rule 3); ap.add_argument("--summary", nargs="*")
 a = ap.parse_args()
 def elo(p): p = min(max(p, 1e-3), 1 - 1e-3); return -400 * math.log10(1 / p - 1)
 if a.summary is not None:
