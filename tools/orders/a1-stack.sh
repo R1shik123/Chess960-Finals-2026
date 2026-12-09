@@ -3,7 +3,8 @@
 # runs every gate and packages the ZIP with hashes. Pre-tested by A1. Never touches your checkout.
 #   bash tools/orders/a1-stack.sh NAME BASE [BRANCH ...] [-- NAME=VALUE ...]
 #   e.g. bash tools/orders/a1-stack.sh s1 origin/main origin/p1/evasion-main origin/p1/a1-mopup -- USE_MOPUP2=True
-# Env: SKIP_MATE=1, EQUIV_N (default 120), ALLOW_PAST_LIMIT_MS=N for an approved time push (release gate opt-in)
+# Env: SKIP_MATE=1, EQUIV_N (default 120), ALLOW_PAST_LIMIT_MS=N for an approved time push (release gate opt-in),
+#      FINAL=1 for the submission build (template README = hard failure)
 # Output: /tmp/stack-NAME (worktree, branch stack/NAME), runs/orders/stack-NAME.txt (gates + hashes), the ZIP path.
 set -euo pipefail
 NAME=$1; BASE=$2; shift 2
@@ -45,6 +46,13 @@ fi
 echo "$rb"; case "$rb" in "release build OK"*) ;; *) echo "FAIL: release build"; exit 1;; esac
 size=$(wc -c < dist/bot.py); echo "release size $size bytes (budget 97000)"; [ "$size" -le 97000 ] || { echo "FAIL: size"; exit 1; }
 python3 tools/a1_train/release_equiv.py my_bot/bot.py --n "${EQUIV_N:-120}" --nodes 3000 | tail -1
+# README gate: the kit keeps README.md for the judges; never ship the template (FINAL=1 makes it a hard failure)
+if grep -q "<your team name>\|<name (roll number)>\|<roll number>\|<teammate name>" my_bot/README.md; then
+  if [ "${FINAL:-0}" = 1 ]; then echo "FAIL: README.md still has template placeholders (FINAL build)"; exit 1; fi
+  echo "WARN: README.md still has template placeholders (fine for test builds; FINAL=1 fails)"
+else
+  echo "README: no placeholders"
+fi
 mkdir -p /tmp/stack-$NAME-sub && cp dist/bot.py my_bot/README.md /tmp/stack-$NAME-sub/
 rm -f submission.zip; "$PY" make_submission.py /tmp/stack-$NAME-sub > /tmp/stack-$NAME-sub.log 2>&1 || true
 grep -q "PASSED" /tmp/stack-$NAME-sub.log && echo "make_submission: PASSED" || { tail -5 /tmp/stack-$NAME-sub.log; echo "FAIL: make_submission"; exit 1; }
