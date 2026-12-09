@@ -1,10 +1,11 @@
-# Freeze candidates (A1, Wed 9 Dec night) for tools/orders/a1-freeze.sh and tools/orders/a1-finalist.sh.
-# main = Stack-1 + Round 2 tuning + time10 + README. Timing allowance is automatic (release_build reads HARD_MARGIN).
-# Dropped on B1's overnight evidence: evaluation pack (evalpack-n12k H0 -15.6), safe checks (H0 -5.6), early queen (H0 -4.3).
+# Freeze candidates (A1, Thu 10 Dec 03:50 IST) for tools/orders/a1-freeze.sh and tools/orders/a1-finalist.sh.
+# main = Stack-1 + Round 2 tuning + time10 + README (bot code 926fa97). Timing allowance is automatic (release_build).
+# Speed bundle = p1/a1-speedstack: the TESTED bytes (release c0d4d1f0, sp-025/05), not T2's untested S8 superset.
+# m3-spd-x merges every candidate branch with all features OFF (= m3-spd behaviour, bench 83371); switch on only what
+# reached H1:  bash tools/orders/a1-finalist.sh m3-spd-x [USE_CORNER_BISHOP=True] [NMP_EVAL_DIV=200] [USE_SQUARE=True] [W:TEMPO=14]
+# Dropped: evaluation pack / safe checks / early queen (H0); eval cache unless ec-025 recovers (-10.8 at 1,736 g).
 # NAME | BASE | BRANCHES (space separated, may be empty) | SWITCHES NAME=VALUE (may be empty) | ENV (optional)
-fallback     | origin/main |  |
-m3           | origin/main | origin/p1/a1-mopup3 |
-m3-spd       | origin/main | origin/p1/a1-mopup3 origin/w/t2-bundle-all |
-m3-spd-cb    | origin/main | origin/p1/a1-mopup3 origin/w/t2-bundle-all origin/p1/a1-cbishop | USE_CORNER_BISHOP=True
-m3-spd-ec    | origin/main | origin/p1/a1-mopup3 origin/w/t2-bundle-all origin/p1/evalcache |
-m3-spd-cb-ec | origin/main | origin/p1/a1-mopup3 origin/w/t2-bundle-all origin/p1/a1-cbishop origin/p1/evalcache | USE_CORNER_BISHOP=True
+fallback | origin/main |  |
+m3       | origin/main | origin/p1/a1-mopup3 |
+m3-spd   | origin/main | origin/p1/a1-mopup3 origin/p1/a1-speedstack |
+m3-spd-x | origin/main | origin/p1/a1-mopup3 origin/p1/a1-speedstack origin/p1/a1-cbishop origin/p1/a1-nmpev-square |
