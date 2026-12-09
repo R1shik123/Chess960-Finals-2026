@@ -1585,6 +1585,10 @@ def _ratt(s, occ):
     return _RQA[s][occ & _RQM[s]]
 
 
+_DLINE = [_DA[s][0] for s in range(64)]     # empty-board diagonals through s: blockers only shorten them
+_RLINE = [_RQA[s][0] for s in range(64)]    # empty-board rank and file through s
+
+
 class Core:
     """The search's board: bitboards per colour and type, a mailbox, make / unmake with an undo stack, an
     incremental Zobrist key and incremental material + PST sums (mg, eg: White's view, as evaluate() wants)."""
@@ -1620,8 +1624,14 @@ class Core:
     def attackers(self, by, s, occ):
         """Pieces of colour `by` attacking square s through the occupancy occ (any of them may be gone from occ)."""
         b = self.bb[by]
-        return ((_NA[s] & b[2]) | (_KA[s] & b[6]) | (_PA[by ^ 1][s] & b[1])
-                | (_DA[s][occ & _DM[s]] & (b[3] | b[5])) | (_RQA[s][occ & _RQM[s]] & (b[4] | b[5]))) & occ
+        att = (_NA[s] & b[2]) | (_KA[s] & b[6]) | (_PA[by ^ 1][s] & b[1])
+        d = (b[3] | b[5]) & _DLINE[s]               # only sliders on a line through s can attack it
+        if d:
+            att |= _DA[s][occ & _DM[s]] & d
+        r = (b[4] | b[5]) & _RLINE[s]
+        if r:
+            att |= _RQA[s][occ & _RQM[s]] & r
+        return att & occ
 
     def attacked(self, s, by):
         b = self.bb[by]
