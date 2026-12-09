@@ -62,13 +62,17 @@ Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/
   64089/65681 64249/65460 58895/65495 64131/64034 64538/64848 -> medians 64131 vs 65460 = +2.07% (paired +2.5 +1.9
   +11.2 -0.2 +0.5%; base run 3 a slow outlier) -> PASS at the threshold. Extra: check_bot 1 FAIL = the source-size
   line (main has the same FAIL); `tools/release_build.py`: 63,845 bytes, every gate OK (check_bot 0 FAIL 0 WARN)
+- 2026-12-09 12:1x UTC S3b (informational) w/t2-gen-loops@5e5c6a9 vs main@f4d07ec -> `python tools/t2_game_nodes.py
+  <base> <new> --starts 25 --time 0.25 --rounds 3` (w/t2-tools@9d2b283): 100 positions; nodes per round base/new
+  1284480/1295719 (+0.87%), 1191916/1228447 (+3.06%), 1139938/1172858 (+2.89%); pooled +2.23%; median per-position
+  ratio over 300 pairs +1.22% -> the bench gain carries into timed moves at about the same size (above the +1% line)
 - Note after S1 / S2: the profile is flat and my two ~2% estimates landed at -0.1% and +1.1%. I expect every
   remaining single identical-node idea (S3 gen dispatch, one-pass mobility, pins-based legality for evasions, inline
   _c_insufficient, merged _c_qsearch / _c_qs, lazy SEE in ordering) to land at or under ~1% on this bench
 ## Ready for owners
 - w/t2-gen-loops@5e5c6a9: Core.gen with one loop per piece type (same order) and per-colour pawn-capture shifts;
   identical move lists. Evidence: S3 above (identical lists on 119,974 calls, identical bench nodes, +2.07% median
-  nodes/s, release 63,845 bytes, gates OK). Decision test (B1's night-3 non-regression form, base = a copy of main's
+  nodes/s, release 63,845 bytes, gates OK); S3b: timed 0.25 s moves +2.23% pooled nodes, +1.22% per-position median. Decision test (B1's night-3 non-regression form, base = a copy of main's
   bot.py in versions/ in the tested commit): `FARM_REPO=<fork> python tools/farm/farm.py run --name t2-gen-025 --a
   my_bot --b versions/<main copy>.py --st 0.25 --ts 2 --actions --only '' --actions-shards 6 --actions-conc 2
   --starts holdout --nps-ref 29000 --ref <sha> --save-pgn --elo0 -10 --elo1 0`, then the same with --st 0.5.
