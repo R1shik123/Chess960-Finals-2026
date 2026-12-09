@@ -21,7 +21,7 @@ Stack for every row: CPython 3.11.15 (uv), chess 1.11.2, this sandbox (1 vCPU In
   self.half / self.castle several times per move (~73k makes and unmakes in the depth-5 bench); reading each once into
   a local gives the same board faster | same (b)-(d) as S1, plus (a') s3_parity.py --games 200 --seed 21 | (a') 0
   mismatches; (b) identical; (c) all pass; (d) median >= +2.0%; anything less is a measured "no"
-- S3 gen dispatch (w/t2-gen-loops; added 12:0x UTC after S2, before measuring it) | Core.gen picks each piece's
+- S3 gen dispatch (w/t2-gen-loops; added 11:45 UTC after S2, before measuring it) | Core.gen picks each piece's
   attacks through an if/elif chain on the piece type, applies `tgt if pt == 6 else piece_targets` per piece and
   rebuilds its two pawn-capture (shift, direction) pairs from conditional expressions on every call (23,963 calls in
   the depth-5 bench); one loop per piece type in the same order, and the pawn shifts written out per colour, give the
@@ -37,24 +37,38 @@ Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/
   (b) bench nodes d5 80642 / d6 167871, both identical to main; (c) `tools/bench.py --selftest` 12/12;
   (d) 5 alternating runs base/new: 60915/62465 63828/63584 63394/63796 63711/63807 64289/63664 -> medians 63711 vs
   63664 = -0.07% (paired +2.5 -0.4 +0.6 +0.2 -1.0%) -> measured NO (< +2.0%); not retuned, branch kept for the record
-- 2026-12-09 11:5x UTC E1 exploratory profile, main@f4d07ec, no hypothesis | w/t2-tools@845f01b:
+- 2026-12-09 11:1x-11:4x UTC E1 exploratory profile, main@f4d07ec, no hypothesis | w/t2-tools@845f01b:
   `python tools/t2_calls.py evaluate _mobility Core.make Core.unmake Core.gen Core.attacked _c_see _c_order
   _c_insufficient` -> 80642 nodes; calls 35763 / 71526 / 72806 / 73041 / 23963 / 89081 / 24695 / 8594 / 80508;
   py-spy + `tools/t2_spy_summary.py` (3,389 samples): self _mobility 13.8%, evaluate 13.0%, _c_negamax 10.1%, make
   9.1%, gen 8.8%, attacked 6.4%, unmake 5.0%, _c_qs 4.6%, _c_see 4.2%; inclusive qsearch 60.8%, evaluate 35.8%;
   `tools/t2_eval_repeats.py`: 1,497 of 35,763 evaluate calls (4.2%) repeat a position, so an eval cache can't pay.
   cProfile is unusable here (0.67 s of 2.80 s attributed, calls undercounted ~8x)
-- 2026-12-09 11:5x UTC S2 w/t2-make-locals@3b632b1 vs main@f4d07ec -> (a') `python tools/s3_parity.py --games 200
+- 2026-12-09 11:4x UTC S2 w/t2-make-locals@3b632b1 vs main@f4d07ec -> (a') `python tools/s3_parity.py --games 200
   --seed 21`: 23,828 plies, 23,828 evals, 22,215 SEE captures, 0 mismatches, fixed-depth-5 best move 181/200 (main:
   identical summary); (b) bench nodes d5 80642 / d6 167871, identical; (c) selftest 12/12; (d) `python
   tools/t2_ab_bench.py <base> <new> --runs 5`: 59710/62088 62513/65290 63770/63822 63111/64520 63258/62786 ->
   medians 63111 vs 63822 = +1.13% (paired +4.0 +4.4 +0.1 +2.2 -0.7%) -> measured NO (< +2.0%), the only positive
   item so far; not retuned
+- 2026-12-09 11:5x UTC S3 w/t2-gen-loops@5e5c6a9 vs main@f4d07ec -> (a) `python tools/t2_gen_equiv.py <base> <new>`
+  (w/t2-tools@347f7bf): 119,974 gen calls, 1,152,735 moves, 0 mismatches (same moves, same order); (a')
+  `tools/s3_parity.py --games 200 --seed 22`: 23,618 plies, 0 mismatches, best move 173/200 (main: identical);
+  (b) bench nodes d5 80642 / d6 167871 identical; (c) selftest 12/12; (d) `tools/t2_ab_bench.py --runs 5`:
+  64089/65681 64249/65460 58895/65495 64131/64034 64538/64848 -> medians 64131 vs 65460 = +2.07% (paired +2.5 +1.9
+  +11.2 -0.2 +0.5%; base run 3 a slow outlier) -> PASS at the threshold. Extra: check_bot 1 FAIL = the source-size
+  line (main has the same FAIL); `tools/release_build.py`: 63,845 bytes, every gate OK (check_bot 0 FAIL 0 WARN)
 - Note after S1 / S2: the profile is flat and my two ~2% estimates landed at -0.1% and +1.1%. I expect every
   remaining single identical-node idea (S3 gen dispatch, one-pass mobility, pins-based legality for evasions, inline
   _c_insufficient, merged _c_qsearch / _c_qs, lazy SEE in ordering) to land at or under ~1% on this bench
 ## Ready for owners
-- (none yet)
+- w/t2-gen-loops@5e5c6a9: Core.gen with one loop per piece type (same order) and per-colour pawn-capture shifts;
+  identical move lists. Evidence: S3 above (identical lists on 119,974 calls, identical bench nodes, +2.07% median
+  nodes/s, release 63,845 bytes, gates OK). Decision test (B1's night-3 non-regression form, base = a copy of main's
+  bot.py in versions/ in the tested commit): `FARM_REPO=<fork> python tools/farm/farm.py run --name t2-gen-025 --a
+  my_bot --b versions/<main copy>.py --st 0.25 --ts 2 --actions --only '' --actions-shards 6 --actions-conc 2
+  --starts holdout --nps-ref 29000 --ref <sha> --save-pgn --elo0 -10 --elo1 0`, then the same with --st 0.5.
+  Risk: no play change (same tree); the gain sits at the bar and may read ~1% on other CPUs; +1,079 source bytes.
 ## Asks
 - Owners (B1 / A1): bundle identical-node speedups that each miss 2% (S2 +1.1%) into one pre-registered
-  change, or stop T2 here? Until told, I keep testing single ideas (next: S3).
+  change, or stop T2 here? Until told, I keep testing single ideas.
+- B1: please take the w/t2-gen-loops@5e5c6a9 entry (decision test above).
