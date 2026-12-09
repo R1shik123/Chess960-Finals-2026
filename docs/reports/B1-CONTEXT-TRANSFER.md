@@ -163,3 +163,6 @@ All 16 farm runs + 3 CLOPs alive. Resume list regenerated from live processes: ~
 | sf2300-t10-05 | no-sprt | 0 | — | — |
 
 Reading: speed bundle and m3 leaning pass (merge-gate items, in unless H0); square closest to H1 (LLR 2.61); NMP_EVAL 0.25 promising; corner bishop / lazy flat; eval cache 0.25 leaning fail; tempo14-05 early. sf2300-t10-* = SF2300 scoreboard of main 926fa97 (time10), paired with Wednesday's Stack-1 runs (41.6% at 0.25 s, 46.5% at 0.5 s).
+Note: square-025 uses non-regression bounds [-10,0] (A1 round 24: USE_SQUARE fires only in pawn endings), so its H1
+means "no loss"; treat that H1 as qualifying USE_SQUARE for m3-spd-x (correctness-type item). NMP_EVAL_DIV, corner
+bishop and lazy need H1 on [0,10]. TEMPO 14 has 0.25 s H1 [0,10] and needs tempo14-05 [-10,0] H1.
