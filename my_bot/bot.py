@@ -140,8 +140,8 @@ USE_THREATS = True        # E1: own pieces attacked by enemy pawns; hanging piec
 THREAT_MINOR = 29
 THREAT_MAJOR = 29
 HANGING = 28
-USE_PASSER_KING = False   # E2: passed pawns score by both kings' distance to their stop square
-PASSER_KING = 2
+USE_PASSER_KING = True    # E2: passed pawns score by both kings' distance to their stop square
+PASSER_KING = 1
 USE_SHELTER960 = False    # E3: Chess960-aware king shelter
 CASTLE_CENTER = 10        # ... extra per castling right while the king is still on the d or e file
 KFILE_SEMI = 10           # ... king-side file with no own pawn while the enemy has a rook or queen
@@ -149,6 +149,10 @@ KFILE_OPEN = 20           # ... the same file with no pawns at all
 ROOK_TRAPPED = 40         # ... rook behind its own king on the back rank, no castling rights left
 USE_CORRIDOR = False      # E6: pieces standing where castling needs empty squares, per right still held
 CORRIDOR_BLOCK = 6
+USE_MOPUP2 = True          # A1 9 Dec: lone-king mates: no 50-move fade + steeper mop-up (KRK failed to mate in 2 / 6 at 12.6k nodes)
+MOPUP_EDGE = 40
+MOPUP_DIST = 20
+MOPUP_CORNER = 60          # bishop + knight: pull the lone king toward a corner of the bishop's colour
 USE_DEVDEF = False        # E7: development deficit (opponent's developed minors - own >= 2), squared
 DEVDEF = 3
 USE_EVAL_A4 = True
@@ -1328,9 +1332,22 @@ def _can_win(own, pawns, knights, bishops, rooks, queens):
     return own & (pawns | rooks | queens) or n >= 2 or (n and knights & own)
 
 
-def _mop_up(strong, lone):
+def _minor_mate(own, bishops, knights):
+    """Mating material without a rook / queen: bishops on both colours, or bishop + knight."""
+    b = bishops & own
+    return (b & chess.BB_LIGHT_SQUARES and b & chess.BB_DARK_SQUARES) or (b and knights & own)
+
+
+def _mop_up(strong, lone, minor_bishops=0, knights=0):
     file, rank = lone & 7, lone >> 3
     edge = max(3 - file, file - 4) + max(3 - rank, rank - 4)
+    if USE_MOPUP2:
+        if minor_bishops and knights and not (minor_bishops & chess.BB_LIGHT_SQUARES and minor_bishops & chess.BB_DARK_SQUARES):
+            # bishop + knight: mate only in a corner of the bishop's colour (h1 / a8 light, a1 / h8 dark)
+            corners = (7, 56) if minor_bishops & chess.BB_LIGHT_SQUARES else (0, 63)
+            near = min(chess.square_distance(lone, q) for q in corners)
+            return 400 + MOPUP_EDGE * edge + MOPUP_CORNER * (7 - near) - MOPUP_DIST * chess.square_distance(strong, lone)
+        return 400 + MOPUP_EDGE * edge - MOPUP_DIST * chess.square_distance(strong, lone)
     return 400 + 22 * edge - 14 * chess.square_distance(strong, lone)
 
 
@@ -1341,13 +1358,16 @@ def _endgame(score, clock, pieces, wk, bk, white, black):
         return score
     if score and not _can_win(white if score > 0 else black, pawns, knights, bishops, rooks, queens):
         score = 0
+    mop = False
     if wk is not None and bk is not None:
         majors = rooks | queens
-        if black == chess.BB_SQUARES[bk] and white & majors:
-            score += _mop_up(wk, bk)
-        if white == chess.BB_SQUARES[wk] and black & majors:
-            score -= _mop_up(bk, wk)
-    if clock > 20:
+        if black == chess.BB_SQUARES[bk] and (white & majors or (USE_MOPUP2 and _minor_mate(white, bishops, knights))):
+            score += _mop_up(wk, bk, bishops & white if USE_MOPUP2 and not white & majors else 0, knights & white)
+            mop = True
+        if white == chess.BB_SQUARES[wk] and (black & majors or (USE_MOPUP2 and _minor_mate(black, bishops, knights))):
+            score -= _mop_up(bk, wk, bishops & black if USE_MOPUP2 and not black & majors else 0, knights & black)
+            mop = True
+    if clock > 20 and not (mop and USE_MOPUP2):     # a lone-king mate makes no clock progress: no fade there
         s = score * (120 - clock)
         score = s // 100 if s >= 0 else -(-s // 100)
     return score
@@ -1633,7 +1653,7 @@ class Core:
         c = self.side
         return self.attacked(self.bb[c][6].bit_length() - 1, c ^ 1)
 
-    def gen(self, captures_only=False):
+    def gen(self, captures_only=False, checked_king=None):
         """Pseudo-legal moves (castling only when legal); captures_only: captures, en passant and queen promotions."""
         c = self.side
         o = c ^ 1
@@ -1643,6 +1663,16 @@ class Core:
         out = []
         ap = out.append
         tgt = opp if captures_only else ~own
+        # A non-king evasion must capture the checker or interpose. En passant
+        # changes two occupied squares, so retain it for the usual legality test.
+        piece_targets = tgt
+        if checked_king is not None:
+            checkers = self.attackers(o, checked_king, occ)
+            if checkers & (checkers - 1):
+                piece_targets = 0
+            else:
+                checker = checkers.bit_length() - 1
+                piece_targets = (checkers | _BETWEEN[checked_king][checker]) & tgt
         pawns = b[1]
         if c == 0:
             one = (pawns << 8) & ~occ
@@ -1652,6 +1682,10 @@ class Core:
             one = (pawns >> 8) & ~occ
             two = ((one & chess.BB_RANK_6) >> 8) & ~occ
             prom, step = _R1, -8
+        if checked_king is not None:
+            one &= piece_targets
+            two &= piece_targets
+            opp &= piece_targets
         # pawn captures, set-wise: towards the a-file, then towards the h-file
         for att, d in (((((pawns & ~_FILE_A) << 7) if c == 0 else (pawns & ~_FILE_A) >> 9) & opp, 7 if c == 0 else -9),
                        ((((pawns & ~_FILE_H) << 9) if c == 0 else (pawns & ~_FILE_H) >> 7) & opp, 9 if c == 0 else -7)):
@@ -1705,12 +1739,12 @@ class Core:
                     a = _DA[f][occ & _DM[f]] | _RQA[f][occ & _RQM[f]]
                 else:
                     a = _KA[f]
-                a &= tgt
+                a &= tgt if pt == 6 else piece_targets
                 while a:
                     al = a & -a
                     a ^= al
                     ap(f | (al.bit_length() - 1) << 6)
-        if not captures_only and self.castle & (_R1 if c == 0 else _R8):
+        if checked_king is None and not captures_only and self.castle & (_R1 if c == 0 else _R8):
             self._castles(ap, c, occ)
         return out
 
@@ -1863,10 +1897,10 @@ class Core:
             occ[c ^ 1] |= _SQ[cs]
             box[cs] = cap
 
-    def any_legal(self):
+    def any_legal(self, checked_king=None):
         """Is there at least one legal move? (stops at the first)"""
         c = self.side
-        for m in self.gen():
+        for m in self.gen(checked_king=checked_king):
             self.make(m)
             ok = not self.attacked(self.bb[c][6].bit_length() - 1, c ^ 1)
             self.unmake()
@@ -2796,6 +2830,12 @@ def _c_gives_check(c, m, geo):
     return bool(squares[c.box[f] & 7] & _SQ[t] or (blockers & _SQ[f] and not chess.BB_RAYS[ksq][f] & _SQ[t]))
 
 
+# Squares from which a knight can reach a checking square in one move.
+_KNIGHT_CHECK_ORIGINS = tuple(
+    sum(_SQ[f] for f in range(64) if _NA[f] & _NA[k]) for k in range(64)
+)
+
+
 def _c_quiet_checks(c):
     """Quiet moves to empty squares (no castling, promotion or en passant) that give check: direct or discovered.
     Generated directly from the enemy king's check squares and our discovered-check blockers (A1, C3): the same list
@@ -2820,6 +2860,9 @@ def _c_quiet_checks(c):
         two = ((one & chess.BB_RANK_6) >> 8) & ~occ
         prom, step = _R1, -8
     pchk = squares[1]
+    if not blockers:
+        one &= pchk
+        two &= pchk
     m = one & ~prom
     while m:                                       # single pushes, then double pushes, as gen() orders them
         l = m & -m
@@ -2838,7 +2881,14 @@ def _c_quiet_checks(c):
     empty = ~occ & 0xFFFFFFFFFFFFFFFF
     for pt in (2, 3, 4, 5, 6):                     # pieces in gen() order; only checking targets
         pcs = b[pt]
-        direct = squares[pt]
+        direct = squares[pt] & empty
+        if not direct:
+            pcs &= blockers
+        elif pt == 2:
+            pcs &= _KNIGHT_CHECK_ORIGINS[ksq] | blockers
+        elif pt == 3:
+            color = chess.BB_LIGHT_SQUARES if _SQ[ksq] & chess.BB_LIGHT_SQUARES else chess.BB_DARK_SQUARES
+            pcs &= color | blockers
         while pcs:
             l = pcs & -pcs
             f = l.bit_length() - 1
@@ -2853,7 +2903,7 @@ def _c_quiet_checks(c):
                 a = _DA[f][occ & _DM[f]] | _RQA[f][occ & _RQM[f]]
             else:
                 a = _KA[f]
-            a &= empty & ((direct | ~rays[f]) if blockers & l else direct)
+            a &= (direct | (empty & ~rays[f])) if blockers & l else direct
             while a:
                 al = a & -a
                 a ^= al
@@ -2916,7 +2966,7 @@ def _c_qs(c, alpha, beta, ply, qply, info, ttm, chk):
         chk = c.attacked(ks, o)
     if chk:
         best = -INF
-        for m in _c_order(c, c.gen(), ply, ttm):
+        for m in _c_order(c, c.gen(checked_king=ks), ply, ttm):
             c.make(m)
             if c.attacked(c.bb[side][6].bit_length() - 1, o):
                 c.unmake()
@@ -2996,6 +3046,14 @@ def _c_qs(c, alpha, beta, ply, qply, info, ttm, chk):
         else:
             for m in _c_quiet_checks(c):
                 if QS_CHECK_SEE and _c_see(c, m) < 0:
+                    # SEE includes pinned recaptures. A legal quiet mate outranks any
+                    # material loss; only examine evasions, never start a second search.
+                    c.make(m)
+                    mate = not c.attacked(c.ksq(side), o) and not c.any_legal(c.ksq(o))
+                    c.unmake()
+                    if mate:
+                        info[0] = m
+                        return MATE - ply - 1
                     info[1] = True
                     continue
                 c.make(m)
@@ -3129,7 +3187,7 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
     batch = [first]
     while stage < 2:
         if stage:
-            batch = _c_order(c, c.gen(), ply, 0)
+            batch = _c_order(c, c.gen(checked_king=ks) if in_check else c.gen(), ply, 0)
             if first in batch:
                 batch.remove(first)
         stage += 1
