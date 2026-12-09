@@ -3,3 +3,4 @@
 fallback | origin/main |  |
 s1b      | origin/main | origin/p1/evasion-main origin/p1/a1-mopup | USE_MOPUP2=True USE_PASSER_KING=True PASSER_KING=1
 s1b-pack | origin/main | origin/p1/evasion-main origin/p1/a1-mopup origin/p1/a1-evalpack | USE_MOPUP2=True USE_PASSER_KING=True PASSER_KING=1 USE_SAFE_CHECKS=True USE_LOWMOB=True
+s1b-pack-eq | origin/main | origin/p1/evasion-main origin/p1/a1-mopup origin/p1/a1-evalpack-eq | USE_MOPUP2=True USE_PASSER_KING=True PASSER_KING=1 USE_SAFE_CHECKS=True USE_LOWMOB=True USE_EARLYQ=True
