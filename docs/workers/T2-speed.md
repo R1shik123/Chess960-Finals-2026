@@ -73,6 +73,11 @@ Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/
   <base> <new> --starts 25 --time 0.25 --rounds 3` (w/t2-tools@9d2b283): 100 positions; nodes per round base/new
   1284480/1295719 (+0.87%), 1191916/1228447 (+3.06%), 1139938/1172858 (+2.89%); pooled +2.23%; median per-position
   ratio over 300 pairs +1.22% -> the bench gain carries into timed moves at about the same size (above the +1% line)
+- 2026-12-09 12:3x UTC S4 w/t2-attacked-filter@ca82c6a vs main@f4d07ec -> (a) `python tools/t2_attacked_equiv.py <base>
+  <new>` (w/t2-tools@3162e4a): 380,965 attacked calls, 0 mismatches; (a') `s3_parity.py --games 200 --seed 23`:
+  23,338 plies, 0 mismatches; (b) bench nodes d5 80642 / d6 167871 identical; (c) selftest 12/12; (d)
+  `tools/t2_ab_bench.py --runs 5`: 64065/65270 64330/65628 63568/65142 64489/65239 63833/64909 -> medians 64065 vs
+  65239 = +1.83% (paired +1.9 +2.0 +2.5 +1.2 +1.7%, consistent) -> measured NO (< +2.0%); not retuned
 - Note after S1 / S2: the profile is flat and my two ~2% estimates landed at -0.1% and +1.1%. I expect every
   remaining single identical-node idea (S3 gen dispatch, one-pass mobility, pins-based legality for evasions, inline
   _c_insufficient, merged _c_qsearch / _c_qs, lazy SEE in ordering) to land at or under ~1% on this bench
