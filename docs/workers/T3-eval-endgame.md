@@ -58,6 +58,19 @@ fits and choices use our own self-play on tuning starts (calib runs, YslStart in
   both sides at 8,000 nodes, grid 8..64 step 4, K 0.00480, argmin on even starts. | Decision: odd-start Brier at the
   argmin below off (64) -> the w/t3-ocb gates (tune.py --check off / on, class and archive parity, bench off / on,
   WAC on = off within 2, release build) -> ready with SPRT commands; otherwise a measured "no".
+- P5 passed-pawn races, rule of the square (lanes.md row "Evaluation knowledge: ... passed-pawn races"; registered
+  13:29 UTC, before it runs). | Hypothesis: in pure pawn endings a passed pawn the enemy king cannot catch is
+  undervalued (11:20 data, old labels: that side scored 0.921 vs sigmoid 0.781, 74 games); an eg bonus SQUARE_BONUS
+  for the side that ALONE has such a passer, fitted on today's-engine labels, calibrates it. | Rule: passer from A4;
+  moves to queen = ranks to go (5 from the 2nd rank), +1 if any piece stands on its path; uncatchable if the enemy
+  king's distance to the queening square, minus 1 when the enemy is to move, exceeds that. Both sides or neither:
+  no bonus. | Setting: USE_SQUARE off by default, applied with the A4 passer terms only with no knights, bishops,
+  rooks or queens on the board, both kings present, standard boards; traced in features.py (eg offset); branch
+  w/t3-square stacked on w/t3-pawnless. | Data: deduped tuning-start archive games, firing positions at ply >= 20,
+  ply = 0 mod 4, not in check, at most 3 per game (156 positions / 119 games; even starts 68, odd 88); labels from
+  today's engine on both sides at 8,000 nodes to the 200-ply cap. | Fit: SQUARE_BONUS 0..600 step 50 (0 = off),
+  game-weighted Brier, K 0.00480, argmin on even starts. | Decision: odd-start Brier at the argmin below the value at
+  0 -> P4's gates -> ready with SPRT commands; otherwise a measured "no".
 ## Trials (every one, failures too)
 - 2026-12-09 11:53 UTC w/t3-ocb-scale@428ff65 `python tools/t3/fit_scale.py` (P1-fix, --split start) -> 3,383
   positions / 50 games (fit 20 even-start games, validation 30 odd-start), K 0.00480; fit-half argmin 12 (0.09709);
