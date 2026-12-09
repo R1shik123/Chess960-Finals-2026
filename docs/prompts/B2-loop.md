@@ -1,3 +1,5 @@
+> Superseded on 9 Dec by docs/prompts/B2-loop-v2.md (overfitting rules); its commands still apply.
+
 # B2: continuous training loop (lane P2), from Sun 6 Dec to the feature freeze
 
 Run this loop on your own, round after round, until the feature freeze (Wed 10 Dec 12:00 IST, docs/PLAN.md).

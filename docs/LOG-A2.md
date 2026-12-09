@@ -2,6 +2,18 @@
 
 Newest entry first. Decisions are numbered D-nnn and stay valid until a later entry replaces them.
 
+## 9 Dec 2026 (Wed), 10:40 UTC: loop v2 with overfitting rules
+
+Read B2's loop reports: rounds 2, 4, 5 merged (lam 0.25: +58.8, +16.5, +13.4 at stopping); lam 0.5 never moved
+a weight (gated out each time); round 6 stopped on E1 parity (fixed by B2); round 7 stopped on Stack-1 parity
+(dc49c41: USE_PASSER_KING, USE_MOPUP2 untraced; A2 reproduced 944/2000). The team already separates tuning
+starts (720) from holdout starts (240) and keeps a Stockfish scoreboard on holdout starts.
+- D-027 docs/prompts/B2-loop-v2.md: unblock parity first; stable game ids with a train / validation / audit split
+  (early stopping and the gate no longer share data, and no game moves between splits across rounds);
+  pre-registered rounds; SPRT stopping Elo never summed; fixed-length checkpoints vs a frozen R0 at
+  0.25 / 0.5 / 1.0 s with revert rules; a Stockfish-scoreboard transfer check; eval_bias as a drift monitor;
+  candidates lam 0.25 and 0.15. Expect one round before the Thursday freeze.
+
 ## 6 Dec 2026 (Sun): T-b, Texel round 1, the continuous loop
 
 - T-b (A5 off vs main, ts2 st 0.25): H0, Elo -57.2 +/- 15.4, 1550 games: mobility stays (be0a705).
