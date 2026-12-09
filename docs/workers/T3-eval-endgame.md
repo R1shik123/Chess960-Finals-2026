@@ -9,6 +9,9 @@ Base: main 8bb80b9. Hands off (implementing / running / match-testing in lanes.m
 groups, the Texel loop (B2 / Ishan), Time push, C1b / C2 (B1); A1's open eval branches (p1/a1-evalpack*, p1/a1-mopup3,
 p1/a1-stack-m3pq, p1/stack1-cb). The row I build on is named here before I start. Branches w/t3-<topic>, never main.
 History: this chat held T2-speed (11:00-11:08 UTC, no trials) and swapped with chat daf6 at the user's request.
+Data note: tools/books/conversion_audit.epd was built from the data-branch archive, whose runs use all 960 starts
+(MANIFEST starts=all, so holdout starts too) and include Stockfish games. This chat uses it as a diagnostic only;
+fits and choices use our own self-play on tuning starts (calib runs, YslStart in tools/books/starts_tune.txt).
 ## Pre-registered (before measuring)
 - (none yet: every check is written here before it runs)
 ## Trials (every one, failures too)
