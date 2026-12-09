@@ -2828,6 +2828,42 @@ def _c_see(c, m):
     return gain[0]
 
 
+def _c_see_ge(c, m, threshold=0):
+    """Test the existing exchange model against a threshold. Either side can stop capturing."""
+    flag = m >> 15
+    if flag == 1:
+        return threshold <= 0
+    f, to, promo = m & 63, m >> 6 & 63, m >> 12 & 7
+    mover = c.side
+    occ = (c.occ[0] | c.occ[1]) ^ _SQ[f]
+    if flag == 2:
+        victim = SEE_VAL[1]
+        occ ^= _SQ[to - 8 if mover == 0 else to + 8]
+    else:
+        victim = SEE_VAL[c.box[to] & 7]
+    balance = victim + (SEE_VAL[promo] - SEE_VAL[1] if promo else 0) - threshold
+    if balance < 0:
+        return False                  # defender can decline the exchange now
+    value = SEE_VAL[promo or c.box[f] & 7]
+    side = mover ^ 1
+    while True:
+        balance -= value
+        if balance >= 0:
+            return side != mover      # capturing permits the other side to stop
+        attackers = c.attackers(side, to, occ)
+        if not attackers:
+            return side != mover      # side to move needs a capture to change the result
+        pieces = c.bb[side]
+        for pt in range(1, 7):
+            piece = attackers & pieces[pt]
+            if piece:
+                break
+        occ ^= piece & -piece
+        value = SEE_VAL[pt]
+        balance = -balance - 1        # strict complement when the sides swap
+        side ^= 1
+
+
 def _c_order(c, moves, ply, ttm):
     """order_moves() on Core, with the TT move first."""
     k1, k2 = KILLERS[ply]
@@ -2843,7 +2879,7 @@ def _c_order(c, moves, ply, ttm):
         elif v or flag == 2:
             victim, attacker = SEE_VAL[v & 7 or 1], SEE_VAL[box[m & 63] & 7]
             s = 10 * victim - attacker
-            if USE_SEE and attacker > victim and _c_see(c, m) < 0:
+            if USE_SEE and attacker > victim and not _c_see_ge(c, m):
                 s -= 1_000_000
             else:
                 s += 2_000_000
@@ -3071,7 +3107,7 @@ def _c_qs(c, alpha, beta, ply, qply, info, ttm, chk):
             # DIAG: DIAG_STATS[15] += 1
             info[1] = True
             continue
-        if USE_SEE and capture and attacker > victim and _c_see(c, m) < 0:
+        if USE_SEE and capture and attacker > victim and not _c_see_ge(c, m):
             # DIAG: DIAG_STATS[14] += 1
             info[1] = True
             continue
@@ -3098,7 +3134,7 @@ def _c_qs(c, alpha, beta, ply, qply, info, ttm, chk):
             info[1] = True
         else:
             for m in _c_quiet_checks(c):
-                if QS_CHECK_SEE and _c_see(c, m) < 0:
+                if QS_CHECK_SEE and not _c_see_ge(c, m):
                     # SEE includes pinned recaptures. A legal quiet mate outranks any
                     # material loss; only examine evasions, never start a second search.
                     c.make(m)
@@ -3252,7 +3288,8 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
             capture = flag == 2 or (flag != 1 and box[t])
             quiet = not promo and not capture
             if USE_FSEE and prune_ok and searched and depth <= 2 and capture and not promo:
-                if SEE_VAL[box[m & 63] & 7] > SEE_VAL[box[t] & 7 or 1] and _c_see(c, m) < -FSEE_MARGIN * depth:
+                if (SEE_VAL[box[m & 63] & 7] > SEE_VAL[box[t] & 7 or 1]
+                        and not _c_see_ge(c, m, -FSEE_MARGIN * depth)):
                     continue
             if (USE_FUT and prune_ok and quiet and flag != 1 and depth <= FUT_DEPTH and best > -MATE_BOUND
                     and static + FUT_MARGIN * depth <= alpha):
