@@ -3,6 +3,7 @@
 # runs every gate and packages the ZIP with hashes. Pre-tested by A1. Never touches your checkout.
 #   bash tools/orders/a1-stack.sh NAME BASE [BRANCH ...] [-- NAME=VALUE ...]
 #   e.g. bash tools/orders/a1-stack.sh s1 origin/main origin/p1/evasion-main origin/p1/a1-mopup -- USE_MOPUP2=True
+# Env: SKIP_MATE=1, EQUIV_N (default 120), ALLOW_PAST_LIMIT_MS=N for an approved time push (release gate opt-in)
 # Output: /tmp/stack-NAME (worktree, branch stack/NAME), runs/orders/stack-NAME.txt (gates + hashes), the ZIP path.
 set -euo pipefail
 NAME=$1; BASE=$2; shift 2
@@ -37,9 +38,9 @@ echo "bench: $(python3 tools/bench.py | tail -1)"
 st=$(python3 tools/bench.py --selftest | tail -1); echo "$st"; case "$st" in *"12/12"*) ;; *) echo "FAIL: selftest"; exit 1;; esac
 if [ "${SKIP_MATE:-0}" != 1 ] && grep -q "^USE_MOPUP2 = True" my_bot/bot.py; then python3 tools/a1_train/mate_technique.py my_bot/bot.py 12600 "$SF" | tail -1; fi
 if grep -q "^USE_QCHECK_EXTRA = True" my_bot/bot.py; then python3 tools/a1_train/qcheck_extra_test.py my_bot/bot.py | tail -1; fi
-rb=$("$PY" tools/release_build.py 2>&1 | tail -1)
+rb=$("$PY" tools/release_build.py ${ALLOW_PAST_LIMIT_MS:+--allow-past-limit-ms $ALLOW_PAST_LIMIT_MS} 2>&1 | tail -1)
 if [ "${rb#release build OK}" = "$rb" ]; then   # one retry: check_bot timing can WARN on a busy machine
-  echo "release build retry after: $rb"; rb=$("$PY" tools/release_build.py 2>&1 | tail -1)
+  echo "release build retry after: $rb"; rb=$("$PY" tools/release_build.py ${ALLOW_PAST_LIMIT_MS:+--allow-past-limit-ms $ALLOW_PAST_LIMIT_MS} 2>&1 | tail -1)
 fi
 echo "$rb"; case "$rb" in "release build OK"*) ;; *) echo "FAIL: release build"; exit 1;; esac
 size=$(wc -c < dist/bot.py); echo "release size $size bytes (budget 97000)"; [ "$size" -le 97000 ] || { echo "FAIL: size"; exit 1; }
