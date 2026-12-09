@@ -115,6 +115,7 @@ USE_CLOCK_BATCH = True    # S1: read the clock every CLOCK_BATCH nodes, every no
 CLOCK_BATCH = 256
 CLOCK_NEAR = 0.030
 USE_QS_TT = True          # Q1: quiescence probes and stores the main TT (depth-0 entries)
+USE_CAP_DRAW = False      # Use game limits at the horizon and protect TT scores near the limits.
 USE_QS_STATIC = True      # A1: quiescence reuses a TT-stored static eval for stand-pat and stores its own (pure speed)
 USE_QCHECK_GEN = True     # A1 C3: generate quiet checks directly (identical list and order; pure speed)
 DIAG_NAMES = ("main_nodes", "main_tt_hit", "main_cut_exact", "main_cut_lower", "main_cut_upper", "main_static_reuse",
@@ -2914,7 +2915,17 @@ def _c_quiet_checks(c):
 
 def _c_qsearch(alpha, beta, ply, qply=0, chk=None):
     """qsearch() on Core: probe the TT, search, store a depth-0 entry (USE_QS_TT; off: neither)."""
-    if not USE_QS_TT:
+    near_cap = False
+    if USE_CAP_DRAW:
+        game_ply = ROOT_PLY + ply
+        if game_ply >= 200 or C.half >= 100:
+            king = C.ksq(C.side)
+            if (chk if chk is not None else C.attacked(king, C.side ^ 1)) and not C.any_legal(king):
+                return ply - MATE
+            return draw_score(ply)
+        # Checking moves and evasions can continue past the main search horizon.
+        near_cap = game_ply >= 192 or C.half >= 92
+    if not USE_QS_TT or near_cap:
         return _c_qs(C, alpha, beta, ply, qply, [0, False, None], 0, chk)
     key = C.key
     slot = key & TT_MASK
@@ -3121,7 +3132,8 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
     if entry is not None and entry[0] == key:
         tt_move = entry[4]
         # DIAG: DIAG_STATS[1] += 1
-        if not pv and entry[1] >= depth:
+        if (not pv and entry[1] >= depth and
+                (not USE_CAP_DRAW or (ROOT_PLY + ply + entry[1] < 200 and c.half + entry[1] < 100))):
             s = from_tt(entry[3], ply)
             flag = entry[2]
             if flag == EXACT or (flag == LOWER and s >= beta) or (flag == UPPER and s <= alpha):
@@ -3264,7 +3276,8 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
 
     flag = LOWER if best >= beta else EXACT if best > a0 else UPPER
     old = TT[slot]
-    if old is None or old[0] == key or old[5] != GEN or depth >= old[1]:
+    if ((not USE_CAP_DRAW or (ROOT_PLY + ply + depth < 200 and c.half + depth < 100))
+            and (old is None or old[0] == key or old[5] != GEN or depth >= old[1])):
         if USE_TT_KEEP and flag == UPPER and old is not None and old[0] == key:
             best_move = old[4]
         TT[slot] = (key, depth, flag, to_tt(best, ply), best_move, GEN,
@@ -3381,7 +3394,7 @@ def get_move(board: chess.Board, time_limit: float) -> chess.Move:
 
 
 def _choose_move(board, time_limit, start=None, core=False):
-    global LAST_ROOT_SCORE
+    global LAST_ROOT_SCORE, ROOT_PLY
     if start is None:
         start = time.perf_counter()
     margin = HARD_MARGIN
@@ -3422,7 +3435,14 @@ def _choose_move(board, time_limit, start=None, core=False):
                 board.push(root_moves[0])
                 replies = list(board.legal_moves)
             if replies:
-                search(None if core else board, replies, {}, hard_deadline, soft_deadline)
+                if core and USE_CAP_DRAW:
+                    ROOT_PLY += 1
+                    try:
+                        search(None, replies, {}, hard_deadline, soft_deadline)
+                    finally:
+                        ROOT_PLY -= 1
+                else:
+                    search(None if core else board, replies, {}, hard_deadline, soft_deadline)
     except OutOfTime:
         pass
     except Exception as exc:            # a bug in the search must never cost the game
