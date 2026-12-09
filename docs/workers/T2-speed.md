@@ -33,6 +33,13 @@ Stack for every row: CPython 3.11.15 (uv), chess 1.11.2, this sandbox (1 vCPU In
   (plies 10 / 20 / 30 / 40, NODE_LIMIT 1000), get_move at 0.25 s, one imported bot per side, base and S3 alternating
   per position, 3 rounds (tools/t2_game_nodes.py) | total nodes per round and per-position paired ratio (median) |
   reported whatever it shows; under +1% would mean the bench gain may not carry into games (B1 decides)
+- S4 attacked pre-filter (w/t2-attacked-filter; added 12:2x UTC, before measuring it) | Core.attacked builds the
+  occupancy and does both slider table lookups even when no enemy bishop / rook / queen stands on an empty-board line
+  through the square (89,081 calls in the depth-5 bench); testing empty-board alignment first and building the
+  occupancy only when a slider is aligned gives the same answers faster | (a) old vs new Core.attacked on every call in
+  bench d5 / d6 and 40 tuning starts at d4; (a') s3_parity.py --games 200 --seed 23; (b)-(d) as S1 | (a) and (a') 0
+  mismatches; (b) identical; (c) all pass; (d) median >= +2.0% (expected well under: small single items are logged
+  so B1 has per-item numbers if bundling is allowed); anything less is a measured "no"
 ## Trials (every one, failures too)
 Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/B) and tools/t2_see_equiv.py.
 - 2026-12-09 11:2x UTC S0 main@f4d07ec `python tools/bench.py --quiet` x5 -> 61051 60978 59224 54509 58429 nodes/s,
