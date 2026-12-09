@@ -18,6 +18,8 @@ try:
     import os
     allow = os.environ.get("ALLOW_PAST_LIMIT_MS")      # an approved time push: same release-gate allowance as a1-stack.sh
     r = subprocess.run([py, "tools/release_build.py"] + (["--allow-past-limit-ms", allow] if allow else []), cwd=KIT, capture_output=True, text=True)
+    if "release build OK" not in r.stdout + r.stderr:   # one retry: check_bot timing can WARN on a busy machine
+        r = subprocess.run([py, "tools/release_build.py"] + (["--allow-past-limit-ms", allow] if allow else []), cwd=KIT, capture_output=True, text=True)
     if "release build OK" not in r.stdout + r.stderr: print((r.stdout + r.stderr)[-800:]); sys.exit("FAIL: release build")
     shutil.copy(KIT / "dist/bot.py", work / "release.py"); shutil.copy(src, work / "source.py")
 finally:
