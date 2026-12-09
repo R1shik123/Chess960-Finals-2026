@@ -110,7 +110,51 @@ def endgame_parameters(bot):
     passer_king = bot.PASSER_KING if getattr(bot, "USE_PASSER_KING", False) else None
     mop_up = ((bot.MOPUP_EDGE, bot.MOPUP_DIST, bot.MOPUP_CORNER)
               if getattr(bot, "USE_MOPUP2", False) else None)
-    return passer_king, mop_up
+    extras = {}            # terms of A1's branches not yet on main (mop-up part 3, eval pack): fixed offsets, not fitted
+    material = getattr(bot, "_mop_material", None)
+    if mop_up is not None and callable(material):
+        extras["mop3"] = tuple(material(1, *(int(i == j) for j in range(4))) for i in range(4))   # N, B, R, Q
+    if getattr(bot, "USE_LOWMOB", False):
+        extras["lowmob"] = (bot.LOWMOB_MAX, bot.LOWMOB_MG, bot.LOWMOB_EG)
+    if getattr(bot, "USE_SAFE_CHECKS", False):
+        extras["safe_checks"] = (bot.SAFE_CHECK_MG, bot.SAFE_CHECK_EG)
+    if getattr(bot, "USE_EARLYQ", False):
+        extras["earlyq"] = bot.EARLYQ
+    return (passer_king, mop_up, extras) if extras else (passer_king, mop_up)
+
+
+def _rook_ray(square, occupied):
+    return (chess.BB_RANK_ATTACKS[square][chess.BB_RANK_MASKS[square] & occupied]
+            | chess.BB_FILE_ATTACKS[square][chess.BB_FILE_MASKS[square] & occupied])
+
+
+def _check_squares(king, occupied):
+    """Squares from which a knight, bishop or rook move would give check to `king` (the pack's safe checks)."""
+    return (chess.BB_KNIGHT_ATTACKS[king] | chess.BB_DIAG_ATTACKS[king][chess.BB_DIAG_MASKS[king] & occupied]
+            | _rook_ray(king, occupied))
+
+
+def _mop3_material(board, sections, endgame_terms):
+    """Mop-up part 3 (A1): in a pawnless lone-king ending the score is the mating side's material (plus the mop-up),
+    white's view; None when it does not apply."""
+    extras = endgame_terms[2] if len(endgame_terms) > 2 else {}
+    if "mop3" not in extras or "A8" not in sections or endgame_terms[1] is None:
+        return None
+    for color in (chess.WHITE, chess.BLACK):
+        owned, enemy_king, king = board.occupied_co[color], board.king(not color), board.king(color)
+        if king is None or enemy_king is None or board.occupied_co[not color] != chess.BB_SQUARES[enemy_king]:
+            continue
+        bishops = board.bishops & owned
+        if not ((board.rooks | board.queens) & owned or (bishops and (board.knights & owned or (
+                bishops & chess.BB_LIGHT_SQUARES and bishops & chess.BB_DARK_SQUARES)))):
+            continue
+        if board.pawns & owned:
+            continue
+        n, b, r, q = extras["mop3"]
+        value = (n * (board.knights & owned).bit_count() + b * bishops.bit_count()
+                 + r * (board.rooks & owned).bit_count() + q * (board.queens & owned).bit_count())
+        return value if color else -value
+    return None
 
 
 def _mop_bonus(board, strong, lone, owned, parameters):
@@ -151,7 +195,10 @@ def _threat_score(board, weights, pawn_attacks, piece_attacks):
 
 def _components(board, sections, threats=None, endgame_terms=(None, None)):
     counts, blocked = {}, {}
-    passer_king, mop_parameters = endgame_terms
+    passer_king, mop_parameters = endgame_terms[:2]
+    extras = endgame_terms[2] if len(endgame_terms) > 2 else {}
+    lowmob, safe_checks, earlyq = extras.get("lowmob"), extras.get("safe_checks"), extras.get("earlyq")
+    low = [0, 0]
     phase = attack = mop_up = passer = 0
     mop_applies = False
     pawn_terms, mobility, shelter, development, endgame = (
@@ -159,6 +206,7 @@ def _components(board, sections, threats=None, endgame_terms=(None, None)):
     )
     pawns = board.pawns & board.occupied_co[False], board.pawns & board.occupied_co[True]
     include_threats = mobility and threats is not None
+    collect_attacks = include_threats or (mobility and safe_checks is not None)
     pawn_attacks, piece_attacks = [0, 0], [0, 0]
 
     for color in (chess.WHITE, chess.BLACK):
@@ -194,9 +242,12 @@ def _components(board, sections, threats=None, endgame_terms=(None, None)):
                 if mobility and piece in MOBILE:
                     index = piece - chess.KNIGHT
                     attacks = board.attacks_mask(square)
-                    if include_threats:
+                    if collect_attacks:
                         piece_attacks[color] |= attacks
-                    add(MOBILITY[piece], (attacks & ~owned & ~enemy_attacks).bit_count() - MOBILITY_CENTER[index])
+                    safe = (attacks & ~owned & ~enemy_attacks).bit_count()
+                    add(MOBILITY[piece], safe - MOBILITY_CENTER[index])
+                    if lowmob is not None and piece != chess.QUEEN and safe <= lowmob[0]:
+                        low[color] += 1
                     hits = (attacks & zone).bit_count()
                     attackers += bool(hits)
                     units += ATTACK_UNITS[index] * hits
@@ -252,6 +303,27 @@ def _components(board, sections, threats=None, endgame_terms=(None, None)):
     if endgame and board.halfmove_clock > 20 and not (mop_applies and mop_parameters is not None):
         fade = 120 - board.halfmove_clock
     threat = _threat_score(board, threats, pawn_attacks, piece_attacks) if include_threats else 0
+    if mobility and lowmob is not None and low[True] != low[False]:      # A1 pack: low mobility (bot: mg/eg)
+        attack -= (low[True] - low[False]) * lowmob[1]
+        passer -= (low[True] - low[False]) * lowmob[2]
+    white_king, black_king = board.king(chess.WHITE), board.king(chess.BLACK)
+    if mobility and safe_checks is not None and white_king is not None and black_king is not None:   # A1 pack
+        occupied = board.occupied
+        wu, bu = piece_attacks[chess.WHITE], piece_attacks[chess.BLACK]
+        wa, ba = pawn_attacks[chess.WHITE], pawn_attacks[chess.BLACK]
+        d = ((wu & _check_squares(black_king, occupied) & ~board.occupied_co[chess.WHITE]
+              & ~(bu | ba | chess.BB_KING_ATTACKS[black_king])).bit_count()
+             - (bu & _check_squares(white_king, occupied) & ~board.occupied_co[chess.BLACK]
+                & ~(wu | wa | chess.BB_KING_ATTACKS[white_king])).bit_count())
+        attack += d * safe_checks[0]
+        passer += d * safe_checks[1]
+    if development and earlyq is not None and board.queens:        # A1 pack: early queen sortie (mg only)
+        minors = board.knights | board.bishops
+        white, black = board.occupied_co[chess.WHITE], board.occupied_co[chess.BLACK]
+        if board.queens & white & ~chess.BB_RANK_1 and (minors & white & chess.BB_RANK_1).bit_count() >= 2:
+            attack -= earlyq
+        if board.queens & black & ~chess.BB_RANK_8 and (minors & black & chess.BB_RANK_8).bit_count() >= 2:
+            attack += earlyq
     return mg, eg, min(MAX_PHASE, phase), attack, mop_up, fade, threat, passer, blocked
 
 
@@ -288,6 +360,9 @@ def exact_eval(board, weights=W, sections=SECTIONS, threats=None, endgame_terms=
     score = _taper(mg, eg, phase, attack, weights, threat, passer)
     if "A8" in sections and score and not can_win(board, score > 0):
         score = 0
+    material = _mop3_material(board, sections, endgame_terms)
+    if material is not None:                # mop-up 3 replaces the score by material (then + mop-up, no fade)
+        score = material
     score = _truncate((score + mop_up) * fade, 100)
     return (score if board.turn else -score) + weights["TEMPO"]
 
@@ -301,6 +376,7 @@ def trace(board, sections=SECTIONS, threats=None, weights=W, endgame_terms=(None
         exact_passer = passer - sum(count * (weights[name] // 2) for name, count in blocked.items())
         score = _taper(mg, eg, phase, attack, weights, threat, exact_passer)
         drop = bool(score and not can_win(board, score > 0))
+        drop = drop or _mop3_material(board, sections, endgame_terms) is not None   # no W left in that score
     mg["TEMPO"] = eg["TEMPO"] = 1 if board.turn else -1
     # The linear fit uses half the passed-pawn weight for a blocked pawn.
     # Keep the integer rounding residual at the starting weights.
