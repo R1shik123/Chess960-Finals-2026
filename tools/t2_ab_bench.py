@@ -17,11 +17,13 @@ ap.add_argument("base")
 ap.add_argument("new")
 ap.add_argument("--runs", type=int, default=5)
 ap.add_argument("--depth", type=int, default=5)
+ap.add_argument("--opt", action="append", default=[], help="NAME=VALUE passed to tools/bench.py --opt (both sides)")
 args = ap.parse_args()
 
 
 def bench(folder):
-    out = subprocess.run([sys.executable, "tools/bench.py", "--quiet", "--depth", str(args.depth)], cwd=folder,
+    opts = [x for o in args.opt for x in ("--opt", o)]
+    out = subprocess.run([sys.executable, "tools/bench.py", "--quiet", "--depth", str(args.depth)] + opts, cwd=folder,
                          capture_output=True, text=True, check=True).stdout
     m = re.search(r"bench: (\d+) nodes, (\d+) nodes/s", out)
     return int(m.group(1)), int(m.group(2))
