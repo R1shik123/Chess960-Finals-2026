@@ -7,7 +7,8 @@ Prints one JSON line {"pairs", "a_points", "b_points", "games"} for chunk aggreg
 import argparse, json, math, importlib.util, chess
 ap = argparse.ArgumentParser(); ap.add_argument("a"); ap.add_argument("b")
 ap.add_argument("--nodes", type=int, default=1500); ap.add_argument("--lo", type=int, default=0); ap.add_argument("--hi", type=int, default=40)
-ap.add_argument("--book", default="tools/books/chess960_tune.epd")   # never holdout starts for choosing (IMPROVER rule 3); ap.add_argument("--summary", nargs="*")
+# never holdout starts for choosing (IMPROVER rule 3)
+ap.add_argument("--book", default="tools/books/chess960_tune.epd"); ap.add_argument("--summary", nargs="*")
 a = ap.parse_args()
 def elo(p): p = min(max(p, 1e-3), 1 - 1e-3); return -400 * math.log10(1 / p - 1)
 if a.summary is not None:
