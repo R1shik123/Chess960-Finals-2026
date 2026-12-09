@@ -11,7 +11,9 @@ STARTS = ["8/8/8/2R4K/4k3/8/8/8 w - - 0 1", "K7/8/8/8/8/5k2/2R5/8 w - - 0 1", "8
           "8/5R2/8/3k4/8/8/6K1/8 w - - 0 1", "8/8/8/4k3/8/1R6/8/K7 w - - 0 1", "8/8/2k5/8/8/8/8/R5K1 w - - 0 1",
           "8/8/8/2R4K/4k3/8/8/8 w - - 60 40", "8/1Q6/8/8/5k2/3K4/8/8 w - - 0 1", "3Q4/8/2k5/8/8/8/8/7K w - - 0 1",
           "8/8/8/3k4/8/8/8/KR5R w - - 0 1", "8/8/8/4k3/8/8/2BB4/4K3 w - - 0 1", "8/8/8/4k3/8/8/2BN4/4K3 w - - 0 1",
-          "8/8/8/3k4/8/2N5/8/2B1K3 w - - 0 1"]
+          "8/8/8/3k4/8/8/8/1NB1K3 w - - 0 1"]
+bad = [f for f in STARTS if not chess.Board(f, chess960=True).is_valid()]
+if bad: sys.exit(f"FAIL: illegal start position(s): {bad}")       # caught by B1: an illegal KBNK start
 fails = 0
 with chess.engine.SimpleEngine.popen_uci(sfpath) as sf:
     for fen in STARTS:
