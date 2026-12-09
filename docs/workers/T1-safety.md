@@ -1,5 +1,5 @@
 # T1-safety
-chat: 7c3a      started: 2026-12-09 11:00 UTC      status: active (13:36 UTC: P14 done; B1 items in Ready for owners / Asks / issue #2)
+chat: 7c3a      started: 2026-12-09 11:00 UTC      status: active (13:39 UTC: P15; B1 items in Ready for owners / Asks / issue #2)
 Note (12:35 UTC): the clock times I wrote from 11:12 on had drifted up to ~65 min late; they are corrected above
 from the commit times. The commit order (each pre-registration lands before its results) is the evidence.
 Scope: crashes, illegal moves, time losses, nondeterminism in main and the release build (docs/release), odd FENs,
@@ -85,6 +85,13 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   (a) also check_bot.py --long --time 0.5 with w/t1-checkbot-mem's check_bot | as P12 | gates OK; parity 0 apart from the
   ep-key class; 0 castling mismatches; 0 FAIL in the suites (t10 past the limit by design, FAIL above +40 ms);
   check_bot 0 FAIL with its memory line < 205 MB
+- P15 (added 13:39 UTC, before measuring) (a) A1's generic R2 overlay passes the organisers' code check: it calls
+  globals() in _use_r2, which core/checks.py lists as a banned back door | core.checks.scan() exactly as check_bot.py
+  section 1 calls it, on the bot.py of p1/a1-r2-generic fcb4568 and of p1/a1-tune05 19290f0 (which merges it), main as
+  the control | errors listed | 0 errors; any error is a release blocker for every build that contains the change.
+  (b) T2's w/t2-bundle-all 8530732 (S2 + S3 + S4 + S6) keeps parity and the contract | release build on Py 3.11;
+  s3_parity.py --games 500 --seed 61; castle_stress.py --per-start 16 --seed 61; on dist/bot.py t1_oddpos main + guard
+  and t1_fault at 0.25 / 0.5 s and t1_sweep 600 boards at 0.25 s | as P12 | as P12
 ## Trials (every one, failures too)
 - 2026-12-09 11:07-11:12 main@6a1ea58 (bot.py = b4e5253) `PYTHONHASHSEED=0|0|4242|4242 py3.11 tools/bench.py`, then
   `python3.12 tools/bench.py` -> 80642 nodes in all 5 runs, per-position lines identical (one md5 for 5 runs) -> P4 PASS
