@@ -155,6 +155,8 @@ MOPUP_DIST = 20
 MOPUP_CORNER = 60          # bishop + knight: pull the lone king toward a corner of the bishop's colour
 USE_DEVDEF = False        # E7: development deficit (opponent's developed minors - own >= 2), squared
 DEVDEF = 3
+USE_OCB_SCALE = False     # T3 (improver 78cd): opposite-coloured bishops and nothing else but pawns is drawish:
+OCB_SCALE = 32            # ... the score is multiplied by OCB_SCALE / 64 (tools/t3/relabel_fit.py, our self-play)
 USE_EVAL_A4 = True
 USE_EVAL_A5 = True
 USE_EVAL_A6 = True
@@ -1485,6 +1487,11 @@ def evaluate(board):
     score = s // 24 if s >= 0 else -(-s // 24)  # round toward zero so mirrored positions score exactly opposite
     if USE_EVAL_A8:
         score = _endgame(score, clock, pieces, wk, bk, occ_w, occ_b)
+        # T3: one bishop each on opposite colours, no other pieces (phase 2 = exactly these two bishops)
+        if (USE_OCB_SCALE and phase == 2 and STANDARD and bishops & occ_w and bishops & occ_b
+                and (bishops & chess.BB_LIGHT_SQUARES).bit_count() == 1):
+            s = score * OCB_SCALE
+            score = s // 64 if s >= 0 else -(-s // 64)
     if _EVAL_EXTRAS and type(board) is not Core:
         mg, eg = _variant_terms(board)
         extra = mg * phase + eg * (24 - phase)
