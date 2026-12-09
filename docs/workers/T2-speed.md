@@ -160,6 +160,18 @@ Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/
 - 2026-12-09 13:30 UTC S7b (informational) -> `t2_game_nodes.py <base> <S7> --starts 25 --time 0.25 --rounds 3`:
   1241671/1271606 (+2.41%), 1214982/1213040 (-0.16%), 1236567/1252253 (+1.27%), pooled +1.18%; per-position
   median +1.46%
+- 2026-12-09 13:36 UTC S8 w/t2-bundle-all@8530732 (cb7ecca S2, 99f821e S3, ab93814 S4, 8530732 S6, cherry-picked
+  onto f4d07ec; the shared _DLINE / _RLINE tables once) -> (a) bot.py diff lines = the union of the four parts; old vs
+  new vs main: gen 119,974 calls, attacked 380,965, attackers 201,000, 0 mismatches; (a') `s3_parity.py --games 200
+  --seed 27`: 23,982 plies, 0 mismatches; (b) bench nodes d5 80642 / d6 167871 identical; (c) selftest 12/12; (d)
+  `t2_ab_bench.py --runs 5`: 56636/63393 60427/60967 58774/61640 60391/61802 58922/60422 -> medians 58922 vs 61640 =
+  +4.61% (paired +11.9 +0.9 +4.9 +2.3 +2.5%) -> PASS. Extra: release_build 63,950 bytes, every gate OK
+- 2026-12-09 13:3x UTC S8c (informational) -> clean merge onto the S3c m3-pack-eq stack, nodes 71057 / 172364 on
+  both; `t2_ab_bench.py --runs 5 --opt ...`: 60402/60528 59081/62368 59435/60430 53978/57393 54928/53378 -> medians
+  59081 vs 60430 = +2.28% (paired +0.2 +5.6 +1.7 +6.3 -2.8%; the machine was slowing)
+- 2026-12-09 13:41 UTC S8b (informational) -> `t2_game_nodes.py <base> <S8> --starts 25 --time 0.25 --rounds 3`:
+  1239408/1286513 (+3.80%), 1124446/1172058 (+4.23%), 1122399/1150125 (+2.47%), pooled +3.51%; per-position median
+  +3.38% -> the bundle's gain holds in timed moves, every round above +2%
 - Reading S3 / S6 / S7 together: their informational checks scatter from -1.5% to +2.5% around the bench results, as
   expected if each is worth about +1-2% under +-2% noise. Only a bundle of all four Core changes (S2 + S3 + S4 + S6)
   would clearly stand out of the noise
@@ -173,6 +185,12 @@ Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/
   remaining single identical-node idea (S3 gen dispatch, one-pass mobility, pins-based legality for evasions, inline
   _c_insufficient, merged _c_qsearch / _c_qs, lazy SEE in ordering) to land at or under ~1% on this bench
 ## Ready for owners
+- RECOMMENDED, w/t2-bundle-all@8530732 (USER-APPROVED BUNDLE of the four Core speed changes: make-locals, gen-loops,
+  attacked-filter, attackers-filter; it contains everything in the three entries below, so take this OR those, not
+  both). Identical tree. Evidence: S8 (0 mismatches on 702k function calls and parity seed 27, identical nodes, bench
+  +4.61%, release 63,950 bytes, gates OK); S8b +3.51% pooled nodes in timed 0.25 s moves (+3.80 / +4.23 / +2.47% per
+  round); S8c +2.28% on A1's m3-pack-eq stack, clean merge, identical nodes. Decision test: as for gen-loops below,
+  --name t2-all-025 / -05. Risk: no play change; +1,543 source bytes (release +487); it is a bundle (B1's call).
 - w/t2-bundle-ma@1441b8f (USER-APPROVED BUNDLE: 10a4d78 make-locals + 1441b8f attacked-filter): identical tree.
   Evidence: S7 (diff = the two parts exactly, no new parity mismatch, identical nodes, +2.18% median bench, release
   63,502 bytes, gates OK); S7b +1.18% pooled in timed moves; S7c -1.51% on A1's stack (noisy). Decision test: as
