@@ -24,6 +24,13 @@ fits and choices use our own self-play on tuning starts (calib runs, YslStart in
   favoured side's score vs sigmoid of its eval off / on. | Thresholds: G1 exact; G2 identical with the flag off;
   G3 <= 2 positions differ; G4 descriptive (a favoured score >= 0.70 means the 5-Dec labels look stale: reported,
   value unchanged).
+- P1-fix (registered 11:42 UTC, before it runs). The 11:24 fit split games by index parity, which puts the two
+  games of a pair from one start in opposite halves; the archive has 106 exact duplicate games (same start, same
+  moves; 1,012 games share their first 40 plies), e.g. c5-x4 games 23 / 24 reach the same OCB position. So that
+  validation was not independent. Corrected procedure: drop exact duplicate games; split by YslStart parity (even
+  starts fit, odd starts validate); OCB_SCALE = argmin on the even-start half over the same grid 8..64 step 4; report
+  the odd-start half. If the argmin differs from 20 the branch takes the corrected value; if the odd-start half is
+  not better than 64 (off), OCB is a measured "no". G4 playouts are reported on unique start positions only.
 ## Trials (every one, failures too)
 - 2026-12-09 11:20 UTC main e9f1bfc (same code on w/t3-ocb-scale@289a3fb), exploratory MEASURE:
   `python tools/t3/endgame_classes.py` -> 2,340 tuning-start self-play games (data-branch calib runs); favoured side's
