@@ -168,6 +168,35 @@ class Farm:
         tmp.write_text(json.dumps(self.s, indent=1))
         tmp.replace(self.path)
 
+    def recover_keyed_wave(self):
+        """Adopt a keyed run started by a controller that did not yet save pending_wave."""
+        cfg = self.s["actions"]
+        run_id = cfg.get("running")
+        if not run_id or cfg.get("pending_wave"):
+            return
+        shards = cfg["shards"]
+        first_pair = self.s["next"] - shards * cfg["pairs"]
+        if not shards or first_pair < 0:
+            raise SystemExit(f"Run {run_id} lacks recoverable shard settings. Existing run preserved.")
+        t = self.s["test"]
+        ghapi.LANE = t["name"]
+        ghapi.wait_budget()
+        response = ghapi.gh("run", "view", str(run_id), "-R", REPO,
+                            "--json", "displayTitle,createdAt", kind="recover")
+        if response.returncode:
+            raise SystemExit(f"Could not read run {run_id}. Existing run preserved: {response.stderr.strip()}")
+        run = json.loads(response.stdout)
+        start = first_pair % self.s["book_size"] + 1
+        prefix = {"tune": "t", "holdout": "h", "confirm": "c"}.get(t.get("starts"), "")
+        title = run["displayTitle"]
+        key = re.search(r" (wave-[0-9a-f]{32})$", title)
+        if not key or not title.startswith(f"farm {prefix}{start} {t['ref']} {t['b']} ["):
+            raise SystemExit(f"Run {run_id} has no matching keyed provenance. Existing run preserved.")
+        started = dt.datetime.fromisoformat(run["createdAt"].replace("Z", "+00:00")).timestamp()
+        cfg["pending_wave"] = {"id": run_id, "shards": shards, "start": start,
+                               "key": key[1], "started": started}
+        self.save()
+
     def line(self):
         t, s = self.s["test"], summary(self.s["counts"], self.s["test"]["elo0"], self.s["test"]["elo1"])
         w, l, d = self.s["wdl"]
@@ -648,16 +677,13 @@ def main():
         state["result"] = None
         if state.get("actions"):
             check_actions(state["test"]["ref"])
-            if state["actions"].get("running") and not state["actions"].get("pending_wave"):
-                # Old states have no dispatch key to validate the in-flight artifact.
-                subprocess.run(["gh", "run", "cancel", str(state["actions"]["running"]), "-R", REPO],
-                               capture_output=True)
-                state["actions"]["running"] = None
         farm = Farm(args.state, state, load_workers(args.workers, args.only, bool(state.get("actions"))))
         farm.decide()
         if farm.s.get("result"):
             farm.report()
             return
+        if state.get("actions"):
+            farm.recover_keyed_wave()
         print(f"resuming: {farm.line()}", flush=True)
         farm.go()
     else:
