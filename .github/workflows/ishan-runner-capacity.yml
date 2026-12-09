@@ -1,0 +1,41 @@
+name: Free runner validation
+on:
+  push:
+    branches: ["p2/runner-capacity-*"]
+permissions:
+  contents: read
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      max-parallel: 36
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36]
+    env:
+      SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -q -r requirements.txt
+      - name: Check a distinct sample of Chess960 positions
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          sys.path.insert(0, "tools")
+          from _common import load_bot, resolve_bot
+          from features import SECTIONS, endgame_parameters, exact_eval, sample_positions, threat_parameters
+          from tune import read_bot_weights
+          shard = int(os.environ["SHARD"])
+          bot = load_bot(resolve_bot("my_bot"))
+          weights, threats, endgame = read_bot_weights(bot), threat_parameters(bot), endgame_parameters(bot)
+          for position in sample_positions(512, 2000 + shard):
+              actual = bot.evaluate(position)
+              assert actual == exact_eval(position, weights, SECTIONS, threats, endgame)
+              assert actual == bot.evaluate(position.mirror())
+          print(f"Shard {shard}: 512 parity and mirror checks passed")
+          PY
