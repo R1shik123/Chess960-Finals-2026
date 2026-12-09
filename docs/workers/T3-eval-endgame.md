@@ -155,11 +155,22 @@ fits and choices use our own self-play on tuning starts (calib runs, YslStart in
   USE_SQUARE on 2000/2000 (main's features.py: 1756); m3-spd-cb-ec + A1's square, both on, 2000/2000 (main's: 1552);
   m3, m3-spd, m3-spd-cb, m3-spd-ec, m3-spd-cb-ec and main still 2000/2000; `python tools/t3/parity_archive.py --bot
   <m3-spd-cb-ec + square>` 55,176/55,176 -> pass.
+- 2026-12-09 23:09 UTC w/t3-parity@b5956e5 on the realigned finalist (freeze_candidates.txt @8d597a7): m3-spd-x =
+  main 7dc0200 + p1/a1-mopup3 + p1/a1-speedstack + p1/a1-cbishop + p1/a1-nmpev-square, with every optional switch of
+  B1's finalist command on (USE_CORNER_BISHOP, NMP_EVAL_DIV 200, USE_SQUARE, W:TEMPO 14), also + p1/a1-lazy-r2:
+  `python tools/tune.py --check <bot>` 2000/2000 all off, all on, all on + lazy (main's features.py: 1970 off, 1552
+  on); `python tools/t3/parity_archive.py --bot <all on + lazy>` 55,176/55,176 -> the finalist keeps Texel parity
+  only with w/t3-parity.
+- 2026-12-09 23:09 UTC diagnostic for A1's USE_SQUARE (no decision): its rule fires on 155 of the 156 T3 P5
+  positions (tools/t3/labels/relabel-square.jsonl on w/t3-square-r, labels from today's engine at 8,000 nodes);
+  game-weighted Brier, all 156: off 0.05525, A1's 500 0.02932, 350 0.02753, 700 0.03563 (350 is biased low: it was
+  chosen on half of these positions). Independent support for A1's term; code read: matches the rule of the square
+  (defender king + pawns only, clear path, defender's tempo, first to promote when both).
 ## Ready for owners
 - B2 / A2 / B1: w/t3-parity@b5956e5 (tools only, bot.py untouched; replaces w/t3-pack-parity): tools/features.py
-  traces mop-up part 3 (in every freeze candidate but fallback), the corner bishop (m3-spd-cb, m3-spd-cb-ec), A1's
-  rule of the square (if merged) and the dropped pack terms, as fixed offsets read from the bot. Without it tools/loop_round.py's parity gate stops the
-  Texel loop after the freeze merge (1970/2000 or 1793/2000). Evidence: the 16:22 and 21:06 trials. Decision test: none (no
+  traces mop-up part 3, the corner bishop and A1's rule of the square, i.e. the finalist m3-spd-x with any of its
+  switches (plus the dropped pack terms), as fixed offsets read from the bot. Without it tools/loop_round.py's parity gate stops the
+  Texel loop after the freeze merge (1970/2000 with the switches off, 1552/2000 with all on). Evidence: the 16:22, 21:06 and 23:09 trials. Decision test: none (no
   play change); merge it with the chosen candidate, then `python tools/tune.py --check my_bot` must read 2000/2000.
 - B1: two endgame scales, one flag each, off by default, fitted on today's-engine playout labels from tuning-start
   self-play, stacked on w/t3-parity. Test each flag on the stack head w/t3-pawnless-r@3c0bba3 (the other stays off):
