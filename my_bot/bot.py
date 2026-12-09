@@ -156,7 +156,7 @@ MOPUP_CORNER = 60          # bishop + knight: pull the lone king toward a corner
 USE_DEVDEF = False        # E7: development deficit (opponent's developed minors - own >= 2), squared
 DEVDEF = 3
 USE_OCB_SCALE = False     # T3 (improver 78cd): opposite-coloured bishops and nothing else but pawns is drawish:
-OCB_SCALE = 20            # ... the score is multiplied by OCB_SCALE / 64 (tools/t3/fit_scale.py, our self-play)
+OCB_SCALE = 12            # ... the score is multiplied by OCB_SCALE / 64 (tools/t3/fit_scale.py, our self-play)
 USE_EVAL_A4 = True
 USE_EVAL_A5 = True
 USE_EVAL_A6 = True

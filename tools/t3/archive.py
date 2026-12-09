@@ -47,3 +47,15 @@ def tuning_games():
                 if start in hold or start not in tune or result is None:
                     continue
                 yield (path.name.split("_")[-1].split(".")[0], index), game, result
+
+
+def unique_tuning_games():
+    """tuning_games() without exact duplicates (same start FEN, same moves: identical engines replay a pair
+    exactly), keeping the first; yields (key, start index, game, white score)."""
+    seen = set()
+    for key, game, result in tuning_games():
+        ident = (game.headers.get("FEN"), tuple(m.uci() for m in game.mainline_moves()))
+        if ident in seen:
+            continue
+        seen.add(ident)
+        yield key, int(game.headers["YslStart"]), game, result
