@@ -31,7 +31,29 @@ fits and choices use our own self-play on tuning starts (calib runs, YslStart in
   starts fit, odd starts validate); OCB_SCALE = argmin on the even-start half over the same grid 8..64 step 4; report
   the odd-start half. If the argmin differs from 20 the branch takes the corrected value; if the odd-start half is
   not better than 64 (off), OCB is a measured "no". G4 playouts are reported on unique start positions only.
+- P2 Texel parity for the Thursday freeze candidates (T3: "traced in tools/features.py so B2's loop keeps parity";
+  registered 12:12 UTC, before the change). | Hypothesis: main's features.py does not trace A1's mop-up part 3 or the
+  eval pack, so B2's loop would stop on parity if m3 / m3-pack / m3-pack-eq is merged (as round 7 did on Stack-1):
+  `python tools/tune.py --check` on today's p1/a1-mopup3 bot.py gives 1970/2000, on p1/a1-stack-m3pq 281/2000. |
+  Setting: tools/features.py only, no bot.py change; terms read from the bot (USE_LOWMOB / LOWMOB_*, USE_SAFE_CHECKS
+  / SAFE_CHECK_*, USE_EARLYQ / EARLYQ; mop-up 3 when the bot defines _mop_material) and added as fixed offsets (not
+  fitted); mop-up-3 positions (pawnless lone king) marked drop, since their score no longer depends on W. | Check:
+  tune.py --check on main; p1/a1-mopup3; main + mopup3 + evalpack-eq with the three switches on together and each
+  alone; p1/a1-stack-m3pq; `tools/tune.py --selftest`. | Threshold: 2000/2000 everywhere; main unchanged.
 ## Trials (every one, failures too)
+- 2026-12-09 11:53 UTC w/t3-ocb-scale@428ff65 `python tools/t3/fit_scale.py` (P1-fix, --split start) -> 3,383
+  positions / 50 games (fit 20 even-start games, validation 30 odd-start), K 0.00480; fit-half argmin 12 (0.09709);
+  validation half 0.07599 (off) -> 0.05762 at 12 (its own min 0.05568 at 20); parity 3383/3383 -> OCB_SCALE 12 per
+  P1-fix. `--split index` reproduces the 11:24 numbers exactly. G1-G3 above ran at 20, not yet at 12.
+- 2026-12-09 12:05 UTC same, G4 `python tools/t3/playout.py` (47 starts, 42 unique; today's engine both sides, flag
+  off, 4,000 nodes a move) -> favoured side 0.655 (60% draws) vs 0.536 in the original 5-Dec games; sigmoid of its
+  eval off 0.724, on (12) 0.547. Extra, not pre-registered: Brier vs the playout results off 0.0727, on 0.0847 ->
+  today's engine converts these endings more often than the 5-Dec engines whose results the fit used, and at 12 the
+  eval underrates them. Verdict: OCB HELD BACK (not offered for an SPRT); back to measurement with today's-engine
+  labels if time is left.
+- 2026-12-09 12:10 UTC main 78a7ef0 diagnostic: `python tools/tune.py --check <bot.py of p1/a1-mopup3 2d423ac>` ->
+  1970/2000; `... <p1/a1-stack-m3pq d4e23ec>` -> 281/2000 (first mismatches: mop-up 3 on 8/3bk3/7r/8/8/5n2/K7/8,
+  the pack on br2nqnb/...) -> P2.
 - 2026-12-09 11:20 UTC main e9f1bfc (same code on w/t3-ocb-scale@289a3fb), exploratory MEASURE:
   `python tools/t3/endgame_classes.py` -> 2,340 tuning-start self-play games (data-branch calib runs); favoured side's
   score vs sigmoid(0.00533 x |eval|), first position per game with |eval| >= 150: OCB only 0.544 vs 0.776 (45 g, 69%
