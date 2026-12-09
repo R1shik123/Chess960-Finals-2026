@@ -77,6 +77,9 @@ RFP_MARGIN = 90
 RFP_IMPROVING = 40
 NMP_MIN_DEPTH = 3
 NMP_BASE = 2       # R = 2 below depth 8 (Heinz 1999: adaptive null-move R)
+USE_NMP_EVAL = False       # A1 9 Dec: null-move reduction grows with (static - beta) / NMP_EVAL_DIV, at most NMP_EVAL_MAX
+NMP_EVAL_DIV = 200
+NMP_EVAL_MAX = 2
 NMP_DIV = 4
 LMR_MIN_DEPTH = 3
 LMR_BASE = 0.75
@@ -3097,6 +3100,8 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
         if (USE_NMP and depth >= NMP_MIN_DEPTH and static >= beta and c.stack and c.stack[-1][0]
                 and (t[2] | t[3] | t[4] | t[5]) & c.occ[side]):
             r = NMP_BASE + depth // NMP_DIV
+            if USE_NMP_EVAL:
+                r += min((static - beta) // NMP_EVAL_DIV, NMP_EVAL_MAX)
             # DIAG: DIAG_STATS[19] += 1
             c.make_null()
             PATH.append(key)
