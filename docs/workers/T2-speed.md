@@ -138,6 +138,22 @@ Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/
   nodes per round base/new 1241588/1235564 (-0.49%), 1180246/1187062 (+0.58%), 1196504/1189388 (-0.59%), pooled
   -0.17%; median per-position ratio over 300 pairs -0.29% -> NO gain in timed moves from these positions (plies
   10-40 of self-play; the bench's tactical positions use SEE more)
+- 2026-12-09 13:25 UTC S7 w/t2-bundle-ma@1441b8f (10a4d78 make-locals + 1441b8f attacked-filter, cherry-picked onto
+  f4d07ec) -> (a) both apply cleanly, bot.py diff = S2's 62 lines + S4's 14 lines exactly; (a') `s3_parity.py
+  --games 200 --seed 26`: 1 mismatch, the same one main shows (game 176 ply 68: f7f5 is a discovered check, Core
+  keeps an en passant square with no legal capture; p1/buildA gives 0), so none new; (b) bench nodes d5 80642 / d6
+  167871 identical; (c) selftest 12/12; (d) `t2_ab_bench.py --runs 5`: 63842/63311 60697/64273 62903/64575
+  62328/63071 63547/65224 -> medians 62903 vs 64273 = +2.18% (paired -0.8 +5.9 +2.7 +1.2 +2.6%) -> PASS, narrowly.
+  Extra: release_build 63,502 bytes, every gate OK (check_bot 0 FAIL 0 WARN)
+- 2026-12-09 13:27 UTC S7c (informational) -> clean merge onto the S3c m3-pack-eq stack, nodes 71057 / 172364 on
+  both; `t2_ab_bench.py --runs 5 --opt ...`: 59225/55571 59691/59214 58286/57915 57028/59213 59263/58331 -> medians
+  59225 vs 58331 = -1.51% (paired -6.2 -0.8 -0.6 +3.8 -1.6%; run 1 an outlier)
+- 2026-12-09 13:30 UTC S7b (informational) -> `t2_game_nodes.py <base> <S7> --starts 25 --time 0.25 --rounds 3`:
+  1241671/1271606 (+2.41%), 1214982/1213040 (-0.16%), 1236567/1252253 (+1.27%), pooled +1.18%; per-position
+  median +1.46%
+- Reading S3 / S6 / S7 together: their informational checks scatter from -1.5% to +2.5% around the bench results, as
+  expected if each is worth about +1-2% under +-2% noise. Only a bundle of all four Core changes (S2 + S3 + S4 + S6)
+  would clearly stand out of the noise
 - 2026-12-09 13:2x UTC E2 exploratory, real workload -> py-spy on 100 timed 0.25 s moves (w/t2-tools@d1f7c9f
   tools/t2_game_profile.py; 24,090 samples): self _mobility 15.9%, evaluate 13.2%, gen 9.5%, _c_negamax 9.4%, make
   8.7%, _c_qs 5.6%, unmake 4.8%, attacked 4.1%, _c_see 3.7%, attackers 3.7%, _c_order 3.6%: the same shape as the bench
@@ -148,6 +164,11 @@ Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/
   remaining single identical-node idea (S3 gen dispatch, one-pass mobility, pins-based legality for evasions, inline
   _c_insufficient, merged _c_qsearch / _c_qs, lazy SEE in ordering) to land at or under ~1% on this bench
 ## Ready for owners
+- w/t2-bundle-ma@1441b8f (USER-APPROVED BUNDLE: 10a4d78 make-locals + 1441b8f attacked-filter): identical tree.
+  Evidence: S7 (diff = the two parts exactly, no new parity mismatch, identical nodes, +2.18% median bench, release
+  63,502 bytes, gates OK); S7b +1.18% pooled in timed moves; S7c -1.51% on A1's stack (noisy). Decision test: as
+  for gen-loops below, --name t2-bundle-025 / -05. Risk: no play change; the gain is near the noise; it is a bundle,
+  so B1 decides whether bundles are acceptable at all.
 - w/t2-attackers-filter@6d8f299: Core.attackers skips the slider lookups when no slider of that colour is on an
   empty-board line through the square; identical sets. Evidence: S6 (0 mismatches on 201,000 calls, identical bench
   nodes, +3.41% median bench nodes/s, release 63,604 bytes, gates OK); S6c +2.51% on A1's m3-pack-eq stack (clean
