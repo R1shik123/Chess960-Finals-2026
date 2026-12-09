@@ -1012,7 +1012,7 @@ W = {
 # TEMPO (the side-to-move bonus) is also a tunable module constant, set from the weights at import.
 EVAL_SCALE_MOB = 100       # piece mobility (A5)
 EVAL_SCALE_KING = 100      # king attack: pieces hitting the zone around the enemy king (A5)
-USE_CORNER_BISHOP = False  # A1 9 Dec, Chess960: a bishop on a1/h1/a8/h8 shut in by its own pawn on b2/g2/b7/g7 (x4 if that
+USE_CORNER_BISHOP = True # A1 9 Dec, Chess960: a bishop on a1/h1/a8/h8 shut in by its own pawn on b2/g2/b7/g7 (x4 if that
 CORNER_BISHOP = 29         # pawn is blocked); results fit on 33,079 positions: -29.1 cp per unit [-50.0, -7.8]
 EVAL_SCALE_PAWNS = 100     # doubled and isolated pawns (A4)
 EVAL_SCALE_PASSED = 100    # passed pawns (A4)
