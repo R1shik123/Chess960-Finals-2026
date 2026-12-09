@@ -450,8 +450,11 @@ class Farm:
                 if ghapi.run_status(run_id) == "completed":
                     break
                 if self.stop.wait(ghapi.POLL):
-                    ghapi.gh("run", "cancel", str(run_id), "-R", REPO, kind="cancel")
-                    print(f"[actions] wave {run_id} cancelled (test decided)", flush=True)
+                    if self.s.get("result"):
+                        ghapi.gh("run", "cancel", str(run_id), "-R", REPO, kind="cancel")
+                        print(f"[actions] wave {run_id} cancelled (test decided)", flush=True)
+                    else:
+                        print(f"[actions] wave {run_id} left running for resume", flush=True)
                     return
             dest = KIT / "runs" / "farm" / t["name"] / str(run_id)
             download_args = ["run", "download", str(run_id), "-R", REPO]
