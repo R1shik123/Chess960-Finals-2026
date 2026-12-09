@@ -84,7 +84,7 @@ Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/
   `tools/t2_ab_bench.py --runs 5`: 64065/65270 64330/65628 63568/65142 64489/65239 63833/64909 -> medians 64065 vs
   65239 = +1.83% (paired +1.9 +2.0 +2.5 +1.2 +1.7%, consistent) -> measured NO (< +2.0%); not retuned
 - 2026-12-09 12:4x UTC S3c (informational) gen-loops on A1's m3-pack-eq stack -> stacks built with a1-stack.sh's
-  `git merge --no-ff --no-edit`: main d9993d4-era origin/main + p1/a1-mopup3 2d423ac (+ w/t2-gen-loops 5e5c6a9) +
+  `git merge --no-ff --no-edit`: origin/main b8e080a + p1/a1-mopup3 2d423ac (+ w/t2-gen-loops 5e5c6a9) +
   p1/a1-evalpack-eq c541056, all merges clean; bot.py of the two stacks differs by exactly gen-loops' 79 lines; bench
   with --opt USE_SAFE_CHECKS=True USE_LOWMOB=True USE_EARLYQ=True: nodes d5 71057 / d6 172364 on both; m3 alone (no
   evalpack): 83371 on both; `tools/t2_ab_bench.py <stack> <stack+gen> --runs 5 --opt ...` (w/t2-tools@5d9042f):
