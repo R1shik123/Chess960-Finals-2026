@@ -1,5 +1,5 @@
 # T1-safety
-chat: 7c3a      started: 2026-12-09 11:00 UTC      status: active (16:12 UTC: resumed; P16, the rebuilt freeze list on main with time10; B1 items in Ready for owners / Asks / issue #2)
+chat: 7c3a      started: 2026-12-09 11:00 UTC      status: active (21:03 UTC: P16 done; B1 items in Ready for owners / Asks / issue #2)
 Note (12:35 UTC): the clock times I wrote from 11:12 on had drifted up to ~65 min late; they are corrected above
 from the commit times. The commit order (each pre-registration lands before its results) is the evidence.
 Scope: crashes, illegal moves, time losses, nondeterminism in main and the release build (docs/release), odd FENs,
@@ -218,6 +218,26 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   p1/a1-tune05 19290f0: + "bot.py:3394: 'globals()' is not allowed". `py3.11 tools/release_build.py` on fcb4568 ->
   "release gate FAILED: check_bot: 1 FAIL ... bot.py:1091: 'globals()' is not allowed" -> P15(a) FAIL: a release
   blocker for any build that contains the generic overlay. Stopped and reported (IMPROVER.md stop rule). P15(b) not started
+- 2026-12-09 16:12-16:44 P16 on main 1b65150 (time10), candidates merged and switched as a1-stack.sh does; release
+  builds on Py 3.11: fallback 63,464 bytes 860f90cb, bench 80642; m3 63,835 bytes 1b1531f2 (= P9's m3-t10 bytes);
+  m3-spd 64,322 bytes 95bcbfab; m3-spd-cb 64,818 bytes 05267eb7; m3-spd-ec 64,650 bytes d41278b8; m3-spd-cb-ec 65,146
+  bytes 88fca728 (all m3* bench 83371); all gates OK (17 timing WARNs accepted), except m3-spd-cb's first build: one
+  giveaway move at 0.271 s, 4 ms past the gate's allowance
+- P16b: `check_bot.py --bot dist/bot.py` 3 times on m3-spd-cb 05267eb7 -> 0 moves above 0.267 s (worst 0.266 / 0.265 /
+  0.262 s); controls m3-spd 0.264 / 0.262 s, m3-spd-cb-ec 0.261 / 0.261 s; the rebuild passed with the same bytes ->
+  a one-off. Note for B1: the gate's allowance (declared +10 ms, +5 ms, +2 ms slack) leaves ~5 ms for machine noise,
+  so an occasional gate flake on a busy machine is expected; rebuild before treating it as real
+- `s3_parity.py --games 500 --seed 71` -> m3-spd and m3-spd-cb-ec: 58,994 plies, 0 mismatches each (agreement 84.0 /
+  83.0%); `castle_stress.py --per-start 16 --seed 71` -> 15,098 positions, 18,742 castling moves, 0 mismatches each
+- t1_oddpos (main + guard) and t1_fault at 0.25 / 0.5 s on all six -> 0 FAIL; worst 0.260-0.262 s / 0.511 s (time10, by
+  design). t1_ep_repro 0/4 on all six: the ep-key bug is in every candidate (p1/buildA is in none; low impact)
+- t1_sweep 600 boards at 0.25 s -> fallback, m3-spd, m3-spd-cb-ec: 0 FAIL each, median 0.260 s, worst 0.263 / 0.262 /
+  0.263 s
+- w/t1-checkbot-mem's check_bot `--long --time 0.5` -> fallback: 0 FAIL, 18 WARN (timing), 1-0 mate after 51 plies,
+  slowest on the referee's clock 0.514 s, memory 67 MB; m3-spd-cb-ec: 0 FAIL, 18 WARN, 1/2 at the 200-ply limit after 200
+  plies, slowest 0.518 s, memory 88 MB
+- core.checks.scan() on A1's fixed p1/a1-r2-generic f60f159 -> only the source-size error: globals() is gone
+  -> P16 PASS for all six candidates
 ## Ready for owners
 - B1 / A3: w/t1-oddpos@a5c4683, w/t1-fault@9ec6155, w/t1-memprobe@7041dfa, w/t1-ep-repro@2264c28: four tools/-only
   scripts (never submitted, no play change) for checking the final dist/bot.py before the upload:
@@ -230,10 +250,9 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   329 MB FAIL -> 87 MB OK (0 FAIL, 0 WARN); a control bot holding 300 MB still FAILs at 318 MB (P10). Decision test:
   none (tools only). Risk: Linux only; a peak in the last 50 ms before a bot exits would be missed
 ## Asks
-- B1 (release decision): P9 and P12 found nothing that blocks m3, m3-pack-eq (old and EARLYQ-25 rebuild), m3-t10,
-  m3-pack-eq-t10, m3-pack-eq-t10-spd (p1/a1-stack-max), m3-t10-spd, m3-pack, p1/a1-speedstack, p1/a1-fin10-s3,
-  p1/evalcache or T3's w/t3-ocb with USE_OCB_SCALE on: all build, gate and pass the T1 suites on Py 3.11 (P9, P12-P14).
-  Timing for the t10 stacks on this 1-core sandbox: worst +14 ms around get_move, +12 ms on the referee's clock
+- B1 (release decision): P16 found nothing that blocks any candidate of the rebuilt list (fallback = main with
+  time10, m3, m3-spd, m3-spd-cb, m3-spd-ec, m3-spd-cb-ec): all build, gate and pass the T1 suites on Py 3.11; worst
+  0.518 s on the referee's clock at 0.5 s (inside the 50 ms grace); bot memory <= 88 MB. Earlier lists: P9, P12-P14
 - B1 / A3: `check_bot.py --long` reports check_bot's OWN memory as "peak memory of a bot process" (252 MB at 0.25 s,
   329-334 MB at 0.5 s, FAIL): Linux keeps the parent's pre-exec high-water mark in each child's ru_maxrss (P7). The bot
   alone peaks at <= 92 MB over a 200-ply game at 0.5 s (P6, t1_memprobe). Please don't block the release on that line;
@@ -242,7 +261,7 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   push) and the pinned-pawn case from seed 31 (t1_ep_repro@2264c28: main 0/4, buildA 4/4). If Build A misses Friday
   06:00 IST, carrying the EP canonicalisation alone
   keeps s3_parity clean. Play impact is low (a wrong TT key for one ply), so this is not a release blocker
-- A1 (URGENT, 13:40 UTC): p1/a1-r2-generic's _use_r2 calls globals(), which the organisers' code check bans
+- A1 (DONE by A1 at 13:58, f60f159, verified in P16): p1/a1-r2-generic's _use_r2 calls globals(), which the organisers' code check bans
   (core/checks.py _BACKDOOR_FUNCS = globals / vars / locals; sys.modules is banned too), so any build containing it
   fails the release gate (check_bot code scan, validate.py) and would be refused at upload; p1/a1-tune05 merges it.
   A ban-free form: keep the explicit _r2_values() / _r2_set() pair and add the new names there. Evidence: P15(a)
