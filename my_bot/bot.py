@@ -104,6 +104,7 @@ DEBUG_TT_EVAL = False     # tools only (D1-057): check every static eval reused 
 USE_QS_CHECKS = True      # p1-14: quiet checking moves in the first ply of quiescence (standard chess only)
 QS_CHECK_SEE = True       # ... skipping checks whose piece is simply lost (SEE < 0)
 QS_CHECK_MARGIN = 453     # ... and only when stand-pat + this margin reaches alpha (10000 = always)
+USE_QCAP_MATE = False    # Do not let delta or SEE prune a legal capture mate.
 
 # Root draw guard (BUILD_SPEC 4a): when winning by at least GUARD_SCORE, don't play a move that
 # draws at once if another root move scored within GUARD_LOSS of the best.
@@ -3013,13 +3014,23 @@ def _c_qs(c, alpha, beta, ply, qply, info, ttm, chk):
         scored.append((s, victim, attacker, capture, m))
     scored.sort(key=itemgetter(0), reverse=True)
     pinned = -1
+    check_geo = None
     for _, victim, attacker, capture, m in scored:
-        if not m >> 12 & 7 and stand + victim + DELTA_MARGIN < alpha:
-            # DIAG: DIAG_STATS[15] += 1
-            info[1] = True
-            continue
-        if USE_SEE and capture and attacker > victim and _c_see(c, m) < 0:
-            # DIAG: DIAG_STATS[14] += 1
+        delta_pruned = not m >> 12 & 7 and stand + victim + DELTA_MARGIN < alpha
+        if delta_pruned or (USE_SEE and capture and attacker > victim and _c_see(c, m) < 0):
+            # DIAG: DIAG_STATS[15 if delta_pruned else 14] += 1
+            if USE_QCAP_MATE:
+                if check_geo is None:
+                    check_geo = _c_check_geo(c)
+                enemy_king = check_geo[0]
+                if m >> 15 == 2 or m >> 12 & 7 or _c_gives_check(c, m, check_geo):
+                    c.make(m)
+                    mate = (not c.attacked(c.ksq(side), o) and c.attacked(enemy_king, side)
+                            and not c.any_legal(enemy_king))
+                    c.unmake()
+                    if mate:
+                        info[0] = m
+                        return MATE - ply - 1
             info[1] = True
             continue
         if pinned < 0:
