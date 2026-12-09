@@ -45,11 +45,17 @@ Stack for every row: CPython 3.11.15 (uv), chess 1.11.2, this sandbox (1 vCPU In
   + origin/p1/a1-mopup3 (2d423ac) + origin/p1/a1-evalpack-eq (c541056) with USE_SAFE_CHECKS / USE_LOWMOB / USE_EARLYQ
   on, with vs without origin/w/t2-gen-loops; bench nodes d5 / d6, then `tools/t2_ab_bench.py --runs 5` with those
   --opt switches | nodes identical; speed reported whatever it shows
-- S5 scan_forward inline (w/t2-scan-inline; added 12:5x UTC, before measuring it) | Core.pins, Core._castles and
+- S5 scan_forward inline (w/t2-scan-inline; added 13:02 UTC, before measuring it) | Core.pins, Core._castles and
   _c_check_geo walk bitboards with python-chess's scan_forward generator (13,359 pins and 4,402 check_geo calls in the
   depth-5 bench, plus every gen call with castling rights); inline `b & -b` loops in the same ascending order give the
   same results faster | (a) old vs new pins / _castles / _c_check_geo on every call in bench d5 / d6 and 40 tuning
   starts at d4; (a') s3_parity.py --games 200 --seed 24; (b)-(d) as S1 | (a) and (a') 0 mismatches; (b) identical;
+  (c) all pass; (d) median >= +2.0% (expected well under); anything less is a measured "no"
+- S6 attackers pre-filter (w/t2-attackers-filter; added 13:08 UTC, before measuring it) | Core.attackers (52,983 calls
+  in the depth-5 bench, mostly from SEE) does both slider table lookups even when no slider of that colour is on an
+  empty-board line through the square; S4's alignment test, applied here, gives the same sets faster | (a) old vs new
+  Core.attackers on every call in bench d5 / d6 and 40 tuning starts at d4; (a') s3_parity.py --games 200 --seed 25;
+  (b)-(d) as S1 | (a) and (a') 0 mismatches (a mismatch that main shows too is reported, not counted); (b) identical;
   (c) all pass; (d) median >= +2.0% (expected well under); anything less is a measured "no"
 ## Trials (every one, failures too)
 Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/B) and tools/t2_see_equiv.py.
@@ -96,6 +102,14 @@ Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/
   evalpack): 83371 on both; `tools/t2_ab_bench.py <stack> <stack+gen> --runs 5 --opt ...` (w/t2-tools@5d9042f):
   61551/61825 62041/61956 61938/61943 61107/62723 61287/62475 -> medians 61551 vs 61956 = +0.66% (paired +0.4 -0.1
   +0.0 +2.6 +1.9%) -> on this candidate the gain is much smaller than on main (+2.07%): evaluate is heavier there
+- 2026-12-09 13:0x UTC S5 w/t2-scan-inline@920448e vs main@f4d07ec -> (a) `python tools/t2_scan_equiv.py <base> <new>`
+  (w/t2-tools@b2ecdae): 124,963 calls (pins 69,450, _castles 25,155, check_geo 30,358), 0 mismatches; (a')
+  `s3_parity.py --games 200 --seed 24`: 1 mismatch, and main shows the SAME one (game 106, ply 30: after g7g5, a
+  discovered check, Core.make keeps an en passant square that has no legal capture, so the incremental key differs
+  from a fresh Core); p1/buildA (813ef2b, B1's EP key canonicalisation) gives 0, and T1 has w/t1-ep-repro, so it is
+  only noted here; (b) bench nodes d5 80642 / d6 167871 identical; (c) selftest 12/12; (d) `t2_ab_bench.py --runs 5`:
+  63985/62889 59420/62727 64879/62045 62487/63226 62032/59210 -> medians 62487 vs 62727 = +0.38% (paired -1.7 +5.6
+  -4.4 +1.2 -4.5%, noisy) -> measured NO
 - Note after S1 / S2: the profile is flat and my two ~2% estimates landed at -0.1% and +1.1%. I expect every
   remaining single identical-node idea (S3 gen dispatch, one-pass mobility, pins-based legality for evasions, inline
   _c_insufficient, merged _c_qsearch / _c_qs, lazy SEE in ordering) to land at or under ~1% on this bench
