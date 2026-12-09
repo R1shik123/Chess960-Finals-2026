@@ -1338,6 +1338,12 @@ def _minor_mate(own, bishops, knights):
     return (b & chess.BB_LIGHT_SQUARES and b & chess.BB_DARK_SQUARES) or (b and knights & own)
 
 
+
+def _mop_material(own, knights, bishops, rooks, queens):
+    """Material of the mating side in a pawnless lone-king ending (A1): the score there is this plus the mop-up."""
+    return (320 * (knights & own).bit_count() + 330 * (bishops & own).bit_count() + 500 * (rooks & own).bit_count()
+            + 900 * (queens & own).bit_count())
+
 def _mop_up(strong, lone, minor_bishops=0, knights=0):
     file, rank = lone & 7, lone >> 3
     edge = max(3 - file, file - 4) + max(3 - rank, rank - 4)
@@ -1362,9 +1368,13 @@ def _endgame(score, clock, pieces, wk, bk, white, black):
     if wk is not None and bk is not None:
         majors = rooks | queens
         if black == chess.BB_SQUARES[bk] and (white & majors or (USE_MOPUP2 and _minor_mate(white, bishops, knights))):
+            if USE_MOPUP2 and not pawns & white:      # pawnless mate: material + mop-up only (no square-table noise)
+                score = _mop_material(white, knights, bishops, rooks, queens)
             score += _mop_up(wk, bk, bishops & white if USE_MOPUP2 and not white & majors else 0, knights & white)
             mop = True
         if white == chess.BB_SQUARES[wk] and (black & majors or (USE_MOPUP2 and _minor_mate(black, bishops, knights))):
+            if USE_MOPUP2 and not pawns & black:
+                score = -_mop_material(black, knights, bishops, rooks, queens)
             score -= _mop_up(bk, wk, bishops & black if USE_MOPUP2 and not black & majors else 0, knights & black)
             mop = True
     if clock > 20 and not (mop and USE_MOPUP2):     # a lone-king mate makes no clock progress: no fade there
