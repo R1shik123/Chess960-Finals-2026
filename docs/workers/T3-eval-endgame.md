@@ -49,6 +49,15 @@ fits and choices use our own self-play on tuning starts (calib runs, YslStart in
   0.00480 (P1-fix), argmin on the even-start half. | Decision: if the odd-start Brier at that value is below the one
   at 64 (off), the branch takes the value and goes to the owners with SPRT commands; otherwise OCB is a measured
   "no" and the branch is parked. No other variants.
+- P4 pawnless small-material scale (lanes.md row "Evaluation knowledge ... conversion"; registered 13:02 UTC,
+  before it runs). | Hypothesis: with no pawns on the board, both sides holding a piece and nominal material (N 3,
+  B 3, R 5, Q 9) within 3 pawns, main's eval is overconfident (11:20 MEASURE: 0.683 vs 0.839, 63 games); scaling by
+  PAWNLESS_SCALE / 64 fitted on today's-engine labels calibrates it. | Setting: USE_PAWNLESS_SCALE off by default,
+  applied after A8 and after the OCB scale, traced in features.py; branch w/t3-pawnless stacked on w/t3-ocb. | Data,
+  labels, fit: P1b's pipeline with --cls pawnless: 99 positions / 46 games (even starts 49, odd 50), today's engine on
+  both sides at 8,000 nodes, grid 8..64 step 4, K 0.00480, argmin on even starts. | Decision: odd-start Brier at the
+  argmin below off (64) -> the w/t3-ocb gates (tune.py --check off / on, class and archive parity, bench off / on,
+  WAC on = off within 2, release build) -> ready with SPRT commands; otherwise a measured "no".
 ## Trials (every one, failures too)
 - 2026-12-09 11:53 UTC w/t3-ocb-scale@428ff65 `python tools/t3/fit_scale.py` (P1-fix, --split start) -> 3,383
   positions / 50 games (fit 20 even-start games, validation 30 odd-start), K 0.00480; fit-half argmin 12 (0.09709);
