@@ -53,6 +53,7 @@ jobs:
       PAIRS: ${{ inputs.pairs }}
       START: ${{ inputs.start }}
       SHARD: ${{ matrix.shard }}
+      DISPATCH_KEY: ${{ inputs.dispatch_key }}
       STOCKFISH_PATH: ${{ github.workspace }}/tools/bin/stockfish   # for b=stockfish1500 etc.
     steps:
       - uses: actions/checkout@v4
@@ -153,6 +154,8 @@ jobs:
           [ -n "$starts" ] && [ "$book" = tools/books/chess960.epd ] && book=tools/books/chess960_$starts.epd
           size=$(grep -c . "$book")
           first=$(( ((START - 1 + SHARD * PAIRS) % size) + 1 ))
+          export YSL_FIRST_OPENING="$first" YSL_MATCH_CLOCK="${st:-}"
+          if [[ "$MODE" == docker* ]]; then export YSL_MATCH_CLOCK="$VALUE"; fi
           python tools/sprt.py --a "$ENGINE_A" --b "$ENGINE_B" "${opts[@]}" --no-sprt --games $((2 * PAIRS)) \
             --concurrency "$conc" --start "$first" --seed 1 --book "$book" "${limit[@]}" | tee sprt.txt
           python - <<'EOF'
@@ -171,6 +174,9 @@ jobs:
           res = {"shard": int(os.environ["SHARD"]), "ptnml": [int(x) for x in pt[-1]] if pt else None,
                  "games": [int(x) for x in g[-1]] if g else None, "timeouts": touts, "slowest_move": slowest,
                  "cpu": cpu, "nps": int(nps.group(1)) if nps else None,
+                 "dispatch_key": os.environ["DISPATCH_KEY"], "mode": os.environ["MODE"],
+                 "protocol_value": os.environ["VALUE"], "first_opening": int(os.environ["YSL_FIRST_OPENING"]),
+                 "actual_clock": os.environ["YSL_MATCH_CLOCK"], "policy_clock": os.environ.get("YSL_POLICY_CLOCK"),
                  "mem_peak": max(mem) if mem else None, "mem_logs": len(mem)}
           json.dump(res, open("results.json", "w"))
           print(res)

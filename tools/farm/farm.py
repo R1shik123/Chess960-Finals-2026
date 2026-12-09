@@ -431,7 +431,10 @@ class Farm:
                 for name in missing:
                     ghapi.gh(*download_args, "-D", str(dest / name), "--name", name, kind="download")
             results = [json.loads(p.read_text()) for p in dest.glob("results-*/results.json")]
-            good = [res for res in results if res.get("ptnml") and res.get("games")]
+            good = [res for res in results if res.get("dispatch_key") == dispatch_key
+                    and res.get("mode") == mode and res.get("protocol_value") == value
+                    and res.get("ptnml") and res.get("games")
+                    and 2 * sum(res["ptnml"]) == res["games"][0]]
             failures = 0 if good else failures + 1
             with self.lock:
                 for res in good:
