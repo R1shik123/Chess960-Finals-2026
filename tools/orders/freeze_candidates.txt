@@ -1,7 +1,7 @@
-# Thursday-freeze candidates for tools/orders/a1-freeze.sh (edit as results arrive). One per line:
+# Thursday-freeze candidates for tools/orders/a1-freeze.sh (main now includes Stack-1: evasion + mop-up 1-2 + E2).
 # NAME | BASE | BRANCHES (space separated, may be empty) | SWITCHES NAME=VALUE (may be empty) | ENV for a1-stack.sh (optional,
 # e.g. ALLOW_PAST_LIMIT_MS=5 for the deadline-at-the-limit time step p1/a1-time0, after Rishik's approval)
-fallback | origin/main |  |
-s1b      | origin/main | origin/p1/evasion-main origin/p1/a1-mopup | USE_MOPUP2=True USE_PASSER_KING=True PASSER_KING=1
-s1b-pack | origin/main | origin/p1/evasion-main origin/p1/a1-mopup origin/p1/a1-evalpack | USE_MOPUP2=True USE_PASSER_KING=True PASSER_KING=1 USE_SAFE_CHECKS=True USE_LOWMOB=True
-s1b-pack-eq | origin/main | origin/p1/evasion-main origin/p1/a1-mopup origin/p1/a1-evalpack-eq | USE_MOPUP2=True USE_PASSER_KING=True PASSER_KING=1 USE_SAFE_CHECKS=True USE_LOWMOB=True USE_EARLYQ=True
+fallback   | origin/main |  |
+m3         | origin/main | origin/p1/a1-mopup3 |
+m3-pack    | origin/main | origin/p1/a1-mopup3 origin/p1/a1-evalpack | USE_SAFE_CHECKS=True USE_LOWMOB=True
+m3-pack-eq | origin/main | origin/p1/a1-mopup3 origin/p1/a1-evalpack-eq | USE_SAFE_CHECKS=True USE_LOWMOB=True USE_EARLYQ=True
