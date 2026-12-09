@@ -90,6 +90,7 @@ IIR_DEPTH = 4
 
 # Phase 2 feature flags: each bundle sets its flag to True when its SPRT accepts it (A/B via UCI).
 USE_ASP = True
+USE_WARM_ROOT = False  # Reuse a fresh exact principal variation at this root.
 USE_NMP = True
 USE_LMR = True
 R2_PARAMS = {"LMR_BASE": 0.8917, "LMR_DIV": 2.4876, "LMR_SHALLOW": 4, "RFP_MARGIN": 107, "FUT_MARGIN": 132,
@@ -2552,6 +2553,15 @@ def _iterate(board, root_moves, result, max_depth):
     # Root order: TT move first, then captures (MVV-LVA), then the rest.
     entry = TT[key & TT_MASK]
     ttm = entry[4] if entry is not None and entry[0] == key else 0
+    first_depth = 1
+    if (USE_WARM_ROOT and board is None and ttm and entry[2] == EXACT and entry[5] == GEN - 1
+            and entry[1] >= 3 and abs(entry[3]) < MATE_BOUND and key not in REP
+            and ROOT_PLY < 180 and C.half <= 20 and not C.in_check() and ttm in root_moves):
+        # The current board was on the last move's PV. Re-search just below
+        # its stored depth so that every root move still gets a fresh score.
+        first_depth = min(4, entry[1] - 1, max_depth)
+        result["move"] = ttm
+        LAST_INFO["warm_root_depth"] = first_depth
     if board is None:
         root_moves[:] = _c_order(C, root_moves, 0, ttm)
     else:
@@ -2562,7 +2572,7 @@ def _iterate(board, root_moves, result, max_depth):
             root_moves.insert(0, m)
     ROOT_SCORES.clear()
     prev = None
-    for depth in range(1, max_depth + 1):
+    for depth in range(first_depth, max_depth + 1):
         scores = {}
         # DIAG: DIAG_NOW.clear(); DIAG_NOW.update(depth=depth, t0=time.perf_counter(), n0=NODES, retries=0)
         alpha, beta = -INF, INF
