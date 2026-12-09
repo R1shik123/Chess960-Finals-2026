@@ -60,3 +60,17 @@ c50 does not raise SF1800 points (rule) -> CONTEMPT stays 10.
 2. Time push: after the ladders, approve time0 (deadline = limit) or time10, or neither.
 3. Build A3: formally undecided; A1's depth-7 check says identical moves. Keep out of the finalist unless you want the
    correctness fix in (cost appears ~0).
+
+## 17:00 IST update (B1)
+- Evasion confirmed separately at 0.5 s: H1 +23.0 +/- 13.8 (1560 g). Stack-1 0.5 s second start set: H1 +42.4.
+- Running (games, Elo): mop-up part 3 m3 vs Stack-1 0.25 372 g -1.9 +/- 28.9, 0.5 180 g +15.5 +/- 43.3; TEMPO 14
+  372 g +7.5 +/- 31.9; QCHECK_EXTRA 372 g -6.5 +/- 28.9; corner bishop on Stack-1 1116 g +6.5 +/- 16.5; time push +5
+  at 0.5 3360 g +10.0 +/- 9.7 (LLR 1.98); W1d screen 4680 g +1.0 +/- 8.2 (flat); Build A3 0.5 2520 g -5.5 +/- 11.3;
+  quiet SEE 5952 g +0.1 +/- 7.4 (near H0); lazy qsearch ported to main (p1/main-lazy), 0.5 s A/B started.
+- Stockfish scoreboard of the best bot started: Stack-1 release vs SF2300 at 0.25 (600 g) / 0.5 (360 g), paired with
+  the old main 696d99f7 on the same holdout starts; Stack-1 vs SF2100 at 0.25 (600 g).
+- Time-push mirror ladders (Docker, 2000 g each): time0 / time10 at 0.25 at 1008 g; 0.5 s running. Rishik's rule:
+  time10 if its timeout probability is very small, else time0. Archived ladders (push05-p010 etc.): forfeits track
+  the CPU-freeze rate (~2-4e-5 / move) at every setting; time10 3 / 81,636 moves.
+- Finalist candidate now: main dc49c41 (release e02cce6b, ZIP 28bfcc8c). Fallback 696d99f7 / ZIP 799a1481.
+- Still needs Rishik: README (p1/a1-readme) roll numbers + approval.
