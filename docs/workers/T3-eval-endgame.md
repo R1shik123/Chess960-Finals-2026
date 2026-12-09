@@ -40,6 +40,15 @@ fits and choices use our own self-play on tuning starts (calib runs, YslStart in
   fitted); mop-up-3 positions (pawnless lone king) marked drop, since their score no longer depends on W. | Check:
   tune.py --check on main; p1/a1-mopup3; main + mopup3 + evalpack-eq with the three switches on together and each
   alone; p1/a1-stack-m3pq; `tools/tune.py --selftest`. | Threshold: 2000/2000 everywhere; main unchanged.
+- P1b OCB refit on today's-engine labels (registered 12:13 UTC, before it runs). Why: G4 and the extra Brier
+  showed the 5-Dec game results understate how often today's engine converts OCB-only endings, so P1-fix's 12 would
+  overcorrect. | Data: deduped tuning-start archive games; OCB-only positions at ply >= 20, ply = 0 mod 10, not in
+  check, |eval| >= 50 (flag off), at most 3 per game (113 positions, 43 games; even starts 46, odd 67). Label: today's
+  engine on both sides (bot.py of w/t3-ocb-scale, flag off), NODE_LIMIT 8,000 a move (about 0.25 s here), played to
+  the game's own 200-ply cap with the arena's draw rules. | Fit: OCB_SCALE grid 8..64 step 4, game-weighted Brier, K
+  0.00480 (P1-fix), argmin on the even-start half. | Decision: if the odd-start Brier at that value is below the one
+  at 64 (off), the branch takes the value and goes to the owners with SPRT commands; otherwise OCB is a measured
+  "no" and the branch is parked. No other variants.
 ## Trials (every one, failures too)
 - 2026-12-09 11:53 UTC w/t3-ocb-scale@428ff65 `python tools/t3/fit_scale.py` (P1-fix, --split start) -> 3,383
   positions / 50 games (fit 20 even-start games, validation 30 odd-start), K 0.00480; fit-half argmin 12 (0.09709);
