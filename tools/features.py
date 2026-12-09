@@ -110,7 +110,23 @@ def endgame_parameters(bot):
     passer_king = bot.PASSER_KING if getattr(bot, "USE_PASSER_KING", False) else None
     mop_up = ((bot.MOPUP_EDGE, bot.MOPUP_DIST, bot.MOPUP_CORNER)
               if getattr(bot, "USE_MOPUP2", False) else None)
-    return passer_king, mop_up
+    ocb = bot.OCB_SCALE if getattr(bot, "USE_OCB_SCALE", False) else None   # T3: a third term only when on
+    return (passer_king, mop_up) if ocb is None else (passer_king, mop_up, ocb)
+
+
+def ocb_only(board):
+    """T3: one bishop each, on opposite colours, and no knights, rooks or queens (bot: phase == 2)."""
+    bishops = board.bishops
+    return bool(not (board.knights | board.rooks | board.queens) and bishops.bit_count() == 2
+                and bishops & board.occupied_co[True] and bishops & board.occupied_co[False]
+                and (bishops & chess.BB_LIGHT_SQUARES).bit_count() == 1)
+
+
+def _ocb_scale(board, sections, endgame_terms):
+    """T3: the OCB multiplier in 64ths, or None when it does not apply."""
+    if len(endgame_terms) > 2 and "A8" in sections and ocb_only(board):
+        return endgame_terms[2]
+    return None
 
 
 def _mop_bonus(board, strong, lone, owned, parameters):
@@ -151,7 +167,7 @@ def _threat_score(board, weights, pawn_attacks, piece_attacks):
 
 def _components(board, sections, threats=None, endgame_terms=(None, None)):
     counts, blocked = {}, {}
-    passer_king, mop_parameters = endgame_terms
+    passer_king, mop_parameters = endgame_terms[:2]
     phase = attack = mop_up = passer = 0
     mop_applies = False
     pawn_terms, mobility, shelter, development, endgame = (
@@ -289,6 +305,9 @@ def exact_eval(board, weights=W, sections=SECTIONS, threats=None, endgame_terms=
     if "A8" in sections and score and not can_win(board, score > 0):
         score = 0
     score = _truncate((score + mop_up) * fade, 100)
+    ocb = _ocb_scale(board, sections, endgame_terms)
+    if ocb is not None:                     # T3: after A8, like the bot
+        score = _truncate(score * ocb, 64)
     return (score if board.turn else -score) + weights["TEMPO"]
 
 
@@ -308,10 +327,12 @@ def trace(board, sections=SECTIONS, threats=None, weights=W, endgame_terms=(None
     for name, count in blocked.items():
         eg[name] = eg.get(name, 0) - count / 2
     names = dict.fromkeys((*mg, *eg))
-    offset = ((attack * phase + passer * (MAX_PHASE - phase)) / MAX_PHASE + threat + mop_up) * fade / 100
+    ocb = _ocb_scale(board, sections, endgame_terms)
+    scale = fade / 100 * (1 if ocb is None else ocb / 64)   # T3: the OCB multiplier rides on the fade
+    offset = ((attack * phase + passer * (MAX_PHASE - phase)) / MAX_PHASE + threat + mop_up) * scale
     return (
         [INDEX[name] for name in names], [mg.get(name, 0) for name in names],
-        [eg.get(name, 0) for name in names], phase, offset, fade / 100, drop,
+        [eg.get(name, 0) for name in names], phase, offset, scale, drop,
     )
 
 
