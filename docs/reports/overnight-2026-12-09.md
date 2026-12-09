@@ -74,3 +74,18 @@ c50 does not raise SF1800 points (rule) -> CONTEMPT stays 10.
   the CPU-freeze rate (~2-4e-5 / move) at every setting; time10 3 / 81,636 moves.
 - Finalist candidate now: main dc49c41 (release e02cce6b, ZIP 28bfcc8c). Fallback 696d99f7 / ZIP 799a1481.
 - Still needs Rishik: README (p1/a1-readme) roll numbers + approval.
+
+## FINALIST RULES (B1 decision, D1-088; adopted from A1 round 27, Wed 9 Dec)
+Base = current main (dc49c41 lineage). Nothing undecided at Fri 06:00 IST ships.
+- Speed bundle (gen-loops + make-locals + attacked-filter): IN unless its non-regression is H0.
+- Time: time10 (HARD_MARGIN -0.010, HARD_STOP 1.1) IN if the 2,000-game ladders show forfeits <= the freeze rate and
+  no non-freeze return > limit + 35 ms at both clocks; else time0. Release with ALLOW_PAST_LIMIT_MS=15. Rishik's rule:
+  time10 if the timeout probability is very small.
+  - 0.25 s ladder: time10 3 forfeits / 270,486 moves (1.1e-5, <= freeze rate), max non-freeze +12.8 ms -> pass;
+    time0 1 / 275,522, max +3.2 ms. 0.5 s ladders pending.
+- Mop-up part 3 (m3): IN unless H0.
+- Pack / early queen / TEMPO 14 / corner bishop / NMP_EVAL_DIV / lazy qsearch / eval cache / contempt: H1 only
+  (a 0.5 s-only winner goes through R2_PARAMS).
+- Confirmation: FINAL=1 build + T1 suites + A/B vs main release e02cce6b at both clocks, >= 3,000 games each, lower 95%
+  bound > -10 Elo, 0 extra time losses. On failure drop the newest non-exact item and re-confirm.
+  Fallback: main release e02cce6b (kit 89463e3d with README).
