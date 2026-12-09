@@ -116,6 +116,8 @@ CLOCK_BATCH = 256
 CLOCK_NEAR = 0.030
 USE_QS_TT = True          # Q1: quiescence probes and stores the main TT (depth-0 entries)
 USE_QS_STATIC = True      # A1: quiescence reuses a TT-stored static eval for stand-pat and stores its own (pure speed)
+USE_EVAL_CACHE = True     # A1 5c: cache Core static evaluations by key (halfmove <= 20 only; exact)
+EVAL_CACHE_SIZE = 1 << 16
 USE_QCHECK_GEN = True     # A1 C3: generate quiet checks directly (identical list and order; pure speed)
 DIAG_NAMES = ("main_nodes", "main_tt_hit", "main_cut_exact", "main_cut_lower", "main_cut_upper", "main_static_reuse",
               "full_evals", "q_calls", "q_tt_hit", "q_cut_exact", "q_cut_lower", "q_cut_upper", "q_static_reuse",
@@ -1408,7 +1410,26 @@ def _psq_sums(pieces, occ_w, occ_b):
     return mg, eg
 
 
+_EC = {}                      # T2 eval cache: Core position key -> static score (A1 5c)
+
+
 def evaluate(board):
+    """Static score in centipawns, from the side to move's point of view (see _evaluate). On the Core board a
+    position's score is cached by its Zobrist key while the halfmove clock is <= 20: below that the 50-move fade
+    (the only use of the clock) is off, so the cached score is exact."""
+    if USE_EVAL_CACHE and type(board) is Core and board.half <= 20:
+        key = board.key
+        score = _EC.get(key)
+        if score is None:
+            score = _evaluate(board)
+            if len(_EC) >= EVAL_CACHE_SIZE:
+                _EC.clear()
+            _EC[key] = score
+        return score
+    return _evaluate(board)
+
+
+def _evaluate(board):
     """Static score in centipawns, from the side to move's point of view.
 
     Tapered evaluation: a middlegame and an endgame score are summed separately and
@@ -1572,6 +1593,7 @@ def _tick():
 
 def on_options_changed():
     """Rebuild everything derived from the UPPERCASE tunables (tools/uci_bot.py calls this)."""
+    _EC.clear()
     global LMR, TT_SIZE, TT_MASK, TT
     # LMR[d][m]: reduce late moves more at higher depth and later in the move list.
     LMR = [[int(LMR_BASE + math.log(d) * math.log(m) / LMR_DIV) if d and m else 0
