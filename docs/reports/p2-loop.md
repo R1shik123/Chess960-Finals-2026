@@ -80,3 +80,8 @@
 - The two 18-shard trials started with no carried-over games. [A](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48405581815) · [B](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48405581300)
 - A's 0.25 s trial stopped after main forfeited on move 73 in shard 2. The referee measured 303 ms (53 ms over); Docker logged 100 ms of CPU throttling and a 104 ms gap on the same move. [A timing artifacts](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48405581815)
 - B was undecided at 0.25 s after 504 games (+206 =141 -157), +33.9 ± 25.5 Elo and LLR +1.47 under [0, 10]. Cancelled wave 2 under the round's zero-time-loss rule. Neither candidate reached 0.50 s or the Stockfish transfer check. No weights qualified for merge. [B first wave](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48405581300) · [B cancelled wave](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48408044184)
+
+## Round 8 dedicated-CPU trial (9 Dec)
+
+- Restart authorized after the two quota-related stops. Reuse registered candidates eccabbd and ac59d25 (r12 + r13, 16,000-node own-engine labels, lambda 0.25 / 0.15). Current main's engine source is identical to c697e80; parity is 2,000/2,000.
+- Reset both tests to zero games. Run 18 standard jobs per lane on the public fork using the existing `--docker-pin` mode, which gives each engine container a dedicated CPU without Docker's CFS quota. Keep the holdout starts, both clocks, SPRT bounds, zero-time-loss gate and remaining checks. Merge cutoff Thu 12:00 IST (06:30 UTC).
