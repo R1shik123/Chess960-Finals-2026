@@ -21,6 +21,13 @@ Stack for every row: CPython 3.11.15 (uv), chess 1.11.2, this sandbox (1 vCPU In
   self.half / self.castle several times per move (~73k makes and unmakes in the depth-5 bench); reading each once into
   a local gives the same board faster | same (b)-(d) as S1, plus (a') s3_parity.py --games 200 --seed 21 | (a') 0
   mismatches; (b) identical; (c) all pass; (d) median >= +2.0%; anything less is a measured "no"
+- S3 gen dispatch (w/t2-gen-loops; added 12:0x UTC after S2, before measuring it) | Core.gen picks each piece's
+  attacks through an if/elif chain on the piece type, applies `tgt if pt == 6 else piece_targets` per piece and
+  rebuilds its two pawn-capture (shift, direction) pairs from conditional expressions on every call (23,963 calls in
+  the depth-5 bench); one loop per piece type in the same order, and the pawn shifts written out per colour, give the
+  same list in the same order faster | (a) old vs new Core.gen on every call in bench d5 / d6 and 40 tuning starts at
+  d4: same moves, same order; (a') s3_parity.py --games 200 --seed 22; (b)-(d) as S1 | (a) and (a') 0 mismatches;
+  (b) identical; (c) all pass; (d) median >= +2.0%; anything less is a measured "no"
 ## Trials (every one, failures too)
 Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/B) and tools/t2_see_equiv.py.
 - 2026-12-09 11:2x UTC S0 main@f4d07ec `python tools/bench.py --quiet` x5 -> 61051 60978 59224 54509 58429 nodes/s,
@@ -30,7 +37,24 @@ Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/
   (b) bench nodes d5 80642 / d6 167871, both identical to main; (c) `tools/bench.py --selftest` 12/12;
   (d) 5 alternating runs base/new: 60915/62465 63828/63584 63394/63796 63711/63807 64289/63664 -> medians 63711 vs
   63664 = -0.07% (paired +2.5 -0.4 +0.6 +0.2 -1.0%) -> measured NO (< +2.0%); not retuned, branch kept for the record
+- 2026-12-09 11:5x UTC E1 exploratory profile, main@f4d07ec, no hypothesis | w/t2-tools@845f01b:
+  `python tools/t2_calls.py evaluate _mobility Core.make Core.unmake Core.gen Core.attacked _c_see _c_order
+  _c_insufficient` -> 80642 nodes; calls 35763 / 71526 / 72806 / 73041 / 23963 / 89081 / 24695 / 8594 / 80508;
+  py-spy + `tools/t2_spy_summary.py` (3,389 samples): self _mobility 13.8%, evaluate 13.0%, _c_negamax 10.1%, make
+  9.1%, gen 8.8%, attacked 6.4%, unmake 5.0%, _c_qs 4.6%, _c_see 4.2%; inclusive qsearch 60.8%, evaluate 35.8%;
+  `tools/t2_eval_repeats.py`: 1,497 of 35,763 evaluate calls (4.2%) repeat a position, so an eval cache can't pay.
+  cProfile is unusable here (0.67 s of 2.80 s attributed, calls undercounted ~8x)
+- 2026-12-09 11:5x UTC S2 w/t2-make-locals@3b632b1 vs main@f4d07ec -> (a') `python tools/s3_parity.py --games 200
+  --seed 21`: 23,828 plies, 23,828 evals, 22,215 SEE captures, 0 mismatches, fixed-depth-5 best move 181/200 (main:
+  identical summary); (b) bench nodes d5 80642 / d6 167871, identical; (c) selftest 12/12; (d) `python
+  tools/t2_ab_bench.py <base> <new> --runs 5`: 59710/62088 62513/65290 63770/63822 63111/64520 63258/62786 ->
+  medians 63111 vs 63822 = +1.13% (paired +4.0 +4.4 +0.1 +2.2 -0.7%) -> measured NO (< +2.0%), the only positive
+  item so far; not retuned
+- Note after S1 / S2: the profile is flat and my two ~2% estimates landed at -0.1% and +1.1%. I expect every
+  remaining single identical-node idea (S3 gen dispatch, one-pass mobility, pins-based legality for evasions, inline
+  _c_insufficient, merged _c_qsearch / _c_qs, lazy SEE in ordering) to land at or under ~1% on this bench
 ## Ready for owners
 - (none yet)
 ## Asks
-- (none)
+- Owners (B1 / A1): bundle identical-node speedups that each miss 2% (S2 +1.1%) into one pre-registered
+  change, or stop T2 here? Until told, I keep testing single ideas (next: S3).
