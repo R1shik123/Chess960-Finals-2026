@@ -157,6 +157,8 @@ USE_DEVDEF = False        # E7: development deficit (opponent's developed minors
 DEVDEF = 3
 USE_OCB_SCALE = False     # T3 (improver 78cd): opposite-coloured bishops and nothing else but pawns is drawish:
 OCB_SCALE = 32            # ... the score is multiplied by OCB_SCALE / 64 (tools/t3/relabel_fit.py, our self-play)
+USE_PAWNLESS_SCALE = False  # T3 (78cd): no pawns, both sides keep a piece, nominal material within 3 pawns:
+PAWNLESS_SCALE = 64       # ... the score is multiplied by PAWNLESS_SCALE / 64 (tools/t3/relabel_fit.py)
 USE_EVAL_A4 = True
 USE_EVAL_A5 = True
 USE_EVAL_A6 = True
@@ -1492,6 +1494,15 @@ def evaluate(board):
                 and (bishops & chess.BB_LIGHT_SQUARES).bit_count() == 1):
             s = score * OCB_SCALE
             score = s // 64 if s >= 0 else -(-s // 64)
+        # T3: no pawns, a piece on each side and nominal material (N 3, B 3, R 5, Q 9) within 3 pawns
+        if USE_PAWNLESS_SCALE and not pawns and STANDARD and occ_w & ~kings and occ_b & ~kings:
+            minors = knights | bishops
+            d = (3 * ((minors & occ_w).bit_count() - (minors & occ_b).bit_count())
+                 + 5 * ((rooks & occ_w).bit_count() - (rooks & occ_b).bit_count())
+                 + 9 * ((queens & occ_w).bit_count() - (queens & occ_b).bit_count()))
+            if -3 <= d <= 3:
+                s = score * PAWNLESS_SCALE
+                score = s // 64 if s >= 0 else -(-s // 64)
     if _EVAL_EXTRAS and type(board) is not Core:
         mg, eg = _variant_terms(board)
         extra = mg * phase + eg * (24 - phase)
