@@ -103,6 +103,11 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   p1/a1-r2-generic f60f159 | as P12 / P14 | gates OK; parity 0 apart from the ep-key class; 0 castling mismatches; 0 FAIL
   (all builds now run to limit + 10 ms by design; FAIL above +40 ms); check_bot 0 FAIL, memory < 205 MB; scan 0 errors
   apart from the source size. P15(b) is superseded by this (w/t2-bundle-all now sits inside four candidates)
+- P16b (added 16:20 UTC, after m3-spd-cb's release gate failed on one giveaway move at 0.271 s, before measuring
+  this) the overrun reproduces | `check_bot.py --bot dist/bot.py` (no --long, 0.25 s, the gate's own run) 3 times on
+  m3-spd-cb's dist/bot.py 05267eb7, and 2 times each on m3-spd 95bcbfab and m3-spd-cb-ec 88fca728 as controls | moves
+  above limit + 17 ms (the gate's allowance for HARD_MARGIN -0.010 plus its 2 ms slack), by section | >= 1 more on
+  m3-spd-cb in its 3 runs = reproduced (report the section and positions); none = a one-off, the build is rerun once
 ## Trials (every one, failures too)
 - 2026-12-09 11:07-11:12 main@6a1ea58 (bot.py = b4e5253) `PYTHONHASHSEED=0|0|4242|4242 py3.11 tools/bench.py`, then
   `python3.12 tools/bench.py` -> 80642 nodes in all 5 runs, per-position lines identical (one md5 for 5 runs) -> P4 PASS
