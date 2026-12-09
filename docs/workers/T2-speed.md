@@ -93,6 +93,11 @@ Stack for every row: CPython 3.11.15 (uv), chess 1.11.2, this sandbox (1 vCPU In
 - S8g more timing-tail samples, informational (added 21:17 UTC after S8f, before running it) | as S8f, with
   starts 26-50 of chess960_tune.epd for fresh positions: two batches of 3 rounds | per side: moves over 0.265 s,
   p99, max; pooled with S8f; reported whatever it shows
+- S9 attackers-filter on top of A1's TESTED speed stack, informational for B1 (added 23:07 UTC, before measuring it;
+  A1 put p1/a1-speedstack f00e797 = S2 + S3 + S4 in the freeze list at 22:13 UTC instead of the untested S8 superset)
+  | S6 still adds speed on top of the tested stack | base = main + p1/a1-speedstack, new = that + w/t2-attackers-filter,
+  both merged as a1-stack.sh does; bench nodes d5; `t2_ab_bench.py --runs 5`; `t2_game_nodes.py --time 0.25 --rounds 3`
+  | nodes identical; speed reported whatever it shows; B1 decides whether S6 is worth its own non-regression test
 ## Trials (every one, failures too)
 Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/B) and tools/t2_see_equiv.py.
 - 2026-12-09 11:2x UTC S0 main@f4d07ec `python tools/bench.py --quiet` x5 -> 61051 60978 59224 54509 58429 nodes/s,
@@ -215,7 +220,9 @@ Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/
   remaining single identical-node idea (S3 gen dispatch, one-pass mobility, pins-based legality for evasions, inline
   _c_insufficient, merged _c_qsearch / _c_qs, lazy SEE in ordering) to land at or under ~1% on this bench
 ## Ready for owners
-- RECOMMENDED, w/t2-bundle-all@8530732 (USER-APPROVED BUNDLE of the four Core speed changes: make-locals, gen-loops,
+- (23:07 UTC: NOT USED. A1 chose the farm-tested p1/a1-speedstack f00e797 = S2 + S3 + S4, i.e. this minus S6;
+  the gen-loops and make-locals + attacked-filter entries below are inside that stack, so only attackers-filter is
+  still open, see S9.) w/t2-bundle-all@8530732 (USER-APPROVED BUNDLE of the four Core speed changes: make-locals, gen-loops,
   attacked-filter, attackers-filter; it contains everything in the three entries below, so take this OR those, not
   both). Identical tree. Evidence: S8 (0 mismatches on 702k function calls and parity seed 27, identical nodes, bench
   +4.61%, release 63,950 bytes, gates OK); S8b +3.51% pooled nodes in timed 0.25 s moves (+3.80 / +4.23 / +2.47% per
