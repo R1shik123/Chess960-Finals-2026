@@ -128,6 +128,8 @@ def endgame_parameters(bot):
         extras["pawnless"] = bot.PAWNLESS_SCALE
     if getattr(bot, "USE_NOPAWN_SCALE", False):           # T3: the side ahead has no pawns, the other has some
         extras["nopawn"] = bot.NOPAWN_SCALE
+    if getattr(bot, "USE_SQUARE", False) and callable(getattr(bot, "_unstoppable", None)):   # A1's rule of the square
+        extras["a1_square"] = bot.SQUARE_BONUS
     return (passer_king, mop_up, extras) if extras else (passer_king, mop_up)
 
 
@@ -200,6 +202,37 @@ def _nopawn_scale(board, sections, endgame_terms, score):
     return None
 
 
+def _a1_unstoppable(board, passers, bonus):
+    """A1's rule of the square (p1/a1-nmpev-square _unstoppable), white's view: a passer with a clear path that the
+    defending king cannot catch, when the defender has only king and pawns; first to promote when both have one."""
+    occupied = board.occupied
+    pieces = board.knights | board.bishops | board.rooks | board.queens
+    white = board.turn
+    wk, bk = board.king(chess.WHITE), board.king(chess.BLACK)
+    dw = db = 99
+    if passers[chess.WHITE] and not pieces & board.occupied_co[chess.BLACK]:
+        for sq in passers[chess.WHITE]:
+            r, f = sq >> 3, sq & 7
+            d = 7 - r - (r == 1)
+            if chess.BB_FILES[f] & ~((1 << (sq + 8)) - 1) & occupied:
+                continue
+            if chess.square_distance(bk, 56 + f) - (not white) > d and d < dw:
+                dw = d
+    if passers[chess.BLACK] and not pieces & board.occupied_co[chess.WHITE]:
+        for sq in passers[chess.BLACK]:
+            r, f = sq >> 3, sq & 7
+            d = r - (r == 6)
+            if chess.BB_FILES[f] & ((1 << (sq - 7)) - 1) & occupied:
+                continue
+            if chess.square_distance(wk, f) - white > d and d < db:
+                db = d
+    if dw == db == 99:
+        return 0
+    tw = 2 * dw - white if dw < 99 else 999
+    tb = 2 * db - (not white) if db < 99 else 999
+    return bonus if tw < tb else (-bonus if tb < tw else 0)
+
+
 def _mop3_material(board, sections, endgame_terms):
     """Mop-up part 3 (A1): in a pawnless lone-king ending the score is the mating side's material (plus the mop-up),
     white's view; None when it does not apply."""
@@ -265,6 +298,7 @@ def _components(board, sections, threats=None, endgame_terms=(None, None)):
     extras = endgame_terms[2] if len(endgame_terms) > 2 else {}
     lowmob, safe_checks, earlyq = extras.get("lowmob"), extras.get("safe_checks"), extras.get("earlyq")
     low = [0, 0]
+    passers = {chess.WHITE: [], chess.BLACK: []}
     phase = attack = mop_up = passer = 0
     mop_applies = False
     pawn_terms, mobility, shelter, development, endgame = (
@@ -323,6 +357,7 @@ def _components(board, sections, threats=None, endgame_terms=(None, None)):
                     if not own_pawns & ADJACENT[file]:
                         add("isolated")
                     if 1 <= rank <= 6 and not enemy_pawns & PASSED[color][square]:
+                        passers[color].append(square)
                         name = f"passed_{rank}"
                         add(name)
                         if passer_king is not None and king is not None and enemy_king is not None:
@@ -369,6 +404,10 @@ def _components(board, sections, threats=None, endgame_terms=(None, None)):
     if endgame and board.halfmove_clock > 20 and not (mop_applies and mop_parameters is not None):
         fade = 120 - board.halfmove_clock
     threat = _threat_score(board, threats, pawn_attacks, piece_attacks) if include_threats else 0
+    a1_square = extras.get("a1_square")
+    if pawn_terms and a1_square is not None and (passers[chess.WHITE] or passers[chess.BLACK]) \
+            and board.king(chess.WHITE) is not None and board.king(chess.BLACK) is not None:
+        passer += _a1_unstoppable(board, passers, a1_square)          # eg, like the bot
     corner = extras.get("corner_bishop")
     if mobility and corner is not None and board.bishops & 0x8100000000000081:   # A1 corner bishop, as the bot
         white, black, occupied = board.occupied_co[chess.WHITE], board.occupied_co[chess.BLACK], board.occupied
