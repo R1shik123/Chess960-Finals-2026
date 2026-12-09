@@ -166,3 +166,42 @@ Reading: speed bundle and m3 leaning pass (merge-gate items, in unless H0); squa
 Note: square-025 uses non-regression bounds [-10,0] (A1 round 24: USE_SQUARE fires only in pawn endings), so its H1
 means "no loss"; treat that H1 as qualifying USE_SQUARE for m3-spd-x (correctness-type item). NMP_EVAL_DIV, corner
 bishop and lazy need H1 on [0,10]. TEMPO 14 has 0.25 s H1 [0,10] and needs tempo14-05 [-10,0] H1.
+
+## 11. FREE COMPUTE ONLY — and how the GitHub runners are used
+**Rule (Rishik / A1, binding): every order must run on free resources.** Never larger/paid runners, never paid cloud,
+never anything that bills. If a job can't run free, it doesn't run — ask Rishik.
+
+**Why GitHub Actions is free for us:** the repo R1shik123/YSL-TWIZZY-IITB-CHESSBOT-EDITION is PUBLIC, and standard
+`ubuntu-latest` runners are free for public repos. The account (GitHub Pro) runs up to 40 jobs at once
+(`ACCOUNT_JOBS = 40` in tools/farm/farm.py). `farm.py --actions` REFUSES to run if the repo turns private (minutes
+would then be billed), so when the repo goes private after the freeze, only the Mac is left (tools/sprt.py locally).
+Only standard runners: never change `runs-on:` to a larger runner label.
+
+**How a test runs on the runners:**
+1. Commit and PUSH the code under test (plus any versions/*.py control file it needs — it must exist at that commit).
+2. On the Mac, start the orchestrator: `python tools/farm/farm.py run --name NAME ... --ref <sha> --actions --only ''`
+   (full example in section 6). `--only ''` = no local workers, runners only.
+3. farm.py dispatches the workflow `.github/workflows/farm-batch.yml` (`workflow_dispatch`, inputs: ref, a, b,
+   a_opts, b_opts, mode, value, pairs, shards, start). One dispatch = one "wave": a matrix of up to 32 shards; each
+   shard is one 4-vCPU runner playing `pairs` game pairs via tools/sprt.py --no-sprt on its own disjoint slice of the
+   opening book, then uploads results.json + PGN (+ Docker timing logs in docker mode) as artifacts.
+   - Timed games are clock-scaled per runner (`--ts 2 --nps-ref 29000`: each runner's bench nodes/s scales `st`), so
+     different CPUs play at arena-equivalent strength. `mode docker` = arena emulation (own container per bot per game,
+     1 CPU, 256 MB, real seconds, cpu.stat logged).
+4. farm.py polls the wave (`ghapi.POLL = 180 s`, ETag conditional requests: unchanged polls are free), downloads
+   artifacts into `<worktree>/runs/farm/<name>/<run_id>/`, adds the games to the SPRT, saves state to
+   `<worktree>/runs/farm-<name>.json`, and dispatches the next wave until H0 / H1 / --max-games.
+5. Waves are sized to the free job slots (other workflows keep `OTHER_RESERVE = 4` slots each, e.g. datagen).
+   With many tests in flight, waves queue on GitHub — that is normal; results just arrive later.
+**API budget:** 5,000 REST calls / hour. ghapi.wait_budget() sleeps when < 20% remains. Check with
+`gh api rate_limit -q .resources.core.remaining`. Keep total tests reasonable (~20 at once is fine).
+**Network loss / laptop closed:** runners keep playing the wave already dispatched, but the Mac orchestrator can't
+collect; after 3 failed dispatches it writes "result: undecided ... dropped". Just resume it
+(`farm.py resume runs/farm-<name>.json`, or `bash ~/bc/RESUME-B1.sh`). No games are lost.
+**Stopping a test:** kill its local farm.py process (`pgrep -f "farm-<name>.json"` for resumed runs,
+`pgrep -f -- "--name <name> "` for fresh runs — one pattern per pgrep). The wave already on GitHub finishes on its own.
+**Other free workflows:** datagen.yml (self-play data, 20-40 shard matrix, ~60 min/shard), lichess-bot.yml (Lichess
+bot; token only from the env secret LICHESS_BOT_TOKEN, never printed).
+**The Mac (free, local):** fits (tools/tune.py), builds, release gates, kits, timing analysis, overflow games
+(tools/sprt.py with FASTCHESS / STOCKFISH_PATH set). Max 4 performance cores; keep it awake with `caffeinate -i`.
+Mac timings are never used for release decisions (only the Docker mirror on runners).
