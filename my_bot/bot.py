@@ -48,7 +48,7 @@ HARD_STOP = 1.0    # share of the limit the search may use; 1.0 since p1-16 (the
 SOFT_STOP = 0.45   # unused since Phase 1 (time can't be banked, so we search up to HARD_STOP); name kept
 WARM_UP = 0.15     # seconds of throwaway search at import (p1-16): the arena times import separately (5 s),
                    # so the first real move no longer pays for cold code paths
-HARD_MARGIN = 0.005  # seconds the search stops before time_limit (docs/ENGINE.md, "HARD_MARGIN")
+HARD_MARGIN = 0.000  # seconds the search stops before time_limit (docs/ENGINE.md, "HARD_MARGIN")
 USE_TIME_GUARD = True    # A1: after a move that returned o_max past its deadline, use max(HARD_MARGIN, 1.5 o_max - 40 ms)
 
 MATE = 100_000     # mate in `ply` plies scores MATE - ply
