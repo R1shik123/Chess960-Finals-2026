@@ -1,5 +1,5 @@
 # T1-safety
-chat: 7c3a      started: 2026-12-09 11:00 UTC      status: active (13:40 UTC: STOPPED on a failing release check in p1/a1-r2-generic, see Asks; B1 items in Ready for owners / Asks / issue #2)
+chat: 7c3a      started: 2026-12-09 11:00 UTC      status: active (16:12 UTC: resumed; P16, the rebuilt freeze list on main with time10; B1 items in Ready for owners / Asks / issue #2)
 Note (12:35 UTC): the clock times I wrote from 11:12 on had drifted up to ~65 min late; they are corrected above
 from the commit times. The commit order (each pre-registration lands before its results) is the evidence.
 Scope: crashes, illegal moves, time losses, nondeterminism in main and the release build (docs/release), odd FENs,
@@ -92,6 +92,17 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   (b) T2's w/t2-bundle-all 8530732 (S2 + S3 + S4 + S6) keeps parity and the contract | release build on Py 3.11;
   s3_parity.py --games 500 --seed 61; castle_stress.py --per-start 16 --seed 61; on dist/bot.py t1_oddpos main + guard
   and t1_fault at 0.25 / 0.5 s and t1_sweep 600 boards at 0.25 s | as P12 | as P12
+- P16 (added 16:12 UTC, before measuring) the rebuilt freeze list keeps the contract on today's main (time10) |
+  the six candidates of tools/orders/freeze_candidates.txt @60c440e, merged and switched as a1-stack.sh does onto main
+  1b65150: fallback (main), m3 (+ 2d423ac), m3-spd (+ 2d423ac + w/t2-bundle-all 8530732), m3-spd-cb (+ p1/a1-cbishop
+  12c1812, USE_CORNER_BISHOP=True), m3-spd-ec (+ p1/evalcache 9afa655), m3-spd-cb-ec (all, USE_CORNER_BISHOP=True) |
+  release build on Py 3.11 for all six; s3_parity.py --games 500 --seed 71 and castle_stress.py --per-start 16 --seed 71
+  on m3-spd and m3-spd-cb-ec (fallback and m3 run P2 / P9's Core: only HARD_MARGIN / HARD_STOP differ); t1_oddpos main +
+  guard and t1_fault at 0.25 / 0.5 s on all six; t1_sweep 600 boards at 0.25 s on fallback, m3-spd, m3-spd-cb-ec;
+  w/t1-checkbot-mem's check_bot --long --time 0.5 on fallback and m3-spd-cb-ec; plus core.checks.scan() on A1's fixed
+  p1/a1-r2-generic f60f159 | as P12 / P14 | gates OK; parity 0 apart from the ep-key class; 0 castling mismatches; 0 FAIL
+  (all builds now run to limit + 10 ms by design; FAIL above +40 ms); check_bot 0 FAIL, memory < 205 MB; scan 0 errors
+  apart from the source size. P15(b) is superseded by this (w/t2-bundle-all now sits inside four candidates)
 ## Trials (every one, failures too)
 - 2026-12-09 11:07-11:12 main@6a1ea58 (bot.py = b4e5253) `PYTHONHASHSEED=0|0|4242|4242 py3.11 tools/bench.py`, then
   `python3.12 tools/bench.py` -> 80642 nodes in all 5 runs, per-position lines identical (one md5 for 5 runs) -> P4 PASS
