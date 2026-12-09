@@ -177,6 +177,15 @@ fits and choices use our own self-play on tuning starts (calib runs, YslStart in
   game-weighted Brier, all 156: off 0.05525, A1's 500 0.02932, 350 0.02753, 700 0.03563 (350 is biased low: it was
   chosen on half of these positions). Independent support for A1's term; code read: matches the rule of the square
   (defender king + pawns only, clear path, defender's tempo, first to promote when both).
+- 2026-12-09 23:22 UTC w/t3-nopawn@8cb4b10 `python tools/t3/relabel_fit.py play --cls nopawn --flag
+  USE_NOPAWN_SCALE --param NOPAWN_SCALE --every 10 --min 50 --cap 3 --out runs/t3/relabel-nopawn.jsonl`, then `fit`
+  (same options) -> 168 positions, 33% draws; fit half (56 games, even starts) argmin 40 (0.03605; off 0.04228);
+  validation (57 games, odd starts) 0.03566 (off) -> 0.03140 at 40 (its own min 0.03139 at 44) -> P6 rule met:
+  NOPAWN_SCALE 40. Labels: tools/t3/labels/relabel-nopawn.jsonl.
+- 2026-12-09 23:35 UTC w/t3-nopawn@74cc966 (NOPAWN_SCALE 40; latest w/t3-parity merged in), gates: tune.py --check
+  2000/2000 off, on, with the OCB + pawnless + nopawn scales on, and on the finalist m3-spd-x with all its switches
+  + lazy; 16,237/16,237 class positions and 55,176/55,176 archive positions exact; bench 80642 off and on; WAC
+  219/300 on = off position by position; release build with it on 64,336 bytes, all gates OK -> pass.
 ## Ready for owners
 - B2 / A2 / B1: w/t3-parity@b5956e5 (tools only, bot.py untouched; replaces w/t3-pack-parity): tools/features.py
   traces mop-up part 3, the corner bishop and A1's rule of the square, i.e. the finalist m3-spd-x with any of its
@@ -194,6 +203,12 @@ fits and choices use our own self-play on tuning starts (calib runs, YslStart in
   2. USE_OCB_SCALE (32/64): one bishop each on opposite colours and only pawns besides. 0.06421 -> 0.04561 (113
      positions, 43 games). Bench 80642 on and off.
   Risk: both classes are rare (about 2% of our games each), so an SPRT may run long; small label sets.
+- B1 / after the freeze (not testable before Friday): w/t3-nopawn@74cc966 (stacked on w/t3-pawnless-r + the latest
+  w/t3-parity): USE_NOPAWN_SCALE, NOPAWN_SCALE 40/64: when the side the score favours has no pawns but a piece and
+  the other side has pawns (R v pawns, Q v R + P, ...), the score is multiplied by 40/64. Validation Brier 0.03566 ->
+  0.03140 (168 positions, 113 games, today's-engine labels); bench 80642 on and off. Decision test: the command
+  above with --a-opt USE_NOPAWN_SCALE=1 --b-opt USE_NOPAWN_SCALE=0 --ref 74cc966156b5282ba148d08b2eaf452444bab6d0.
+  Risk: smaller calibration gain than the other two (12%), class in ~5% of our games.
 ## Asks
 - user: relay w/t3-parity to B1 / B2 so it lands with the freeze candidate (w/t3-pack-parity is superseded).
 - user: tell A1 that T3's P5 duplicated p1/a1-nmpev-square's USE_SQUARE and is withdrawn (labels offered above).
