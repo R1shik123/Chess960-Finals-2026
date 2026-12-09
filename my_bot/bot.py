@@ -3299,7 +3299,8 @@ def _draw_guard(board, move, score):
 
 def _r2_values():
     """The current values of the parameters R2_PARAMS may override."""
-    return {"RFP_MARGIN": RFP_MARGIN, "RFP_IMPROVING": RFP_IMPROVING, "NMP_BASE": NMP_BASE, "NMP_DIV": NMP_DIV,
+    return {"RFP_DEPTH": RFP_DEPTH, "FUT_DEPTH": FUT_DEPTH, "NMP_MIN_DEPTH": NMP_MIN_DEPTH,   # A1: 0.5 s knobs
+            "RFP_MARGIN": RFP_MARGIN, "RFP_IMPROVING": RFP_IMPROVING, "NMP_BASE": NMP_BASE, "NMP_DIV": NMP_DIV,
             "FUT_MARGIN": FUT_MARGIN, "LMR_BASE": LMR_BASE, "LMR_DIV": LMR_DIV, "LMR_SHALLOW": LMR_SHALLOW,
             "IIR_DEPTH": IIR_DEPTH, "DELTA_MARGIN": DELTA_MARGIN, "ASP_WINDOW": ASP_WINDOW,
             "QS_CHECK_MARGIN": QS_CHECK_MARGIN, "CONTEMPT": CONTEMPT, "TEMPO": TEMPO, "EVAL_SCALE_MOB": EVAL_SCALE_MOB,
@@ -3312,6 +3313,10 @@ def _r2_set(p):
     global RFP_MARGIN, RFP_IMPROVING, NMP_BASE, NMP_DIV, FUT_MARGIN, LMR_BASE, LMR_DIV, LMR_SHALLOW
     global IIR_DEPTH, DELTA_MARGIN, CONTEMPT, TEMPO, EVAL_SCALE_MOB, EVAL_SCALE_KING, EVAL_SCALE_PAWNS
     global EVAL_SCALE_PASSED, EVAL_SCALE_SHELTER, ASP_WINDOW, QS_CHECK_MARGIN
+    global RFP_DEPTH, FUT_DEPTH, NMP_MIN_DEPTH       # A1: 0.5 s knobs (explicit on purpose: the kit checker bans the globals call)
+    RFP_DEPTH = p.get("RFP_DEPTH", RFP_DEPTH)
+    FUT_DEPTH = p.get("FUT_DEPTH", FUT_DEPTH)
+    NMP_MIN_DEPTH = p.get("NMP_MIN_DEPTH", NMP_MIN_DEPTH)
     RFP_MARGIN = p.get("RFP_MARGIN", RFP_MARGIN)
     RFP_IMPROVING = p.get("RFP_IMPROVING", RFP_IMPROVING)
     NMP_BASE = p.get("NMP_BASE", NMP_BASE)
@@ -3338,18 +3343,13 @@ _R2_BASE = [None]            # the base values while the Round 2 overlay is on
 
 
 def _use_r2(time_limit):
-    """R2a: R2_PARAMS is an overlay: on while time_limit >= 0.45 s, the base values back otherwise (A1).
-    Generic (A1 9 Dec): ANY module-level tunable named in R2_PARAMS takes its 0.5 s value; exactly those names are
-    saved first and restored at 0.25 s. Derived tables (LMR) are rebuilt by on_options_changed()."""
-    g = globals()
+    """R2a: R2_PARAMS is an overlay: on while time_limit >= 0.45 s, the base values back otherwise (A1)."""
     if time_limit >= 0.45 and _R2_BASE[0] is None:
-        _R2_BASE[0] = {k: g[k] for k in R2_PARAMS if k in g}
-        g.update({k: v for k, v in R2_PARAMS.items() if k in g})
-        on_options_changed()
+        _R2_BASE[0] = _r2_values()
+        _r2_set(R2_PARAMS)
     elif time_limit < 0.45 and _R2_BASE[0] is not None:
-        g.update(_R2_BASE[0])
+        _r2_set(_R2_BASE[0])
         _R2_BASE[0] = None
-        on_options_changed()
 
 
 def get_move(board: chess.Board, time_limit: float) -> chess.Move:
