@@ -1633,6 +1633,10 @@ def _ratt(s, occ):
     return _RQA[s][occ & _RQM[s]]
 
 
+_DLINE = [_DA[s][0] for s in range(64)]     # empty-board diagonals through s: blockers only shorten them
+_RLINE = [_RQA[s][0] for s in range(64)]    # empty-board rank and file through s
+
+
 class Core:
     """The search's board: bitboards per colour and type, a mailbox, make / unmake with an undo stack, an
     incremental Zobrist key and incremental material + PST sums (mg, eg: White's view, as evaluate() wants)."""
@@ -1668,19 +1672,27 @@ class Core:
     def attackers(self, by, s, occ):
         """Pieces of colour `by` attacking square s through the occupancy occ (any of them may be gone from occ)."""
         b = self.bb[by]
-        return ((_NA[s] & b[2]) | (_KA[s] & b[6]) | (_PA[by ^ 1][s] & b[1])
-                | (_DA[s][occ & _DM[s]] & (b[3] | b[5])) | (_RQA[s][occ & _RQM[s]] & (b[4] | b[5]))) & occ
+        att = (_NA[s] & b[2]) | (_KA[s] & b[6]) | (_PA[by ^ 1][s] & b[1])
+        d = (b[3] | b[5]) & _DLINE[s]               # only sliders on a line through s can attack it
+        if d:
+            att |= _DA[s][occ & _DM[s]] & d
+        r = (b[4] | b[5]) & _RLINE[s]
+        if r:
+            att |= _RQA[s][occ & _RQM[s]] & r
+        return att & occ
 
     def attacked(self, s, by):
         b = self.bb[by]
         if _NA[s] & b[2] or _KA[s] & b[6] or _PA[by ^ 1][s] & b[1]:
             return True
+        d = (b[3] | b[5]) & _DLINE[s]               # only sliders on a line through s can attack it
+        r = (b[4] | b[5]) & _RLINE[s]
+        if not (d or r):
+            return False
         occ = self.occ[0] | self.occ[1]
-        x = b[3] | b[5]
-        if x and _DA[s][occ & _DM[s]] & x:
+        if d and _DA[s][occ & _DM[s]] & d:
             return True
-        x = b[4] | b[5]
-        return bool(x and _RQA[s][occ & _RQM[s]] & x)
+        return bool(r and _RQA[s][occ & _RQM[s]] & r)
 
     def pins(self, side, k):
         """Pieces that alone stand between king square k (of `side`) and an enemy slider: moving one of them,
@@ -1735,8 +1747,11 @@ class Core:
             two &= piece_targets
             opp &= piece_targets
         # pawn captures, set-wise: towards the a-file, then towards the h-file
-        for att, d in (((((pawns & ~_FILE_A) << 7) if c == 0 else (pawns & ~_FILE_A) >> 9) & opp, 7 if c == 0 else -9),
-                       ((((pawns & ~_FILE_H) << 9) if c == 0 else (pawns & ~_FILE_H) >> 7) & opp, 9 if c == 0 else -7)):
+        if c == 0:
+            caps = ((((pawns & ~_FILE_A) << 7) & opp, 7), (((pawns & ~_FILE_H) << 9) & opp, 9))
+        else:
+            caps = ((((pawns & ~_FILE_A) >> 9) & opp, -9), (((pawns & ~_FILE_H) >> 7) & opp, -7))
+        for att, d in caps:
             while att:
                 al = att & -att
                 t = al.bit_length() - 1
@@ -1771,27 +1786,57 @@ class Core:
                 t = l.bit_length() - 1
                 two ^= l
                 ap((t - 2 * step) | t << 6 | 98304)
-        for pt in (2, 3, 4, 5, 6):
-            pcs = b[pt]
-            while pcs:
-                l = pcs & -pcs
-                f = l.bit_length() - 1
-                pcs ^= l
-                if pt == 2:
-                    a = _NA[f]
-                elif pt == 3:
-                    a = _DA[f][occ & _DM[f]]
-                elif pt == 4:
-                    a = _RQA[f][occ & _RQM[f]]
-                elif pt == 5:
-                    a = _DA[f][occ & _DM[f]] | _RQA[f][occ & _RQM[f]]
-                else:
-                    a = _KA[f]
-                a &= tgt if pt == 6 else piece_targets
-                while a:
-                    al = a & -a
-                    a ^= al
-                    ap(f | (al.bit_length() - 1) << 6)
+        # one loop per piece type, in the order knights, bishops, rooks, queens, king (the move order matters)
+        pcs = b[2]                                  # knights
+        while pcs:
+            l = pcs & -pcs
+            f = l.bit_length() - 1
+            pcs ^= l
+            a = _NA[f] & piece_targets
+            while a:
+                al = a & -a
+                a ^= al
+                ap(f | (al.bit_length() - 1) << 6)
+        pcs = b[3]                                  # bishops
+        while pcs:
+            l = pcs & -pcs
+            f = l.bit_length() - 1
+            pcs ^= l
+            a = _DA[f][occ & _DM[f]] & piece_targets
+            while a:
+                al = a & -a
+                a ^= al
+                ap(f | (al.bit_length() - 1) << 6)
+        pcs = b[4]                                  # rooks
+        while pcs:
+            l = pcs & -pcs
+            f = l.bit_length() - 1
+            pcs ^= l
+            a = _RQA[f][occ & _RQM[f]] & piece_targets
+            while a:
+                al = a & -a
+                a ^= al
+                ap(f | (al.bit_length() - 1) << 6)
+        pcs = b[5]                                  # queens
+        while pcs:
+            l = pcs & -pcs
+            f = l.bit_length() - 1
+            pcs ^= l
+            a = (_DA[f][occ & _DM[f]] | _RQA[f][occ & _RQM[f]]) & piece_targets
+            while a:
+                al = a & -a
+                a ^= al
+                ap(f | (al.bit_length() - 1) << 6)
+        pcs = b[6]                                  # king
+        while pcs:
+            l = pcs & -pcs
+            f = l.bit_length() - 1
+            pcs ^= l
+            a = _KA[f] & tgt
+            while a:
+                al = a & -a
+                a ^= al
+                ap(f | (al.bit_length() - 1) << 6)
         if checked_king is None and not captures_only and self.castle & (_R1 if c == 0 else _R8):
             self._castles(ap, c, occ)
         return out
@@ -1826,29 +1871,32 @@ class Core:
         flag = m >> 15
         box, bb, occ, tt = self.box, self.bb, self.occ, self.t
         key, mg, eg = self.key, self.mg, self.eg
+        ep, half, cr = self.ep, self.half, self.castle
+        sf, st = _SQ[f], _SQ[t]
+        own = bb[c]
         pc = box[f]
         pt = pc & 7
         cap = 0 if flag == 1 else box[t - 8 if c == 0 else t + 8] if flag == 2 else box[t]
-        self.stack.append((m, self.castle, self.ep, self.half, key, cap, mg, eg))
-        if self.ep >= 0:
-            key ^= Z_EP[self.ep & 7]
+        self.stack.append((m, cr, ep, half, key, cap, mg, eg))
+        if ep >= 0:
+            key ^= Z_EP[ep & 7]
             self.ep = -1
         if flag == 1:                              # castling: king on f, rook on t
             base = 56 * c
             kd, rd = (base + 2, base + 3) if t < f else (base + 6, base + 5)
             rc = c * 8 + 4
-            bb[c][6] = (bb[c][6] & ~_SQ[f]) | _SQ[kd]    # clear, then set: in Chess960 a piece may stay put
-            bb[c][4] = (bb[c][4] & ~_SQ[t]) | _SQ[rd]
-            tt[6] = (tt[6] & ~_SQ[f]) | _SQ[kd]
-            tt[4] = (tt[4] & ~_SQ[t]) | _SQ[rd]
-            occ[c] = (occ[c] & ~(_SQ[f] | _SQ[t])) | _SQ[kd] | _SQ[rd]
+            own[6] = (own[6] & ~sf) | _SQ[kd]    # clear, then set: in Chess960 a piece may stay put
+            own[4] = (own[4] & ~st) | _SQ[rd]
+            tt[6] = (tt[6] & ~sf) | _SQ[kd]
+            tt[4] = (tt[4] & ~st) | _SQ[rd]
+            occ[c] = (occ[c] & ~(sf | st)) | _SQ[kd] | _SQ[rd]
             box[f] = box[t] = 0
             box[kd] = pc
             box[rd] = rc
             key ^= Z_PC[pc][f] ^ Z_PC[pc][kd] ^ Z_PC[rc][t] ^ Z_PC[rc][rd]
             mg += _PM[pc][kd] - _PM[pc][f] + _PM[rc][rd] - _PM[rc][t]
             eg += _PE[pc][kd] - _PE[pc][f] + _PE[rc][rd] - _PE[rc][t]
-            self.half += 1
+            self.half = half + 1
         else:
             if cap:
                 cs = t if flag != 2 else t - 8 if c == 0 else t + 8
@@ -1860,15 +1908,15 @@ class Core:
                 key ^= Z_PC[cap][cs]
                 mg -= _PM[cap][cs]
                 eg -= _PE[cap][cs]
-            bb[c][pt] ^= _SQ[f]
-            tt[pt] ^= _SQ[f]
-            occ[c] ^= _SQ[f] | _SQ[t]
+            own[pt] ^= sf
+            tt[pt] ^= sf
+            occ[c] ^= sf | st
             box[f] = 0
             promo = m >> 12 & 7
             npc = c * 8 + promo if promo else pc
             np = npc & 7
-            bb[c][np] |= _SQ[t]
-            tt[np] |= _SQ[t]
+            own[np] |= st
+            tt[np] |= st
             box[t] = npc
             key ^= Z_PC[pc][f] ^ Z_PC[npc][t]
             mg += _PM[npc][t] - _PM[pc][f]
@@ -1878,10 +1926,9 @@ class Core:
                 if _PA[c][es] & bb[o][1]:
                     self.ep = es
                     key ^= Z_EP[es & 7]
-            self.half = 0 if (pt == 1 or cap) else self.half + 1
-        cr = self.castle
+            self.half = 0 if (pt == 1 or cap) else half + 1
         if cr:                                     # a king move clears its rights; a rook leaving or taken, its own
-            new = cr & ~(_SQ[f] | _SQ[t])
+            new = cr & ~(sf | st)
             if pt == 6:
                 new &= ~(_R1 if c == 0 else _R8)
             if new != cr:
@@ -1912,30 +1959,32 @@ class Core:
         t = m >> 6 & 63
         flag = m >> 15
         box, bb, occ, tt = self.box, self.bb, self.occ, self.t
+        sf, st = _SQ[f], _SQ[t]
+        own = bb[c]
         if flag == 1:
             base = 56 * c
             kd, rd = (base + 2, base + 3) if t < f else (base + 6, base + 5)
-            bb[c][6] = (bb[c][6] & ~_SQ[kd]) | _SQ[f]
-            bb[c][4] = (bb[c][4] & ~_SQ[rd]) | _SQ[t]
-            tt[6] = (tt[6] & ~_SQ[kd]) | _SQ[f]
-            tt[4] = (tt[4] & ~_SQ[rd]) | _SQ[t]
-            occ[c] = (occ[c] & ~(_SQ[kd] | _SQ[rd])) | _SQ[f] | _SQ[t]
+            own[6] = (own[6] & ~_SQ[kd]) | sf
+            own[4] = (own[4] & ~_SQ[rd]) | st
+            tt[6] = (tt[6] & ~_SQ[kd]) | sf
+            tt[4] = (tt[4] & ~_SQ[rd]) | st
+            occ[c] = (occ[c] & ~(_SQ[kd] | _SQ[rd])) | sf | st
             box[kd] = box[rd] = 0
             box[f] = c * 8 + 6
             box[t] = c * 8 + 4
             return
         np = box[t] & 7
         if m >> 12 & 7:
-            bb[c][np] ^= _SQ[t]
-            tt[np] ^= _SQ[t]
-            bb[c][1] |= _SQ[f]
-            tt[1] |= _SQ[f]
+            own[np] ^= st
+            tt[np] ^= st
+            own[1] |= sf
+            tt[1] |= sf
             box[f] = c * 8 + 1
         else:
-            bb[c][np] ^= _SQ[t] | _SQ[f]
-            tt[np] ^= _SQ[t] | _SQ[f]
+            own[np] ^= st | sf
+            tt[np] ^= st | sf
             box[f] = box[t]
-        occ[c] ^= _SQ[t] | _SQ[f]
+        occ[c] ^= st | sf
         box[t] = 0
         if cap:
             cs = t if flag != 2 else t - 8 if c == 0 else t + 8
