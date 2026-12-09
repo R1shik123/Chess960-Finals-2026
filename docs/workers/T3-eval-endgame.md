@@ -154,8 +154,8 @@ fits and choices use our own self-play on tuning starts (calib runs, YslStart in
   --ts 2 --actions --only '' --actions-shards 6 --actions-conc 2 --starts holdout --nps-ref 29000
   --ref 32bd75ba634e09f41dc7e3d790a5dcbc01ecca09 --save-pgn --elo0 0 --elo1 10`
   1. USE_SQUARE (SQUARE_BONUS 350): pure pawn ending, a passer the enemy king can't catch (rule of the square) for one
-     side only -> +350 eg. Validation Brier 0.05553 -> 0.02988 (156 positions); bench 80643 with it on. Fires in ~5%
-     of our games; the largest effect of the three.
+     side only -> +350 eg. Validation Brier 0.05553 -> 0.02988 (156 positions); bench 80643 with it on. Fires in 119 of
+     2,234 games (5%): the most frequent of the three (pawnless 46, OCB 43 games).
   2. USE_PAWNLESS_SCALE (24/64): no pawns, a piece each, nominal material within 3 pawns. 0.08318 -> 0.04141 (99).
   3. USE_OCB_SCALE (32/64): one bishop each on opposite colours and only pawns besides. 0.06421 -> 0.04561 (113).
   Risk: each class is rare (2-5% of our games), so an SPRT may run long; labels come from 99-156 positions.
