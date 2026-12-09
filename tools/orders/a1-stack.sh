@@ -23,6 +23,17 @@ for b in "${BRANCHES[@]}"; do
 done
 for s in "${SWITCHES[@]}"; do
   k=${s%%=*}; v=${s#*=}
+  if [ "${k#W:}" != "$k" ]; then          # W:KEY=VALUE edits an entry of the weight table W (e.g. W:TEMPO=14)
+    python3 - "${k#W:}" "$v" << 'PYEOF' || { echo "FAIL: no weight ${k#W:}"; exit 1; }
+import re, sys
+key, val = sys.argv[1], sys.argv[2]
+p = "my_bot/bot.py"; s = open(p).read()
+s2, n = re.subn(rf"('{re.escape(key)}': )-?\d+(,)", rf"\g<1>{val}\g<2>", s, count=1)
+if n != 1: sys.exit(1)
+open(p, "w").write(s2)
+PYEOF
+    echo "weight $(grep -m1 "'${k#W:}': " my_bot/bot.py | xargs | cut -c1-40)"; continue
+  fi
   grep -q "^$k = " my_bot/bot.py || { echo "FAIL: no switch $k"; exit 1; }
   python3 - "$k" "$v" << 'PYEOF'
 import re, sys

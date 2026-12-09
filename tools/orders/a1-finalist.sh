@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # A1 finalist builder (Fri morning): build ONE candidate from tools/orders/freeze_candidates.txt with FINAL=1 (README
 # gate, every release gate, mate test), plus any extra switches for items that reached H1 overnight.
-#   bash tools/orders/a1-finalist.sh NAME [NAME=VALUE ...]      e.g.  bash tools/orders/a1-finalist.sh m3-spd-cb TEMPO=14
+#   bash tools/orders/a1-finalist.sh NAME [NAME=VALUE ...]   e.g. bash tools/orders/a1-finalist.sh m3-spd-cb W:TEMPO=14
+#   (module switches as NAME=VALUE; weight-table entries as W:KEY=VALUE, e.g. W:TEMPO=14)
 # Prints the stack report (hashes, ZIP path). Pre-tested by A1.
 set -uo pipefail
 ROOT=$(git rev-parse --show-toplevel); NAME=$1; shift; EXTRA=("$@")
