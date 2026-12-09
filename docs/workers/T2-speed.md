@@ -85,6 +85,11 @@ Stack for every row: CPython 3.11.15 (uv), chess 1.11.2, this sandbox (1 vCPU In
   vs main at 0.25 s from tuning starts 101-103 (colours swapped, fresh bots per game, max 120 plies;
   tools/t2_smoke.py) | S8d pooled and median ratios; S8e crashes, illegal moves, moves over 0.25 s and the slowest
   move, per side. Never read as Elo
+- S8f timing tails, informational, NOT a gate (added 21:13 UTC after S8e showed new's slowest move 0.280 s vs base
+  0.271 s, before measuring this) | the bundle does not lengthen the slowest moves (faster nodes should if anything
+  make the node-count time checks finer) | the S8b positions at 0.25 s, current main vs main + S8, order alternating,
+  3 rounds, wall time of each get_move call (board copied outside the timing) | p50 / p99 / max and moves over 0.265
+  s per side, paired; reported whatever it shows
 ## Trials (every one, failures too)
 Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/B) and tools/t2_see_equiv.py.
 - 2026-12-09 11:2x UTC S0 main@f4d07ec `python tools/bench.py --quiet` x5 -> 61051 60978 59224 54509 58429 nodes/s,
@@ -177,6 +182,14 @@ Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/
 - 2026-12-09 13:41 UTC S8b (informational) -> `t2_game_nodes.py <base> <S8> --starts 25 --time 0.25 --rounds 3`:
   1239408/1286513 (+3.80%), 1124446/1172058 (+4.23%), 1122399/1150125 (+2.47%), pooled +3.51%; per-position median
   +3.38% -> the bundle's gain holds in timed moves, every round above +2%
+- 2026-12-09 21:1x UTC S8d (informational) -> base = main 1c4f8ba (time10: HARD_MARGIN -0.010, HARD_STOP 1.1), new =
+  that main + w/t2-bundle-all merged as a1-stack.sh does (clean, bench 80642 nodes on both);
+  `t2_game_nodes.py <base> <new> --starts 25 --time 0.5 --rounds 2`: 2051078/2142527 (+4.46%), 1950198/2037497
+  (+4.48%), pooled +4.47%; per-position median +3.53% -> the gain holds at the Round 2 clock
+- 2026-12-09 21:2x UTC S8e (informational) -> `tools/t2_smoke.py <base> <new> --games 6 --time 0.25 --first 101`
+  (w/t2-tools@5726d4a), same base / new as S8d: 0 crashes and 0 illegal moves on both sides (285 / 286 moves); with
+  time10 both use the full 0.26 s by design (280 / 282 moves over 0.26 s, in-process wall time including the board
+  copy); slowest move base 0.271 s, new 0.280 s (one sample each, noisy sandbox; see S8f); points 2.0 / 4.0, not Elo
 - Reading S3 / S6 / S7 together: their informational checks scatter from -1.5% to +2.5% around the bench results, as
   expected if each is worth about +1-2% under +-2% noise. Only a bundle of all four Core changes (S2 + S3 + S4 + S6)
   would clearly stand out of the noise
