@@ -148,6 +148,10 @@ KFILE_OPEN = 20           # ... the same file with no pawns at all
 ROOK_TRAPPED = 40         # ... rook behind its own king on the back rank, no castling rights left
 USE_CORRIDOR = False      # E6: pieces standing where castling needs empty squares, per right still held
 CORRIDOR_BLOCK = 6
+USE_CAP_PRESSURE = False   # A1 9 Dec: earlier 50-move fade as the 200-ply cap nears (165 / 479 archived cap draws still winning)
+CAP_START = 120            # game ply where the pressure starts
+CAP_SLOPE = 45             # fade start moves 0.45 plies earlier per game ply ...
+CAP_MIN_START = 2          # ... down to clock 2 (reached at ply 160)
 USE_MOPUP2 = False         # A1 9 Dec: lone-king mates: no 50-move fade + steeper mop-up (KRK failed to mate in 2 / 6 at 12.6k nodes)
 MOPUP_EDGE = 40
 MOPUP_DIST = 20
@@ -1366,6 +1370,10 @@ def _endgame(score, clock, pieces, wk, bk, white, black):
         if white == chess.BB_SQUARES[wk] and (black & majors or (USE_MOPUP2 and _minor_mate(black, bishops, knights))):
             score -= _mop_up(bk, wk, bishops & black if USE_MOPUP2 and not black & majors else 0, knights & black)
             mop = True
+    if USE_CAP_PRESSURE and ROOT_PLY > CAP_START and not mop:
+        # A1 9 Dec, cap pressure: near the 200-ply cap the 50-move fade starts earlier, so lines that reset the clock
+        # (pawn moves, captures: the only irreversible progress) keep their score and drifting lines lose it
+        clock += min(20 - CAP_MIN_START, (ROOT_PLY - CAP_START) * CAP_SLOPE // 100)
     if clock > 20 and not (mop and USE_MOPUP2):     # a lone-king mate makes no clock progress: no fade there
         s = score * (120 - clock)
         score = s // 100 if s >= 0 else -(-s // 100)
