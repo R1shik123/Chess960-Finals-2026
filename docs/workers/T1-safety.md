@@ -52,6 +52,12 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   old ru_maxrss line stays as the fallback where /proc is missing | `check_bot.py --bot dist/bot.py --long --time 0.5`
   on main's release e02cce6b (before: P1's 329 MB FAIL), and a control bot that holds 300 MB from import, `--long --time
   0.25` | the memory line | release: < 205 MB (OK level) and within 20 MB of t1_memprobe's 68-92 MB; control: still FAIL
+- P11 (added 13:15 UTC, before measuring) the safety wrapper never has to catch anything on random game positions |
+  600 boards, each from its own random playout (s3_parity's move rule: a capture 40% of the time when one exists) from a
+  TUNING start (tools/books/starts_tune.txt), stopped at a random ply 10-180 and kept with its move history, as the
+  worker builds it (seed 1101; tools/t1_sweep.py on w/t1-sweep) | get_move at 0.25 s on main's release e02cce6b and on
+  m3-pack-eq's 0c8b540d; boards 0-299 also at 0.5 s on e02cce6b | as P3 (legal, board unchanged, no error / fallback /
+  fast_fallback, time) | 0 FAIL, worst <= limit + 40 ms, over-limit counted; any error text is reported verbatim
 ## Trials (every one, failures too)
 - 2026-12-09 11:05 main@6a1ea58 (bot.py = b4e5253) `PYTHONHASHSEED=0|0|4242|4242 py3.11 tools/bench.py`, then
   `python3.12 tools/bench.py` -> 80642 nodes in all 5 runs, per-position lines identical (one md5 for 5 runs) -> P4 PASS
@@ -139,3 +145,4 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   push; t1_ep_repro: main 0/3, buildA 3/3). If Build A misses Friday 06:00 IST, carrying the EP canonicalisation alone
   keeps s3_parity clean. Play impact is low (a wrong TT key for one ply), so this is not a release blocker
 - A1: tools/orders/freeze_candidates.txt lists m3-t10 and m3-pack-eq-t10 twice each
+- (13:10 UTC) the four B1 items above are also posted as GitHub issue #2, opened with the user's OK
