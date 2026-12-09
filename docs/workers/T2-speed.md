@@ -22,7 +22,14 @@ Stack for every row: CPython 3.11.15 (uv), chess 1.11.2, this sandbox (1 vCPU In
   a local gives the same board faster | same (b)-(d) as S1, plus (a') s3_parity.py --games 200 --seed 21 | (a') 0
   mismatches; (b) identical; (c) all pass; (d) median >= +2.0%; anything less is a measured "no"
 ## Trials (every one, failures too)
-- (none yet)
+Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/B) and tools/t2_see_equiv.py.
+- 2026-12-09 11:2x UTC S0 main@f4d07ec `python tools/bench.py --quiet` x5 -> 61051 60978 59224 54509 58429 nodes/s,
+  median 59224 (min 54509, max 61051), 80642 nodes every run -> single runs spread -8% / +3%: +2% is near the floor
+- 2026-12-09 11:3x UTC S1 w/t2-see-hoist@e9ad59c vs main@f4d07ec -> (a) `python tools/t2_see_equiv.py <base> <new>`:
+  97,838 SEE calls (bench d5 24,695, d6 50,617, 40 tuning starts d4 22,526), 0 mismatches (rerun 11:35 UTC, same);
+  (b) bench nodes d5 80642 / d6 167871, both identical to main; (c) `tools/bench.py --selftest` 12/12;
+  (d) 5 alternating runs base/new: 60915/62465 63828/63584 63394/63796 63711/63807 64289/63664 -> medians 63711 vs
+  63664 = -0.07% (paired +2.5 -0.4 +0.6 +0.2 -1.0%) -> measured NO (< +2.0%); not retuned, branch kept for the record
 ## Ready for owners
 - (none yet)
 ## Asks
