@@ -1,0 +1,16 @@
+== eval
+A ['USE_EVAL_A4=1']: mean loss 3.28 win% per move, blunders 20, mistakes 30  (1500 positions)
+B ['USE_EVAL_A4=0,USE_EVAL_A5=0,USE_EVAL_A6=0,USE_EVAL_A7=0,USE_EVAL_A8=0']: mean loss 3.47, blunders 16
+A - B: -0.19 +/- 0.31 win% per move -> no clear difference
+== rfp
+A ['USE_RFP=1']: mean loss 3.16 win% per move, blunders 20, mistakes 26  (1500 positions)
+B ['USE_RFP=0']: mean loss 3.24, blunders 20
+A - B: -0.08 +/- 0.16 win% per move -> no clear difference
+== lmp
+A ['USE_LMP=1']: mean loss 4.35 win% per move, blunders 41, mistakes 43  (1500 positions)
+B [defaults]: mean loss 3.17, blunders 20
+A - B: +1.18 +/- 0.37 win% per move -> B better
+== lmriir
+A ['USE_LMR=1,USE_IIR=1']: mean loss 3.19 win% per move, blunders 20, mistakes 27  (1500 positions)
+B ['USE_LMR=0,USE_IIR=0']: mean loss 3.38, blunders 22
+A - B: -0.19 +/- 0.16 win% per move -> A better
