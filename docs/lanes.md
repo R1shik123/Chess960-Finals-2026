@@ -55,5 +55,7 @@ Teammates: `FARM_REPO=<you>/YSL-TWIZZY-IITB-CHESSBOT-EDITION` runs the farm on y
 2. `gh auth login` as yourself; push the commit you test to your fork; `--ref` is its full SHA.
 3. Prefix every farm command with `FARM_REPO=<you>/YSL-TWIZZY-IITB-CHESSBOT-EDITION`.
 
+Ishan's public fork verified 36 concurrent standard Ubuntu runners on 9 Dec. All 36 parity jobs passed (512 positions each). Each farm workflow supports up to 32 shards. Two simultaneous farm lanes can request 18 shards each. [Capacity run](https://github.com/ishanp765/YSL-TWIZZY-IITB-CHESSBOT-EDITION/actions/runs/48404766418)
+
 Rules: test on the current main and its margin; the commit must contain `versions/nps_ref.py`; R4 merge paths A / B / C
 + R9; any code-caused time loss or crash stops all merging (quota freezes are environment events, Rishik 8 Dec).
