@@ -1,0 +1,62 @@
+# B1 overnight report, Wed 9 Dec 2026 (to 15:58 IST)
+
+Main is now **dc49c41** (Stack-1). Release e02cce6b..., 63,463 bytes; kit `dist/ysl_twizzy_dc49c41_kit.zip` sha256
+28bfcc8ccecfe2d27aba41701eaafcfa6d832a862c4ad0fb35a5cab4b2dd155e, validate.py PASSED (Python 3.11.9).
+Older fallback kept: main 5c895d5, release 696d99f7..., ZIP 799a1481...
+
+## Merges (2)
+| Merge | 0.25 s | 0.5 s | Timing |
+|---|---|---|---|
+| CLOP Round-2 values -> R2_PARAMS (7a3ae1e) | untouched (40/40 identical) | H1 +21.6 +/- 13.6 (1920 g) | mirror 104 + 104 g, 0 TL |
+| STACK-1 = evasion port + mop-up 1-2 + passer-king (dc49c41) | H1 +56.5 +/- 20.8 (744 g) | H1 +49.9 +/- 19.1 (960 g, tune) and H1 +42.4 +/- 19.5 (840 g, holdout) | mirror 304 + 200 g, 0 TL |
+
+## Components (each vs its parent)
+| Candidate | Clock | Games | Elo | LLR | Decision |
+|---|---|---|---|---|---|
+| Evasion (Codex) vs Build A3 | 0.25 | 1488 | +29.0 +/- 15.3 | 3.50 | H1 |
+| Evasion port on main | 0.25 | 1116 | +31.8 +/- 17.5 | 2.96 | H1 (in Stack-1) |
+| Evasion port on main | 0.5 | 1320 | +24.0 +/- 15.0 | 2.72 | paused (superseded by Stack-1) |
+| Passer-king E2, PASSER_KING 1 | 0.25 | 2604 | +18.3 +/- 11.0 | 3.69 | H1 (in Stack-1) |
+| Passer-king | 0.5 [-10,0] | 960 | +28.7 +/- 18.0 | 3.16 | H1 |
+| Passer-king screen 12.6k nodes | n | 1560 | +27.9 +/- 11.9 | 4.55 | H1 |
+| Mop-up a04b961 (mate test 13/13) | 0.25 [-10,0] | 4836 | +3.5 +/- 7.9 | 3.75 | H1 (in Stack-1) |
+| CLOP R2 values | 0.5 | 1920 | +21.6 +/- 13.6 | 3.11 | H1, merged |
+| CLOP path-A winner | 0.25 | 4092 | -5.5 +/- 9.1 | -3.88 | H0 |
+| Corner bishop screen | n | 5460 | +6.6 +/- 4.8 | 3.49 | H1 -> timed on Stack-1 running |
+| Evalpack (safe checks 45 + low mob 24) screen | n | 1560 | -15.6 +/- 14.1 | -3.10 | H0 |
+| Safe checks alone screen | n | 3120 | -5.6 +/- 10.2 | -3.01 | H0 |
+| Early queen screen | n | 5460 | -4.3 +/- 7.6 | -4.60 | H0 |
+| Texel W1 (807k SF labels, lam .3, cap 40) screen | n | 780 | -86.8 +/- 21.2 | -6.41 | H0 |
+| Texel W1c (cap 15) screen | n | 780 | -33.5 +/- 19.8 | -2.96 | H0 |
+| Texel W1d (lam .7, cap 10) screen | n | 3900 | +1.6 +/- 8.9 | -0.98 | running (flat) |
+| Build A3 (terminal-cache fix) | 0.25 [-10,0] | 6324 | -4.2 +/- 7.1 | -0.03 | undecided at cap |
+| Build A3 | 0.5 [-10,0] | 2400 | -7.8 +/- 11.6 | -0.87 | running |
+| Quiet SEE (cheap form) | 0.25 | 5580 | -0.2 +/- 7.7 | -2.45 | running, near H0 |
+| S11 v2 mode 2 / mode 3 | 0.25 | 6324 / 6324 | +4.9 +/- 7.1 / 0.0 +/- 7.1 | 0.49 / -2.62 | undecided at cap (out) |
+| Time push +5 ms (HARD_MARGIN -0.005, HARD_STOP 1.1) | 0.25 / 0.5 | 1536 / 3120 | H1 / +11.3 +/- 10.1 | - / 2.21 | 0.5 running; needs timing gate |
+
+Contempt (Lane 4, main 5c895d5, 1116 g per cell): SF1800 c10 69.3%, c50 68.8%; SF2100 c10 50.7%, c50 53.1%.
+c50 does not raise SF1800 points (rule) -> CONTEMPT stays 10.
+
+## Running now
+- Stack-2 inputs: corner bishop on Stack-1 (0.25 [0,10], 744 g +5.6 +/- 20.3); A1 C3 part 2 USE_QCHECK_EXTRA on main
+  (c3b-025); A1 mop-up part 3 on main 2d423ac vs Stack-1 release (m3-025 / m3-05 [-10,0]); TEMPO 14 vs 7 on main.
+- Time-push mirror ladders, Docker, 2000 g each: p1/a1-time0 (deadline = limit) and p1/a1-time10 (limit + 10 ms) at
+  0.25 and 0.5 s. Adoption needs Rishik's call after the ladder.
+- CLOPs: t0_qs 334/480, r2_qs 308/480, lazy M025 177/300 (lazyqs05 done: LAZY_MARGIN 254).
+
+## Notes / problems
+- Mac rebooted ~01:27 GMT: all orchestrators died; 21 tests resumed from state, nothing lost.
+- W1 first screen played 0 games (control file absent on main-based branch) - fixed and re-run.
+- First paired-oracle run never ran (no `__main__` guard, spawn loop) - fixed. The oracle is not predictive for W
+  (W1 neutral on oracle, -86.8 in games).
+- A1's mate_technique KBNK start was illegal (fixed on main by A1). Stack-1 mates 12/13 (KBNK from b1 at 99 plies);
+  mop-up part 3 (m3) fixes it, under test.
+- A1's S5 runs were invalid (USE_S5=2 parsed as bool); not re-run, quiet SEE tested via p1/qsee instead.
+- Old S11 34c1ae2 run paused (A1 request).
+
+## Needs Rishik
+1. README on main is the kit template (A1 draft p1/a1-readme needs roll numbers + approval) - release blocker.
+2. Time push: after the ladders, approve time0 (deadline = limit) or time10, or neither.
+3. Build A3: formally undecided; A1's depth-7 check says identical moves. Keep out of the finalist unless you want the
+   correctness fix in (cost appears ~0).
