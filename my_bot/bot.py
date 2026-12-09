@@ -1010,6 +1010,15 @@ W = {
 # TEMPO (the side-to-move bonus) is also a tunable module constant, set from the weights at import.
 EVAL_SCALE_MOB = 100       # piece mobility (A5)
 EVAL_SCALE_KING = 100      # king attack: pieces hitting the zone around the enemy king (A5)
+USE_SAFE_CHECKS = False    # A1 9 Dec: safe checks (teacher study: +32 cp per square beyond our search, 95% CI [+6, +56])
+SAFE_CHECK_MG = 45         # cp per safe checking square, middlegame (joint results fit with low mobility: +45.0 [+34, +55])
+SAFE_CHECK_EG = 0
+USE_LOWMOB = False         # A1 9 Dec: knights / bishops / rooks with <= LOWMOB_MAX safe squares (mobility is not linear at
+LOWMOB_MAX = 2             # the bottom; joint results fit with safe checks: +23.7 [+19, +33] cp per piece)
+LOWMOB_MG = 24
+LOWMOB_EG = 24
+USE_EARLYQ = False         # A1 9 Dec: early queen sortie; EARLYQ fitted on our own 12,600-node search (D-001): +25.2 [+10.9, +44.8]
+EARLYQ = 25
 EVAL_SCALE_PAWNS = 100     # doubled and isolated pawns (A4)
 EVAL_SCALE_PASSED = 100    # passed pawns (A4)
 EVAL_SCALE_SHELTER = 100   # pawn shelter in front of the king (A6)
@@ -1157,7 +1166,7 @@ def _mobility(occupied, knights, bishops, rooks, queens, own, enemy_pawn_attacks
     """Use a separate bit loop per piece type to keep dispatch outside the hot path."""
     safe = ~(own | enemy_pawn_attacks)
     zone = 0 if enemy_king is None else _KA[enemy_king] | _SQ[enemy_king]
-    attackers = units = union = 0
+    attackers = units = union = low = 0
 
     bb = knights & own
     knight = -4 * bb.bit_count()
@@ -1166,7 +1175,10 @@ def _mobility(occupied, knights, bishops, rooks, queens, own, enemy_pawn_attacks
         bb ^= bit
         attacks = _NA[bit.bit_length() - 1]
         union |= attacks
-        knight += (attacks & safe).bit_count()
+        mob = (attacks & safe).bit_count()
+        knight += mob
+        if mob <= LOWMOB_MAX:
+            low += 1
         hits = attacks & zone
         if hits:
             attackers += 1
@@ -1180,7 +1192,10 @@ def _mobility(occupied, knights, bishops, rooks, queens, own, enemy_pawn_attacks
         sq = bit.bit_length() - 1
         attacks = _DA[sq][_DM[sq] & occupied]
         union |= attacks
-        bishop += (attacks & safe).bit_count()
+        mob = (attacks & safe).bit_count()
+        bishop += mob
+        if mob <= LOWMOB_MAX:
+            low += 1
         hits = attacks & zone
         if hits:
             attackers += 1
@@ -1194,7 +1209,10 @@ def _mobility(occupied, knights, bishops, rooks, queens, own, enemy_pawn_attacks
         sq = bit.bit_length() - 1
         attacks = _RQA[sq][occupied & _RQM[sq]]
         union |= attacks
-        rook += (attacks & safe).bit_count()
+        mob = (attacks & safe).bit_count()
+        rook += mob
+        if mob <= LOWMOB_MAX:
+            low += 1
         hits = attacks & zone
         if hits:
             attackers += 1
@@ -1217,7 +1235,9 @@ def _mobility(occupied, knights, bishops, rooks, queens, own, enemy_pawn_attacks
     mg = _MOB_MG[2] * knight + _MOB_MG[3] * bishop + _MOB_MG[4] * rook + _MOB_MG[5] * queen
     eg = _MOB_EG[2] * knight + _MOB_EG[3] * bishop + _MOB_EG[4] * rook + _MOB_EG[5] * queen
     king = min(500, units * units // 4) if attackers >= 2 else 0
-    return mg, eg, king, union
+    return mg, eg, king, union, low
+
+
 
 
 def _shelter_masks(color, sq):
@@ -1446,6 +1466,12 @@ def evaluate(board):
                         - (minors & occ_b & chess.BB_RANK_8).bit_count())
                 mg += pair * _BISHOP_PAIR[0] + open_count * _ROOK_OPEN[0] + semi_count * _ROOK_SEMI[0]
                 mg += back * _UNDEVELOPED
+                if USE_EARLYQ and queens:
+                    # A1 9 Dec: a queen off its back rank while two or more own minors still sit there (early sortie)
+                    if queens & occ_w & ~chess.BB_RANK_1 and (minors & occ_w & chess.BB_RANK_1).bit_count() >= 2:
+                        mg -= EARLYQ
+                    if queens & occ_b & ~chess.BB_RANK_8 and (minors & occ_b & chess.BB_RANK_8).bit_count() >= 2:
+                        mg += EARLYQ
                 if USE_DEVDEF:
                     ph = knights.bit_count() + bishops.bit_count() + 2 * rooks.bit_count() + 4 * queens.bit_count()
                     if ph >= 16:
@@ -1461,8 +1487,20 @@ def evaluate(board):
             if USE_EVAL_A5:
                 wa = (((wp & ~_FILE_A) << 7) | ((wp & ~_FILE_H) << 9)) & _FULL
                 ba = ((bp & ~_FILE_A) >> 9) | ((bp & ~_FILE_H) >> 7)
-                wm, we, wka, wu = _mobility(occupied, knights, bishops, rooks, queens, occ_w, ba, bk)
-                bm, be, bka, bu = _mobility(occupied, knights, bishops, rooks, queens, occ_b, wa, wk)
+                wm, we, wka, wu, wl = _mobility(occupied, knights, bishops, rooks, queens, occ_w, ba, bk)
+                bm, be, bka, bu, bl = _mobility(occupied, knights, bishops, rooks, queens, occ_b, wa, wk)
+                if USE_LOWMOB and wl != bl:
+                    mg -= (wl - bl) * LOWMOB_MG
+                    eg -= (wl - bl) * LOWMOB_EG
+                if USE_SAFE_CHECKS and wk is not None and bk is not None:
+                    # safe checks (A1 9 Dec): squares any of our pieces attacks from which a check could come
+                    # (knight, diagonal or orthogonal rays from the enemy king), not ours and not covered by the enemy
+                    d = ((wu & (_NA[bk] | _DA[bk][_DM[bk] & occupied] | _RQA[bk][occupied & _RQM[bk]])
+                          & ~occ_w & ~(bu | ba | _KA[bk])).bit_count()
+                         - (bu & (_NA[wk] | _DA[wk][_DM[wk] & occupied] | _RQA[wk][occupied & _RQM[wk]])
+                            & ~occ_b & ~(wu | wa | _KA[wk])).bit_count())
+                    mg += d * SAFE_CHECK_MG
+                    eg += d * SAFE_CHECK_EG
                 mg += (wm - bm) * EVAL_SCALE_MOB // 100 + (wka - bka) * EVAL_SCALE_KING // 100
                 eg += (we - be) * EVAL_SCALE_MOB // 100
                 if USE_THREATS:
