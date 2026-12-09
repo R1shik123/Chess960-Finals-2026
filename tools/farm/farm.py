@@ -39,6 +39,7 @@ import shlex
 import signal
 import subprocess
 import sys
+import uuid
 
 try:
     from farm import ghapi                     # imported as farm.farm (spsa.py, clop.py)
@@ -378,9 +379,10 @@ class Farm:
                 start = self.s["next"] % self.s["book_size"] + 1
                 self.s["next"] += shards * pairs
             starts_prefix = {"tune": "t", "holdout": "h", "confirm": "c"}.get(t.get("starts"), "")
+            dispatch_key = f"wave-{uuid.uuid4().hex}"
             fields = {"ref": t["ref"], "a": t["a"], "b": t["b"], "a_opts": " ".join(a_opt),
                       "b_opts": " ".join(b_opt), "mode": mode, "value": value, "pairs": pairs,
-                      "shards": shards, "start": f"{starts_prefix}{start}"}
+                      "shards": shards, "start": f"{starts_prefix}{start}", "dispatch_key": dispatch_key}
             ghapi.wait_budget()                           # A1: back off below 20 % of the hourly API budget
             t0 = time.time()
             argv = ["workflow", "run", "farm-batch.yml", "-R", REPO, "--ref", cfg.get("workflow_ref", "main")]
@@ -389,8 +391,9 @@ class Farm:
             r = ghapi.gh(*argv, kind="dispatch")
             run_id = None
             if r.returncode == 0:
-                # the run name carries engine B and both option sets, so tests started together don't swap runs
-                title = " ".join(f"farm {fields['start']} {t['ref']} {t['b']} [{fields['a_opts']}] [{fields['b_opts']}]".split())
+                # Two simultaneous tests can have the same engines, options, and starts.
+                title = (f"farm {fields['start']} {t['ref']} {t['b']} [{fields['a_opts']}] "
+                         f"[{fields['b_opts']}] {dispatch_key}")
                 run_id = ghapi.find_runs([title], t0).get(title)
             if not run_id:
                 failures += 1

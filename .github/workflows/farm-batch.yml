@@ -8,7 +8,7 @@
 # slowest move, CPU model, bench nodes/s, 1 day) and the shard's PGN (3 days, p1-09). Never code.
 # No secrets, read-only token, no PR triggers.
 name: farm-batch
-run-name: "farm ${{ inputs.start }} ${{ inputs.ref }} ${{ inputs.b }} [${{ inputs.a_opts }}] [${{ inputs.b_opts }}]"   # unique per test: farm.py finds its run by this name
+run-name: "farm ${{ inputs.start }} ${{ inputs.ref }} ${{ inputs.b }} [${{ inputs.a_opts }}] [${{ inputs.b_opts }}]${{ inputs.dispatch_key && format(' {0}', inputs.dispatch_key) || '' }}"
 on:
   workflow_dispatch:
     inputs:
@@ -22,6 +22,7 @@ on:
       pairs: {description: "game pairs per shard", default: "60", required: true}
       shards: {description: "parallel shards (1-32)", default: "16", required: true}
       start: {description: "first opening index (1-based); t=tune, h=holdout, c=final confirmation", default: "1", required: true}
+      dispatch_key: {description: "unique coordinator key for this wave", default: "", required: false}
 permissions:
   contents: read
 jobs:
