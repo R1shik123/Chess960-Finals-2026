@@ -125,7 +125,7 @@ DIAG_ROOT = []                       # diagnostic build: one record per complete
 DIAG_NOW = {}                        # diagnostic build: the root iteration in progress
 USE_HLMR = False          # Q4: LMR reduces history-good quiets one ply less, history-bad ones one more
 LMR_HIST_DIV = 1024
-USE_S5 = False             # A1 9 Dec: quiet-move SEE pruning (non-PV, depth <= S5_DEPTH, not killers / castling / checks)
+USE_S5 = 0                 # A1 9 Dec: quiet-move SEE pruning (non-PV, depth <= S5_DEPTH, not killers / castling / checks)
                            # 1 = full SEE on attacked squares; 2 = cheap: a piece (not a pawn) moving onto an enemy pawn attack
 S5_DEPTH = 4
 S5_MARGIN = 60             # prune a quiet move whose SEE < -S5_MARGIN * depth
