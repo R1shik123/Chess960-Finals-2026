@@ -115,6 +115,8 @@ CLOCK_BATCH = 256
 CLOCK_NEAR = 0.030
 USE_QS_TT = True          # Q1: quiescence probes and stores the main TT (depth-0 entries)
 USE_QS_STATIC = True      # A1: quiescence reuses a TT-stored static eval for stand-pat and stores its own (pure speed)
+USE_QCHECK_EXTRA = False   # A1 C3 part 2 (Codex #10): quiescence quiet checks also include checking castles and
+                           # checking knight promotions (non-captures); off by default
 USE_QCHECK_GEN = True     # A1 C3: generate quiet checks directly (identical list and order; pure speed)
 DIAG_NAMES = ("main_nodes", "main_tt_hit", "main_cut_exact", "main_cut_lower", "main_cut_upper", "main_static_reuse",
               "full_evals", "q_calls", "q_tt_hit", "q_cut_exact", "q_cut_lower", "q_cut_upper", "q_static_reuse",
@@ -2795,6 +2797,43 @@ def _c_gives_check(c, m, geo):
     return bool(squares[c.box[f] & 7] & _SQ[t] or (blockers & _SQ[f] and not chess.BB_RAYS[ksq][f] & _SQ[t]))
 
 
+
+def _c_extra_checks(c, geo):
+    """C3 part 2 (A1, Codex #10): the quiet checks _c_quiet_checks leaves out. (1) Knight promotions onto an empty
+    square that give check, directly (the new knight attacks the king) or by discovery (the pawn was a blocker).
+    (2) Castles that give check (the rook lands on the king's line, or the king uncovers a line), tested by making
+    the castle: at most two candidates, and only while castling rights remain."""
+    ksq, squares, blockers = geo
+    side = c.side
+    out = []
+    pawns = c.bb[side][1] & (chess.BB_RANK_7 if side == 0 else chess.BB_RANK_2)
+    if pawns:
+        occ = c.occ[0] | c.occ[1]
+        step = 8 if side == 0 else -8
+        rays = chess.BB_RAYS[ksq]
+        for f in chess.scan_forward(pawns):
+            t = f + step
+            if not _SQ[t] & occ and (_NA[t] & _SQ[ksq] or (blockers & _SQ[f] and not rays[f] & _SQ[t])):
+                out.append(f | t << 6 | 2 << 12)
+    back = _R1 if side == 0 else _R8
+    if c.castle & back:
+        # necessary condition first (cheap): the rook lands on the d- or f-file square of our back rank, so it can only
+        # check a king on those files or on our back rank; otherwise only a king move uncovering a line could check
+        b = c.bb[side]
+        k = b[6].bit_length() - 1
+        if (ksq & 7) in (3, 5) or _SQ[ksq] & back or blockers & _SQ[k]:
+            cands = []
+            occ = c.occ[0] | c.occ[1]
+            c._castles(cands.append, side, occ)
+            for m in cands:
+                r = m >> 6 & 63
+                kd, rd = (56 * side + 2, 56 * side + 3) if r < k else (56 * side + 6, 56 * side + 5)
+                occ2 = (occ & ~_SQ[k] & ~_SQ[r]) | _SQ[kd] | _SQ[rd]
+                rq = ((b[4] & ~_SQ[r]) | _SQ[rd] | b[5])
+                if (_RQA[ksq][occ2 & _RQM[ksq]] & rq) or (_DA[ksq][occ2 & _DM[ksq]] & (b[3] | b[5])):
+                    out.append(m)
+    return out
+
 def _c_quiet_checks(c):
     """Quiet moves to empty squares (no castling, promotion or en passant) that give check: direct or discovered.
     Generated directly from the enemy king's check squares and our discovered-check blockers (A1, C3): the same list
@@ -2802,7 +2841,8 @@ def _c_quiet_checks(c):
     if not USE_QCHECK_GEN:
         geo = _c_check_geo(c)
         box = c.box
-        return [m for m in c.gen() if not (m >> 12 & 7 or m >> 15 == 2 or box[m >> 6 & 63]) and _c_gives_check(c, m, geo)]
+        out = [m for m in c.gen() if not (m >> 12 & 7 or m >> 15 == 2 or box[m >> 6 & 63]) and _c_gives_check(c, m, geo)]
+        return out + _c_extra_checks(c, geo) if USE_QCHECK_EXTRA else out
     ksq, squares, blockers = _c_check_geo(c)
     b = c.bb[c.side]
     occ = c.occ[0] | c.occ[1]
@@ -2857,6 +2897,8 @@ def _c_quiet_checks(c):
                 al = a & -a
                 a ^= al
                 ap(f | (al.bit_length() - 1) << 6)
+    if USE_QCHECK_EXTRA:
+        out += _c_extra_checks(c, (ksq, squares, blockers))
     # DIAG: DIAG_STATS[16] += len(out)
     return out
 
