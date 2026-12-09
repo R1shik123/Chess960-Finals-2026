@@ -1,6 +1,6 @@
 # T1-safety
-chat: 7c3a      started: 2026-12-09 11:00 UTC      status: active (12:40 UTC: P12, the new speed / eval stacks; B1 items in Ready for owners / Asks / issue #2)
-Note (12:40 UTC): the clock times I wrote from 11:12 on had drifted up to ~65 min late; they are corrected above
+chat: 7c3a      started: 2026-12-09 11:00 UTC      status: active (12:56 UTC: P12 done; B1 items in Ready for owners / Asks / issue #2)
+Note (12:35 UTC): the clock times I wrote from 11:12 on had drifted up to ~65 min late; they are corrected above
 from the commit times. The commit order (each pre-registration lands before its results) is the evidence.
 Scope: crashes, illegal moves, time losses, nondeterminism in main and the release build (docs/release), odd FENs,
 Python 3.11 behaviour; clocks 0.25 / 0.5 s (D1-085: Rounds 1-2 only, so variant boards are low priority).
@@ -60,7 +60,7 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   worker builds it (seed 1101; tools/t1_sweep.py on w/t1-sweep) | get_move at 0.25 s on main's release e02cce6b and on
   m3-pack-eq's 0c8b540d; boards 0-299 also at 0.5 s on e02cce6b | as P3 (legal, board unchanged, no error / fallback /
   fast_fallback, time) | 0 FAIL, worst <= limit + 40 ms, over-limit counted; any error text is reported verbatim
-- P12 (added 12:40 UTC, before measuring) the new speed / eval stacks keep Core parity and the contract |
+- P12 (added 12:35 UTC in 7bf523b, before measuring) the new speed / eval stacks keep Core parity and the contract |
   p1/a1-speedstack f00e797 (T2 speed patches, A1's stack), p1/a1-fin10-s3 f6b9abc (w/t2-gen-loops + the t10 switches),
   p1/evalcache 9afa655 (USE_EVAL_CACHE on), and m3-pack-eq rebuilt from today's list (main + p1/a1-mopup3 2d423ac +
   p1/a1-evalpack-eq c541056, EARLYQ now 25, + its switches, merged and switched as a1-stack.sh does) | release build on
@@ -140,8 +140,21 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
 - Summary at 12:25 UTC: P1-P11 done. No crash, illegal move, changed board, wrapper-caught error or move past the
   limit on main or any freeze candidate (t10: past the limit by design, <= +12 ms around get_move). Bot bug found: the
   ep key (low impact, fixed on p1/buildA). Harness bug found and fixed on a branch: check_bot's memory line
+- 2026-12-09 12:36-12:56 P12, one worktree each; release builds on Py 3.11 (fin10-s3 with --allow-past-limit-ms 15),
+  all gates OK: speedstack f00e797 63,884 bytes c0d4d1f0, bench 80642; fin10-s3 f6b9abc 63,846 bytes 0f313c8c, bench
+  80642 (17 timing WARNs accepted by design); evalcache 9afa655 63,791 bytes c71df29c, bench 80642; m3-pack-eq rebuilt
+  (main + 2d423ac + c541056 + switches, EARLYQ 25) 64,713 bytes 68854f7d, bench 71057
+- `s3_parity.py --games 500 --seed 31` -> 58,726 plies each: 1 mismatch on all four, the same board, Core.key after
+  c7c5 in seed 31 game 110: the ep-key class again, here because the capturing d5 pawn is pinned on the d-file. The
+  same replay on main mismatches there too (pre-existing, not from these stacks); p1/buildA passes it (4th case added
+  to t1_ep_repro, 2264c28: main and speedstack 0/4, buildA 4/4). Fixed-depth agreement 84.5 / 84.5 / 84.5 / 82.0%
+- `castle_stress.py --per-start 16 --seed 31` -> 15,090 positions, 18,579 castling moves, 0 mismatches on all four
+- t1_oddpos (main + guard) and t1_fault at 0.25 and 0.5 s on each dist/bot.py -> 0 FAIL everywhere; speedstack,
+  evalcache, m3-pack-eq: 0 over the limit, worst 0.245 / 0.496 s; fin10-s3: worst 0.262 / 0.511 s (past by design)
+- t1_sweep 600 boards at 0.25 s -> speedstack 0 FAIL, 0 over, worst 0.247 s; fin10-s3 0 FAIL, 569 over (by design),
+  median 0.260 s, worst 0.263 s -> P12 PASS for all four (only the known ep-key class)
 ## Ready for owners
-- B1 / A3: w/t1-oddpos@a5c4683, w/t1-fault@9ec6155, w/t1-memprobe@7041dfa, w/t1-ep-repro@6d0e148: four tools/-only
+- B1 / A3: w/t1-oddpos@a5c4683, w/t1-fault@9ec6155, w/t1-memprobe@7041dfa, w/t1-ep-repro@2264c28: four tools/-only
   scripts (never submitted, no play change) for checking the final dist/bot.py before the upload:
   `python tools/t1_oddpos.py --bot dist/bot.py --time 0.25` (also 0.5, and `--set guard`), `python tools/t1_fault.py
   --bot dist/bot.py --time 0.25`, `python tools/t1_memprobe.py --bot dist/bot.py --time 0.5`, `python
@@ -152,14 +165,15 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   329 MB FAIL -> 87 MB OK (0 FAIL, 0 WARN); a control bot holding 300 MB still FAILs at 318 MB (P10). Decision test:
   none (tools only). Risk: Linux only; a peak in the last 50 ms before a bot exits would be missed
 ## Asks
-- B1 (release decision): P9 found nothing that blocks any freeze candidate: m3, m3-pack-eq, m3-t10, m3-pack-eq-t10
-  all build, gate and pass the T1 suites on Py 3.11 (numbers in Trials)
+- B1 (release decision): P9 and P12 found nothing that blocks m3, m3-pack-eq (old and EARLYQ-25 rebuild), m3-t10,
+  m3-pack-eq-t10, p1/a1-speedstack, p1/a1-fin10-s3 or p1/evalcache: all build, gate and pass the T1 suites on Py 3.11
 - B1 / A3: `check_bot.py --long` reports check_bot's OWN memory as "peak memory of a bot process" (252 MB at 0.25 s,
   329-334 MB at 0.5 s, FAIL): Linux keeps the parent's pre-exec high-water mark in each child's ru_maxrss (P7). The bot
   alone peaks at <= 92 MB over a 200-ply game at 0.5 s (P6, t1_memprobe). Please don't block the release on that line;
   the harness fix is ready on w/t1-checkbot-mem (see Ready for owners); main's check_bot.py is untouched
 - B1: p1/buildA 813ef2b also fixes the 3 ep-key mismatches from s3_parity seeds 13 / 14 (discovered-check double
-  push; t1_ep_repro: main 0/3, buildA 3/3). If Build A misses Friday 06:00 IST, carrying the EP canonicalisation alone
+  push) and the pinned-pawn case from seed 31 (t1_ep_repro@2264c28: main 0/4, buildA 4/4). If Build A misses Friday
+  06:00 IST, carrying the EP canonicalisation alone
   keeps s3_parity clean. Play impact is low (a wrong TT key for one ply), so this is not a release blocker
 - A1: tools/orders/freeze_candidates.txt lists m3-t10 and m3-pack-eq-t10 twice each
 - (12:15 UTC) the four B1 items above are also posted as GitHub issue #2, opened with the user's OK
