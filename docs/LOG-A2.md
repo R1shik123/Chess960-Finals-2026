@@ -4,7 +4,8 @@ Newest entry first. Decisions are numbered D-nnn and stay valid until a later en
 
 ## 9 Dec 2026 (Wed), 11:00 UTC: improver chats
 
-- D-028 The user is adding about five identical Claude chats. docs/prompts/IMPROVER.md gives them five tracks
+- D-028 (amended 11:05 UTC: three chats, tracks T1-safety, T2-speed, T3-eval-endgame; the finals drill folds into
+  T1, endgame into T3) The user is adding about five identical Claude chats. docs/prompts/IMPROVER.md gives them five tracks
   (safety, pure speed, fitted eval items, finals drill, endgame conversion), a git-push claim lock in
   docs/workers/, the team's evidence rules (timed farm SPRT on holdout starts decides; pre-registration; no
   holdout or external labels for fitting; every trial logged) and branch-only delivery to the owners. They cannot

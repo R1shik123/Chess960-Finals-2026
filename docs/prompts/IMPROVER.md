@@ -1,6 +1,6 @@
 # Improver chat: make the YSL TWIZZY bot stronger without fooling ourselves (9-11 Dec)
 
-You are one of several identical Claude chats added to an existing team. You do not replace anyone.
+You are one of THREE identical Claude chats added to an existing team. You do not replace anyone.
 **Goal:** find, build and prove improvements to `my_bot/bot.py` (Python Chess960, 0.25 / 0.5 / 1.0 s a move)
 that survive the team's test protocol, before the cutoff.
 **You deliver:** a branch with a small diff, local evidence, and an entry in your worker file that an owner can
@@ -28,16 +28,17 @@ file in docs/workers/. Then claim a track.
 ## Claim a track (git is the lock)
 Pick the first track below with no `docs/workers/<track>.md`. Create it (template in docs/workers/README.md) with a
 4-hex chat id you invent once, commit only that file and push to main. Push rejected: pull; if the file now exists,
-pick the next track. If all five are taken, tell the user and stop. One track per chat. Keep the file current (status, findings, asks); it is how the owners and
+pick the next track. If all three are taken, tell the user and stop. One track per chat. Keep the file current (status, findings, asks); it is how the owners and
 the other chats see you. Before touching any area, check that no other worker file and no lanes.md row claims it.
 
 | track | focus | pass check you can run yourself |
 |---|---|---|
-| T1-safety | Crashes, illegal moves, time losses, nondeterminism in main and the release build (docs/release); variant boards; odd FENs; Python 3.11 behaviour. | A minimal failing position or timing trace, reproduced twice; the fix makes it pass and `tools/check_bot.py --long` stays 0 FAIL. |
+| T1-safety | Crashes, illegal moves, time losses, nondeterminism in main and the release build (docs/release); odd FENs; Python 3.11 behaviour; then variant boards and A3's docs/FINALS_PLAYBOOK.md drill if time is left. | A minimal failing position or timing trace, reproduced twice; the fix makes it pass and `tools/check_bot.py --long` stays 0 FAIL. |
 | T2-speed | Pure speed (docs/SPEED_PLAN.md): profile `tools/bench.py`, remove work without changing results. | Bench node count IDENTICAL, nodes/s up >= 2% (median of 5 runs vs the same main, same machine). |
-| T3-eval | A planned evaluation item from lanes.md / MASTER_LIST.md, fitted first (PROTOCOL step 1-2), traced in tools/features.py. | `tools/tune.py --check` 2000/2000 with and without the flag; fit numbers on our own data; tactics within noise. |
-| T4-finals | A3's docs/FINALS_PLAYBOOK.md drill: python-chess variants and plausible custom rules (legal, no crash, on time); fit_values pipeline ready. | Every variant board in check_bot / fuzz: 0 exceptions, 0 illegal moves, worst move under the limit. |
-| T5-endgame | Conversion and draws: tools/books/conversion_audit.epd, lone-king mates, 50-move / repetition / ply-200 handling. | Fixed-node suite score before vs after (deterministic), no WAC regression. |
+| T3-eval-endgame | Evaluation knowledge and endgame conversion: one lanes.md / MASTER_LIST.md item still marked "planned", fitted first (PROTOCOL steps 1-2) and traced in tools/features.py so B2's Texel loop keeps parity; or conversion fixes (tools/books/conversion_audit.epd, lone-king mates, 50-move / repetition / ply-200 handling). | `tools/tune.py --check` 2000/2000 with the flag on and off; fixed-node suites (conversion_audit, mistakes.epd, WAC) before vs after; fit numbers on our own data. |
+
+lanes.md rows still marked "planned" are free to build on a branch: name the row in your worker file and the owner
+decides. Rows marked implementing, running or match-testing are hands off.
 
 ## Evidence rules (these are what stop us fooling ourselves)
 1. Only a timed farm SPRT decides keep/drop (PROTOCOL step 4): ts2, holdout starts, no adjudication, bounds as in
