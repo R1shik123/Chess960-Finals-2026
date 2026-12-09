@@ -115,10 +115,29 @@ Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/
   only noted here; (b) bench nodes d5 80642 / d6 167871 identical; (c) selftest 12/12; (d) `t2_ab_bench.py --runs 5`:
   63985/62889 59420/62727 64879/62045 62487/63226 62032/59210 -> medians 62487 vs 62727 = +0.38% (paired -1.7 +5.6
   -4.4 +1.2 -4.5%, noisy) -> measured NO
+- 2026-12-09 13:11 UTC S6 w/t2-attackers-filter@6d8f299 vs main@f4d07ec -> (a) `python tools/t2_attackers_equiv.py
+  <base> <new>` (w/t2-tools@8bfe2c6): 201,000 attackers calls, 0 mismatches; (a') `s3_parity.py --games 200 --seed 25`:
+  24,052 plies, 0 mismatches; (b) bench nodes d5 80642 / d6 167871 identical; (c) selftest 12/12; (d)
+  `t2_ab_bench.py --runs 5`: 62014/63753 64290/64830 62812/64516 62113/64233 59843/60961 -> medians 62113 vs 64233 =
+  +3.41% (paired +2.8 +0.8 +2.7 +3.4 +1.9%) -> PASS. Extra: check_bot only the source-size FAIL (as main);
+  release_build 63,604 bytes, every gate OK
+- 2026-12-09 13:1x UTC S6c (informational) -> S6 merged cleanly onto the S3c m3-pack-eq stack; the stacks differ by
+  exactly S6's lines; nodes d5 71057 / d6 172364 on both; `t2_ab_bench.py --runs 5 --opt ...`: 62155/60844
+  59227/60076 59356/61593 60325/60161 58350/60899 -> medians 59356 vs 60844 = +2.51% (paired -2.1 +1.4 +3.8 -0.3
+  +4.4%, noisy)
+- 2026-12-09 13:17 UTC S6b (informational) -> `tools/t2_game_nodes.py <base> <S6> --starts 25 --time 0.25 --rounds 3`:
+  nodes per round base/new 1241588/1235564 (-0.49%), 1180246/1187062 (+0.58%), 1196504/1189388 (-0.59%), pooled
+  -0.17%; median per-position ratio over 300 pairs -0.29% -> NO gain in timed moves from these positions (plies
+  10-40 of self-play; the bench's tactical positions use SEE more)
 - Note after S1 / S2: the profile is flat and my two ~2% estimates landed at -0.1% and +1.1%. I expect every
   remaining single identical-node idea (S3 gen dispatch, one-pass mobility, pins-based legality for evasions, inline
   _c_insufficient, merged _c_qsearch / _c_qs, lazy SEE in ordering) to land at or under ~1% on this bench
 ## Ready for owners
+- w/t2-attackers-filter@6d8f299: Core.attackers skips the slider lookups when no slider of that colour is on an
+  empty-board line through the square; identical sets. Evidence: S6 (0 mismatches on 201,000 calls, identical bench
+  nodes, +3.41% median bench nodes/s, release 63,604 bytes, gates OK); S6c +2.51% on A1's m3-pack-eq stack (clean
+  merge, identical nodes). Decision test: as for gen-loops below, --name t2-atk-025 / -05. Risk: no play change (same
+  tree), but in timed moves from plies 10-40 it showed no gain (S6b -0.17% pooled): the bench may overstate it.
 - w/t2-gen-loops@5e5c6a9: Core.gen with one loop per piece type (same order) and per-colour pawn-capture shifts;
   identical move lists. Evidence: S3 above (identical lists on 119,974 calls, identical bench nodes, +2.07% median
   nodes/s, release 63,845 bytes, gates OK); S3b: timed 0.25 s moves +2.23% pooled nodes, +1.22% per-position median. Decision test (B1's night-3 non-regression form, base = a copy of main's
