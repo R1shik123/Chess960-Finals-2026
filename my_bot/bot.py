@@ -1640,8 +1640,11 @@ class Core:
         ob = self.bb[side ^ 1]
         occ = self.occ[0] | self.occ[1]
         out = 0
-        for s in chess.scan_forward((_ratt(k, 0) & (ob[4] | ob[5])) | (_batt(k, 0) & (ob[3] | ob[5]))):
-            btw = _BETWEEN[k][s] & occ
+        sliders = (_ratt(k, 0) & (ob[4] | ob[5])) | (_batt(k, 0) & (ob[3] | ob[5]))
+        while sliders:                              # ascending, like chess.scan_forward, without the generator
+            bit = sliders & -sliders
+            sliders ^= bit
+            btw = _BETWEEN[k][bit.bit_length() - 1] & occ
             if btw and not btw & (btw - 1):
                 out |= btw
         return out
@@ -1758,12 +1761,20 @@ class Core:
             return
         base = 56 * c
         b = self.bb[o]
-        for r in chess.scan_forward(self.castle & back):
+        rooks = self.castle & back
+        while rooks:                                # ascending, like chess.scan_forward, without the generator
+            bit = rooks & -rooks
+            rooks ^= bit
+            r = bit.bit_length() - 1
             kd, rd = (base + 2, base + 3) if r < k else (base + 6, base + 5)
             if (_BETWEEN[k][kd] | _SQ[kd] | _BETWEEN[r][rd] | _SQ[rd]) & ~(_SQ[k] | _SQ[r]) & occ:
                 continue
             occ2 = occ & ~_SQ[r] & ~_SQ[k]          # king and rook move: attacks pass through their squares
-            for s in chess.scan_forward(_BETWEEN[k][kd] | _SQ[kd]):
+            path = _BETWEEN[k][kd] | _SQ[kd]
+            while path:
+                bit = path & -path
+                path ^= bit
+                s = bit.bit_length() - 1
                 if ((_NA[s] & b[2]) or (_KA[s] & b[6]) or (_PA[c][s] & b[1])
                         or (_DA[s][occ2 & _DM[s]] & (b[3] | b[5])) or (_RQA[s][occ2 & _RQM[s]] & (b[4] | b[5]))):
                     break
@@ -2816,8 +2827,11 @@ def _c_check_geo(c):
     diag, orth = _batt(ksq, occ), _ratt(ksq, occ)
     b = c.bb[side]
     blockers = 0
-    for s in chess.scan_forward((_ratt(ksq, 0) & (b[4] | b[5])) | (_batt(ksq, 0) & (b[3] | b[5]))):
-        between = _BETWEEN[ksq][s] & occ
+    sliders = (_ratt(ksq, 0) & (b[4] | b[5])) | (_batt(ksq, 0) & (b[3] | b[5]))
+    while sliders:                                  # ascending, like chess.scan_forward, without the generator
+        bit = sliders & -sliders
+        sliders ^= bit
+        between = _BETWEEN[ksq][bit.bit_length() - 1] & occ
         if between and not between & (between - 1) and between & c.occ[side]:
             blockers |= between
     return ksq, (0, _PA[o][ksq], _NA[ksq], diag, orth, diag | orth, 0), blockers
