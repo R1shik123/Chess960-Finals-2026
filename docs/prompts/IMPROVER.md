@@ -28,7 +28,7 @@ file in docs/workers/. Then claim a track.
 ## Claim a track (git is the lock)
 Pick the first track below with no `docs/workers/<track>.md`. Create it (template in docs/workers/README.md) with a
 4-hex chat id you invent once, commit only that file and push to main. Push rejected: pull; if the file now exists,
-pick the next track. One track per chat. Keep the file current (status, findings, asks); it is how the owners and
+pick the next track. If all five are taken, tell the user and stop. One track per chat. Keep the file current (status, findings, asks); it is how the owners and
 the other chats see you. Before touching any area, check that no other worker file and no lanes.md row claims it.
 
 | track | focus | pass check you can run yourself |
