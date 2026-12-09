@@ -1005,6 +1005,8 @@ W = {
 # TEMPO (the side-to-move bonus) is also a tunable module constant, set from the weights at import.
 EVAL_SCALE_MOB = 100       # piece mobility (A5)
 EVAL_SCALE_KING = 100      # king attack: pieces hitting the zone around the enemy king (A5)
+USE_CORNER_BISHOP = False  # A1 9 Dec, Chess960: a bishop on a1/h1/a8/h8 shut in by its own pawn on b2/g2/b7/g7 (x4 if that
+CORNER_BISHOP = 29         # pawn is blocked); results fit on 33,079 positions: -29.1 cp per unit [-50.0, -7.8]
 EVAL_SCALE_PAWNS = 100     # doubled and isolated pawns (A4)
 EVAL_SCALE_PASSED = 100    # passed pawns (A4)
 EVAL_SCALE_SHELTER = 100   # pawn shelter in front of the king (A6)
@@ -1434,6 +1436,18 @@ def evaluate(board):
                 bm, be, bka, bu = _mobility(occupied, knights, bishops, rooks, queens, occ_b, wa, wk)
                 mg += (wm - bm) * EVAL_SCALE_MOB // 100 + (wka - bka) * EVAL_SCALE_KING // 100
                 eg += (we - be) * EVAL_SCALE_MOB // 100
+                if USE_CORNER_BISHOP and bishops & 0x8100000000000081:
+                    cb, wb_, bb_ = 0, bishops & occ_w, bishops & occ_b
+                    if wb_ & 1 and wp & 0x200:
+                        cb -= 4 if occupied & 0x20000 else 1
+                    if wb_ & 0x80 and wp & 0x4000:
+                        cb -= 4 if occupied & 0x400000 else 1
+                    if bb_ & 0x100000000000000 and bp & 0x2000000000000:
+                        cb += 4 if occupied & 0x20000000000 else 1
+                    if bb_ & 0x8000000000000000 and bp & 0x40000000000000:
+                        cb += 4 if occupied & 0x400000000000 else 1
+                    mg += cb * CORNER_BISHOP
+                    eg += cb * CORNER_BISHOP
                 if USE_THREATS:
                     t = _threats(knights | bishops, rooks | queens, occ_w, occ_b, wa, ba, wu, bu, wk, bk)
                     mg += t
