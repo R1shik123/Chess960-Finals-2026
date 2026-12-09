@@ -1,5 +1,5 @@
 # T1-safety
-chat: 7c3a      started: 2026-12-09 11:00 UTC      status: active (13:07 UTC: P13 done; B1 items in Ready for owners / Asks / issue #2)
+chat: 7c3a      started: 2026-12-09 11:00 UTC      status: active (13:15 UTC: P14, today's new freeze candidates; B1 items in Ready for owners / Asks / issue #2)
 Note (12:35 UTC): the clock times I wrote from 11:12 on had drifted up to ~65 min late; they are corrected above
 from the commit times. The commit order (each pre-registration lands before its results) is the evidence.
 Scope: crashes, illegal moves, time losses, nondeterminism in main and the release build (docs/release), odd FENs,
@@ -75,6 +75,16 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   (seed 41): evaluate(Core) == evaluate(board), evaluate(board) == evaluate(board.mirror()), term fires (on != off);
   on dist/bot.py: t1_oddpos main + guard and t1_fault at 0.25 and 0.5 s | as named | gates OK; parity 0 apart from the
   ep-key class; 0 Core / mirror failures on OCB boards (counts and fire rate reported); 0 FAIL in the suites
+- P14 (added 13:15 UTC, before measuring) today's new freeze candidates keep the contract | (a) p1/a1-stack-max
+  9348b3e = m3-pack-eq-t10-spd (A1's build: mop-up 3, eval pack eq with EARLYQ 25, T2's speed bundle, t10); (b) m3-t10-spd
+  built by me from the list with a1-stack.sh's merge and switch code (main + 2d423ac + w/t2-gen-loops 5e5c6a9 + w/t2-make-
+  locals 3b632b1 + w/t2-attacked-filter ca82c6a + HARD_MARGIN=-0.010 HARD_STOP=1.1); (c) Rishik's p1/m3-pack-ab e9b3675 with the
+  list's m3-pack switches USE_SAFE_CHECKS=True USE_LOWMOB=True | release build on Py 3.11 (t10: --allow-past-limit-ms 15);
+  s3_parity.py --games 500 --seed 51; castle_stress.py --per-start 16 --seed 51; on dist/bot.py: t1_oddpos main + guard
+  and t1_fault at 0.25 / 0.5 s; t1_sweep 600 boards at 0.25 s for (a) and (b), plus boards 0-299 at 0.5 s for (a); for
+  (a) also check_bot.py --long --time 0.5 with w/t1-checkbot-mem's check_bot | as P12 | gates OK; parity 0 apart from the
+  ep-key class; 0 castling mismatches; 0 FAIL in the suites (t10 past the limit by design, FAIL above +40 ms);
+  check_bot 0 FAIL with its memory line < 205 MB
 ## Trials (every one, failures too)
 - 2026-12-09 11:07-11:12 main@6a1ea58 (bot.py = b4e5253) `PYTHONHASHSEED=0|0|4242|4242 py3.11 tools/bench.py`, then
   `python3.12 tools/bench.py` -> 80642 nodes in all 5 runs, per-position lines identical (one md5 for 5 runs) -> P4 PASS
