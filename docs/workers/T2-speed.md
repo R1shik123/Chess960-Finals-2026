@@ -45,6 +45,12 @@ Stack for every row: CPython 3.11.15 (uv), chess 1.11.2, this sandbox (1 vCPU In
   + origin/p1/a1-mopup3 (2d423ac) + origin/p1/a1-evalpack-eq (c541056) with USE_SAFE_CHECKS / USE_LOWMOB / USE_EARLYQ
   on, with vs without origin/w/t2-gen-loops; bench nodes d5 / d6, then `tools/t2_ab_bench.py --runs 5` with those
   --opt switches | nodes identical; speed reported whatever it shows
+- S5 scan_forward inline (w/t2-scan-inline; added 12:5x UTC, before measuring it) | Core.pins, Core._castles and
+  _c_check_geo walk bitboards with python-chess's scan_forward generator (13,359 pins and 4,402 check_geo calls in the
+  depth-5 bench, plus every gen call with castling rights); inline `b & -b` loops in the same ascending order give the
+  same results faster | (a) old vs new pins / _castles / _c_check_geo on every call in bench d5 / d6 and 40 tuning
+  starts at d4; (a') s3_parity.py --games 200 --seed 24; (b)-(d) as S1 | (a) and (a') 0 mismatches; (b) identical;
+  (c) all pass; (d) median >= +2.0% (expected well under); anything less is a measured "no"
 ## Trials (every one, failures too)
 Tooling on branch w/t2-tools@994e655: tools/t2_ab_bench.py (alternating bench A/B) and tools/t2_see_equiv.py.
 - 2026-12-09 11:2x UTC S0 main@f4d07ec `python tools/bench.py --quiet` x5 -> 61051 60978 59224 54509 58429 nodes/s,
