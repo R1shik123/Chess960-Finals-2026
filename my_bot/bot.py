@@ -148,8 +148,8 @@ KFILE_OPEN = 20           # ... the same file with no pawns at all
 ROOK_TRAPPED = 40         # ... rook behind its own king on the back rank, no castling rights left
 USE_CORRIDOR = False      # E6: pieces standing where castling needs empty squares, per right still held
 CORRIDOR_BLOCK = 6
-USE_EARLYQ = False         # A1 9 Dec: early queen sortie (teacher, ply 6-8: queen off back rank -64 cp [-93, -39])
-EARLYQ = 60
+USE_EARLYQ = False         # A1 9 Dec: early queen sortie; EARLYQ fitted on our own 12,600-node search (D-001): +25.2 [+10.9, +44.8]
+EARLYQ = 25
 USE_DEVDEF = False        # E7: development deficit (opponent's developed minors - own >= 2), squared
 DEVDEF = 3
 USE_EVAL_A4 = True
