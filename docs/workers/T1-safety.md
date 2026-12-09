@@ -123,6 +123,13 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
 - 2026-12-09 13:05 w/t1-checkbot-mem@be5dc45 `py3.11 tools/check_bot.py --bot dist/bot.py --long --time 0.5` (release
   e02cce6b) -> "peak memory of a bot process: 87 MB" OK; 0 FAIL, 0 WARN, 28 OK; 0-1 mate after 96 plies (the same game
   as P1's 329 MB FAIL run); slowest 0.498 s. Control `--bot <300 MB bot> --long --time 0.25` -> FAIL 318 MB -> P10 PASS
+- 2026-12-09 13:20-13:28 w/t1-sweep@9ff9d6d `py3.11 tools/t1_sweep.py --bot B --time T [--first 0 --count 300]` ->
+  main release e02cce6b at 0.25 s: 600 boards, 0 FAIL, 0 over the limit, median 0.245 s, worst 0.246 s; m3-pack-eq
+  0c8b540d at 0.25 s: 600 boards, 0 FAIL, 0 over, median 0.245 s, worst 0.247 s; e02cce6b at 0.5 s, boards 0-299:
+  0 FAIL, 0 over, median 0.495 s, worst 0.497 s. No error, fallback or fast_fallback in 1,500 calls -> P11 PASS
+- Summary at 13:30 UTC: P1-P11 done. No crash, illegal move, changed board, wrapper-caught error or move past the
+  limit on main or any freeze candidate (t10: past the limit by design, <= +12 ms around get_move). Bot bug found: the
+  ep key (low impact, fixed on p1/buildA). Harness bug found and fixed on a branch: check_bot's memory line
 ## Ready for owners
 - B1 / A3: w/t1-oddpos@a5c4683, w/t1-fault@9ec6155, w/t1-memprobe@7041dfa, w/t1-ep-repro@6d0e148: four tools/-only
   scripts (never submitted, no play change) for checking the final dist/bot.py before the upload:
