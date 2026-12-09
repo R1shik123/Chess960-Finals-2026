@@ -1010,14 +1010,14 @@ W = {
 # TEMPO (the side-to-move bonus) is also a tunable module constant, set from the weights at import.
 EVAL_SCALE_MOB = 100       # piece mobility (A5)
 EVAL_SCALE_KING = 100      # king attack: pieces hitting the zone around the enemy king (A5)
-USE_SAFE_CHECKS = False    # A1 9 Dec: safe checks (teacher study: +32 cp per square beyond our search, 95% CI [+6, +56])
+USE_SAFE_CHECKS = True # A1 9 Dec: safe checks (teacher study: +32 cp per square beyond our search, 95% CI [+6, +56])
 SAFE_CHECK_MG = 45         # cp per safe checking square, middlegame (joint results fit with low mobility: +45.0 [+34, +55])
 SAFE_CHECK_EG = 0
-USE_LOWMOB = False         # A1 9 Dec: knights / bishops / rooks with <= LOWMOB_MAX safe squares (mobility is not linear at
+USE_LOWMOB = True # A1 9 Dec: knights / bishops / rooks with <= LOWMOB_MAX safe squares (mobility is not linear at
 LOWMOB_MAX = 2             # the bottom; joint results fit with safe checks: +23.7 [+19, +33] cp per piece)
 LOWMOB_MG = 24
 LOWMOB_EG = 24
-USE_EARLYQ = False         # A1 9 Dec: early queen sortie (teacher, ply 6-8: queen off back rank -64 cp [-93, -39])
+USE_EARLYQ = True # A1 9 Dec: early queen sortie (teacher, ply 6-8: queen off back rank -64 cp [-93, -39])
 EARLYQ = 60
 EVAL_SCALE_PAWNS = 100     # doubled and isolated pawns (A4)
 EVAL_SCALE_PASSED = 100    # passed pawns (A4)
