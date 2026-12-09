@@ -1,5 +1,5 @@
 # T1-safety
-chat: 7c3a      started: 2026-12-09 11:00 UTC      status: active (13:03 UTC: P13, T3's OCB term; B1 items in Ready for owners / Asks / issue #2)
+chat: 7c3a      started: 2026-12-09 11:00 UTC      status: active (13:07 UTC: P13 done; B1 items in Ready for owners / Asks / issue #2)
 Note (12:35 UTC): the clock times I wrote from 11:12 on had drifted up to ~65 min late; they are corrected above
 from the commit times. The commit order (each pre-registration lands before its results) is the evidence.
 Scope: crashes, illegal moves, time losses, nondeterminism in main and the release build (docs/release), odd FENs,
@@ -160,6 +160,12 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   evalcache, m3-pack-eq: 0 over the limit, worst 0.245 / 0.496 s; fin10-s3: worst 0.262 / 0.511 s (past by design)
 - t1_sweep 600 boards at 0.25 s -> speedstack 0 FAIL, 0 over, worst 0.247 s; fin10-s3 0 FAIL, 569 over (by design),
   median 0.260 s, worst 0.263 s -> P12 PASS for all four (only the known ep-key class)
+- 2026-12-09 13:03-13:07 P13 w/t3-ocb d0e4a9a + USE_OCB_SCALE=True: release 63,682 bytes c28f9c33, gates OK, bench
+  80642; `s3_parity.py --games 500 --seed 41` -> 58,690 plies, 2 Core.key mismatches, both the ep-key class
+  (discovered-check pushes b7b5 / g2g4; the same replay on main mismatches at both, so pre-existing);
+  `python tools/t1_ocb_check.py --bot my_bot/bot.py` (w/t1-ocb-check@11dfa59) -> playouts: 425 OCB boards, the term
+  changed the score on 84.9%; random: 2,000 boards, 97.8%; 0 Core / board and 0 mirror mismatches; t1_oddpos (main +
+  guard) and t1_fault at 0.25 / 0.5 s: 0 FAIL, 0 over the limit, worst 0.248 / 0.496 s -> P13 PASS
 ## Ready for owners
 - B1 / A3: w/t1-oddpos@a5c4683, w/t1-fault@9ec6155, w/t1-memprobe@7041dfa, w/t1-ep-repro@2264c28: four tools/-only
   scripts (never submitted, no play change) for checking the final dist/bot.py before the upload:
@@ -173,7 +179,8 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   none (tools only). Risk: Linux only; a peak in the last 50 ms before a bot exits would be missed
 ## Asks
 - B1 (release decision): P9 and P12 found nothing that blocks m3, m3-pack-eq (old and EARLYQ-25 rebuild), m3-t10,
-  m3-pack-eq-t10, p1/a1-speedstack, p1/a1-fin10-s3 or p1/evalcache: all build, gate and pass the T1 suites on Py 3.11
+  m3-pack-eq-t10, p1/a1-speedstack, p1/a1-fin10-s3, p1/evalcache or T3's w/t3-ocb with USE_OCB_SCALE on: all build,
+  gate and pass the T1 suites on Py 3.11 (P9, P12, P13)
 - B1 / A3: `check_bot.py --long` reports check_bot's OWN memory as "peak memory of a bot process" (252 MB at 0.25 s,
   329-334 MB at 0.5 s, FAIL): Linux keeps the parent's pre-exec high-water mark in each child's ru_maxrss (P7). The bot
   alone peaks at <= 92 MB over a 200-ply game at 0.5 s (P6, t1_memprobe). Please don't block the release on that line;
