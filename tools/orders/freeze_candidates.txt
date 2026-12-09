@@ -5,3 +5,6 @@ fallback   | origin/main |  |
 m3         | origin/main | origin/p1/a1-mopup3 |
 m3-pack    | origin/main | origin/p1/a1-mopup3 origin/p1/a1-evalpack | USE_SAFE_CHECKS=True USE_LOWMOB=True
 m3-pack-eq | origin/main | origin/p1/a1-mopup3 origin/p1/a1-evalpack-eq | USE_SAFE_CHECKS=True USE_LOWMOB=True USE_EARLYQ=True
+# Time step (A1's call, 9 Dec, per Rishik: "push on the neck of the limit"): deadline = limit + 10 ms at both clocks
+m3-t10         | origin/main | origin/p1/a1-mopup3 |  HARD_MARGIN=-0.010 HARD_STOP=1.1 | ALLOW_PAST_LIMIT_MS=15
+m3-pack-eq-t10 | origin/main | origin/p1/a1-mopup3 origin/p1/a1-evalpack-eq | USE_SAFE_CHECKS=True USE_LOWMOB=True USE_EARLYQ=True HARD_MARGIN=-0.010 HARD_STOP=1.1 | ALLOW_PAST_LIMIT_MS=15
