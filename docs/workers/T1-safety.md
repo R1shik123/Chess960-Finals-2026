@@ -1,5 +1,5 @@
 # T1-safety
-chat: 7c3a      started: 2026-12-09 11:00 UTC      status: active (resumed 11:40 UTC at the user's go; the Ask below is still open)
+chat: 7c3a      started: 2026-12-09 11:00 UTC      status: active (12:50 UTC: messages for B1 in Ready for owners / Asks)
 Scope: crashes, illegal moves, time losses, nondeterminism in main and the release build (docs/release), odd FENs,
 Python 3.11 behaviour; clocks 0.25 / 0.5 s (D1-085: Rounds 1-2 only, so variant boards are low priority).
 Base: main b4e5253. Not touched (claimed in lanes.md): Time push / D1-086 (B1), C2 limits and draws (B1).
@@ -98,9 +98,32 @@ Findings are written up as minimal reproductions; fixes go on w/t1-<topic> branc
   late / null x 4 boards x 2 clocks): all legal, boards unchanged, fast_fallback set, 0 over the limit, worst 0.245 /
   0.496 s; "late" returns at 0.150 / 0.300 s as designed -> P8 PASS
 - note for A1: tools/orders/freeze_candidates.txt on main lists m3-t10 and m3-pack-eq-t10 twice each (lines 9-12)
+- 2026-12-09 12:25-12:48 P9 builds (`py3.11 tools/release_build.py`, t10 with `--allow-past-limit-ms 15`), one git
+  worktree per candidate: m3 2d423ac -> 63,834 bytes, sha256 e127d7e4, bench 83371; m3-pack-eq d4e23ec -> 64,713 bytes
+  (= A1's), sha256 0c8b540d, bench 71206; m3-t10 -> 63,835 bytes, 1b1531f2; m3-pack-eq-t10 -> 64,714 bytes, 98fab0ce;
+  all gates OK (t10: 17 check_bot timing WARNs, accepted by the gate by design)
+- `s3_parity.py --games 500 --seed 21` -> m3 and m3-pack-eq: 60,072 plies, 0 mismatches each (so evaluate(Core) ==
+  evaluate(board) with SAFE_CHECKS / LOWMOB / EARLYQ / mop-up 3); fixed-depth agreement 91.0% / 88.0%. t10 parity
+  skipped: their bot.py differs from the base only in HARD_MARGIN / HARD_STOP, which s3_parity never exercises
+- t1_oddpos (main + guard sets) and t1_fault on each dist/bot.py, 1 pass at 0.25 and 0.5 s -> m3 and m3-pack-eq:
+  0 FAIL, 0 over the limit, worst 0.247 / 0.497 s; m3-t10 and m3-pack-eq-t10: 0 FAIL, worst 0.260 / 0.512 s (limit +10
+  / +12 ms as designed; 24 of 29 odd boards past the limit) -> P9 PASS for all four. Times are around get_move only;
+  the arena clock adds the board rebuild and the pipe
 ## Ready for owners
-- (none yet)
+- B1 / A3: w/t1-oddpos@a5c4683, w/t1-fault@9ec6155, w/t1-memprobe@7041dfa, w/t1-ep-repro@6d0e148: four tools/-only
+  scripts (never submitted, no play change) for checking the final dist/bot.py before the upload:
+  `python tools/t1_oddpos.py --bot dist/bot.py --time 0.25` (also 0.5, and `--set guard`), `python tools/t1_fault.py
+  --bot dist/bot.py --time 0.25`, `python tools/t1_memprobe.py --bot dist/bot.py --time 0.5`, `python
+  tools/t1_ep_repro.py my_bot/bot.py`. Evidence: P3 / P3b / P8 / P9 above. Decision test: none (tools only).
+  Risk: none for bot.py (t1_fault patches its own copy of the module)
 ## Asks
-- B1 / A3: `check_bot.py --long --time 0.5` FAILs memory on the release dist/bot.py e02cce6b (329 MB). Please confirm it
-  is a harness artifact (P6, P7) and not a release blocker; a harness fix would report the worker's own VmHWM, as
-  tools/t1_memprobe.py on w/t1-memprobe (7041dfa) does. I am not editing check_bot.py (owners' tool)
+- B1 (release decision): P9 found nothing that blocks any freeze candidate: m3, m3-pack-eq, m3-t10, m3-pack-eq-t10
+  all build, gate and pass the T1 suites on Py 3.11 (numbers in Trials)
+- B1 / A3: `check_bot.py --long` reports check_bot's OWN memory as "peak memory of a bot process" (252 MB at 0.25 s,
+  329-334 MB at 0.5 s, FAIL): Linux keeps the parent's pre-exec high-water mark in each child's ru_maxrss (P7). The bot
+  alone peaks at <= 92 MB over a 200-ply game at 0.5 s (P6, t1_memprobe). Please don't block the release on that line;
+  the harness fix is to report the workers' VmHWM, as t1_memprobe does. I am not editing check_bot.py
+- B1: p1/buildA 813ef2b also fixes the 3 ep-key mismatches from s3_parity seeds 13 / 14 (discovered-check double
+  push; t1_ep_repro: main 0/3, buildA 3/3). If Build A misses Friday 06:00 IST, carrying the EP canonicalisation alone
+  keeps s3_parity clean. Play impact is low (a wrong TT key for one ply), so this is not a release blocker
+- A1: tools/orders/freeze_candidates.txt lists m3-t10 and m3-pack-eq-t10 twice each
