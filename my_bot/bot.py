@@ -2154,6 +2154,10 @@ def order_moves(board, moves, ply):
 
 def qsearch(board, alpha, beta, ply, qply=0):
     """Quiescence; with USE_QS_TT it probes the main TT first and stores a depth-0 entry after."""
+    if board.halfmove_clock >= 100 or board.ply() >= 200:
+        if not any(board.generate_legal_moves()):
+            return terminal_score(board, ply)
+        return draw_score(ply)
     if not USE_QS_TT:
         return _qs(board, alpha, beta, ply, qply)
     key = KEY(board)
@@ -3022,6 +3026,10 @@ def _bare_king_terminal(c, ply):
 
 def _c_qsearch(alpha, beta, ply, qply=0, chk=None):
     """qsearch() on Core: probe the TT, search, store a depth-0 entry (USE_QS_TT; off: neither)."""
+    if C.half >= 100 or ROOT_PLY + ply >= 200:
+        if chk is None:
+            chk = C.attacked(C.ksq(C.side), C.side ^ 1)
+        return ply - MATE if chk and not C.any_legal() else draw_score(ply)
     if C.occ[C.side] == C.bb[C.side][6]:
         terminal = _bare_king_terminal(C, ply)
         if terminal is not None:
