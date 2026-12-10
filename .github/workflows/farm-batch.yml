@@ -91,6 +91,21 @@ jobs:
           printf 'FROM python:3.11\nRUN pip install -q --no-cache-dir chess==1.11.2 numpy==2.4.4\n' > arena.Dockerfile   # the arena's image (A1 mirror)
           docker build -q -t ysl-arena -f arena.Dockerfile .
           rm arena.Dockerfile
+      - name: Measure candidate startup in the arena image
+        if: startsWith(inputs.dispatch_key, 'clock36-') && startsWith(inputs.mode, 'docker') && matrix.shard == 0
+        run: |
+          docker run --rm -i --cpus=1 --memory=256m --network=none -v "$GITHUB_WORKSPACE:/kit:ro" -w /kit ysl-arena python -B - "$ENGINE_A" <<'PY'
+          import json, resource, runpy, sys, time
+          from pathlib import Path
+          path = Path(sys.argv[1])
+          if path.is_dir():
+              path = path / "bot.py"
+          start = time.perf_counter()
+          runpy.run_path(str(path))
+          print("CLOCK36_STARTUP " + json.dumps(dict(bytes=path.stat().st_size,
+                import_ms=round((time.perf_counter()-start)*1000, 2),
+                peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)))
+          PY
       - name: play the shard
         run: |
           set -euo pipefail
