@@ -2627,7 +2627,7 @@ def _iterate(board, root_moves, result, max_depth):
         alpha, beta = -INF, INF
         delta = ASP_WINDOW
         # Aspiration windows: expect this iteration's score near the last one and search a
-        # narrow window around it (more cutoffs); widen x4 on a miss, full window after 3.
+        # narrow window around it. Repeated misses eventually open the failed side fully.
         if USE_ASP and depth >= 4 and prev is not None and abs(prev) < MATE_BOUND:
             alpha, beta = prev - delta, prev + delta
         fails = 0
@@ -2640,11 +2640,13 @@ def _iterate(board, root_moves, result, max_depth):
                 _panic(True)               # P1: the root failed low: take extra time
             fails += 1
             # DIAG: DIAG_NOW["retries"] += 1
-            delta *= 4
+            # The failed search supplies a fresh bound. Give it an extra
+            # window of headroom instead of anchoring retries to the old depth.
+            delta *= 2
             if score <= alpha:
-                alpha = -INF if fails >= 3 else max(-INF, prev - delta)
+                alpha = -INF if fails >= 3 else max(-INF, score - delta)
             else:
-                beta = INF if fails >= 3 else min(INF, prev + delta)
+                beta = INF if fails >= 3 else min(INF, score + delta)
                 root_moves.remove(move)    # the move that failed high goes first in the re-search
                 root_moves.insert(0, move)
         if _PANIC[2] and depth >= 5 and prev is not None:
