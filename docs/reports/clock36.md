@@ -22,6 +22,17 @@ These are individual development waves. The time20 trial changes the search allo
 
 ## Running the public experiment
 
+### First decisions, 01:04 UTC Thursday
+
+- The short-clock timing replication on the remaining 72 families scored 62/34/48 W/D/L in run 48443328665. Combining the disjoint cohorts gives 213/124/143 across all 240 families, +51.03 Elo [26.11, 78.01]. The score includes the candidate's one forfeit at 304 ms, with 100,010 microseconds of quota throttling on that move. The expanded 0.5 s wave 48434462180 scored +11.38 [−22.78, 45.76] over 336 games, with one quota-throttled loss per arm. Trial the extra allowance only at 0.25 s.
+- The bare-king terminal regression formerly scored a genuine stalemate at −1493 cp. The replacement matched python-chess on 3,995 positions. Runs 48442389443 and 48442394208 against time10 each scored +7.24 Elo over 96 games, with intervals [−47.34, 65.92] and [−54.74, 73.46]. Two baseline clock forfeits in the longer match had same-move throttling. Treat both samples as inconclusive.
+- Bounded caching of pawn attacks and king shelter on branch `experiment/clock36-pawn-cache` increased local fixed-depth NPS by 2.33% and 3.03%, with every move, score and node count matching its parent over four paired passes of eight positions at each clock. A separate pin and move-update prototype produced noisy timing and was parked.
+- A warm transposition table could hide Qh2# after a capture-only quiescence search. Branch `experiment/clock36-qbound` distinguishes that upper bound from a search allowing quiet checks. Both colors and both board implementations pass the reproducer. The fixed-node WAC scores improved from 221 to 224 and from 242 to 246 out of 300 with the corrected round policies. Actual-clock ablations against the bare-king parent are 48444335589 and 48444339324.
+- The recovered root scout scored 15/15/18 in run 48443333054 at 0.25 s. The 48-game interval spans −120 to +73 Elo and the tactical screen showed no benefit. Give subsequent capacity to the quiescence fix and replicated timing change.
+- The combined release-file candidate on `experiment/clock36-round-split`, commit `a653526`, contains the bare-king fix, pawn-cover cache and the extra short-clock allowance. SHA-256 starts `52cb11d0`. Runs 48445212279 and 48445216759 compare those exact bytes directly to time10 at 0.25 and 0.5 seconds, 240 games apiece. The quiescence fix has its own ablation before stacking.
+
+### Dispatch and scoring
+
 Use the `experiment/clock36` version of the existing manual `farm-batch.yml` workflow, a pinned candidate commit, release file paths for both arms, `mode=docker`, and a unique `clock36-` dispatch key. Use standard Ubuntu runners. This lane skips artifact uploads and dependency caches. Each successful shard writes a `CLOCK36_RESULT` JSON record into its job log with engine hashes, paired scores, terminal reasons and move-level forfeit findings. Preserve the run IDs at dispatch and download completed logs locally.
 
 Run `python tools/farm/clock_score.py --clock 0.25 RUN_ID` or the 0.5 s equivalent. Combine only predeclared waves of the same comparison. Inspect forfeits, memory, abnormal terminations and missing move telemetry alongside the interval. NPS and depth diagnose a change. The direct head-to-head measures playing strength.

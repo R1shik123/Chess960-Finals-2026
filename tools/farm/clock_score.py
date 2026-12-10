@@ -36,6 +36,9 @@ def summarize(rows, clock):
     groups = defaultdict(list)
     faults = []
     terms = Counter()
+    search = defaultdict(Counter)
+    fallbacks = defaultdict(Counter)
+    peak_bytes = 0
     wins = draws = losses = 0
     for row in rows:
         for field in ("sha256", "engines", "book", "options"):
@@ -53,6 +56,11 @@ def summarize(rows, clock):
         draws += d
         faults.extend(row["timing_losses"])
         terms.update(row["terminations"])
+        peak_bytes = max(peak_bytes, row.get("mem_peak") or 0)
+        for engine, samples in row.get("search_totals", {}).items():
+            search[engine].update(samples)
+        for engine, counts in row.get("fallback_games", {}).items():
+            fallbacks[engine].update(counts)
     data = [(sum(scores), 2*len(scores)) for scores in groups.values()]
     if len(data) < 2:
         raise ValueError("Too few opening families")
@@ -63,9 +71,14 @@ def summarize(rows, clock):
         estimates.append(elo(pts/games))
     bounds = quantiles(estimates, n=40, method="inclusive")
     score = (wins+draws/2)/(wins+losses+draws)
+    telemetry = {engine: dict(measured_moves=v["moves"],
+                              mean_depth=round(v["depth"]/v["moves"], 2),
+                              nodes_per_second=round(1000*v["nodes"]/v["ms"]))
+                 for engine, v in search.items() if v["moves"] and v["ms"]}
     return dict(clock=clock, wdl=[wins, draws, losses], elo=round(elo(score), 2),
                 cluster_ci95=[round(bounds[0], 2), round(bounds[-1], 2)], families=len(data),
-                sha256=reference["sha256"], terminations=terms, timing_losses=faults)
+                sha256=reference["sha256"], terminations=terms, timing_losses=faults,
+                peak_bytes=peak_bytes or None, search=telemetry, fallback_games=fallbacks)
 
 
 if __name__ == "__main__":
