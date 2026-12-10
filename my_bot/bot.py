@@ -1139,6 +1139,9 @@ def _pawn_terms(wp, bp):
     eg = doubled * _DOUBLED[1] + isolated * _ISOLATED[1]
     pmg = peg = 0                                   # passed pawns, kept apart for EVAL_SCALE_PASSED
     wpass, bpass = wp & ~(bfront | _adjacent(bfront)), bp & ~(wfront | _adjacent(wfront))
+    # A friendly pawn ahead must clear the file before the rear pawn can run.
+    wpass &= ~_sfill(wp >> 8)
+    bpass &= ~_nfill(bp << 8)
     for sq in chess.scan_forward(wpass):
         rank = sq >> 3
         pmg += _PASSED_MG[rank]
