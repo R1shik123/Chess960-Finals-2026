@@ -29,6 +29,7 @@ import gc
 import math
 import random
 import time
+from functools import lru_cache
 from operator import itemgetter
 
 import chess
@@ -1235,16 +1236,22 @@ _SHELTER_MASKS = tuple(tuple(_shelter_masks(color, sq) for sq in chess.SQUARES)
                        for color in (chess.BLACK, chess.WHITE))
 
 
-def _shelter(color, king, pawns):
+@lru_cache(maxsize=8192)
+def _pawn_cover(color, king, pawns, pawn_weight, open_weight):
+    """Quiet piece moves usually preserve both the king shelter and pawn attacks."""
+    if color:
+        attacks = (((pawns & ~_FILE_A) << 7) | ((pawns & ~_FILE_H) << 9)) & _FULL
+    else:
+        attacks = ((pawns & ~_FILE_A) >> 9) | ((pawns & ~_FILE_H) >> 7)
     if king is None:
-        return 0
+        return attacks, 0
     mg = 0
     for front, file in _SHELTER_MASKS[color][king]:
         if pawns & front:
-            mg += _SHELTER_PAWN
+            mg += pawn_weight
         elif not pawns & file:
-            mg += _SHELTER_OPEN
-    return mg
+            mg += open_weight
+    return attacks, mg
 
 
 def _threats(minors, majors, occ_w, occ_b, wa, ba, wu, bu, wk, bk):
@@ -1458,9 +1465,9 @@ def evaluate(board):
                             mg += DEVDEF * d * d
                 eg += pair * _BISHOP_PAIR[1] + open_count * _ROOK_OPEN[1] + semi_count * _ROOK_SEMI[1]
         if USE_EVAL_A5 or USE_EVAL_A6:
+            wa, ws = _pawn_cover(chess.WHITE, wk, wp, _SHELTER_PAWN, _SHELTER_OPEN)
+            ba, bs = _pawn_cover(chess.BLACK, bk, bp, _SHELTER_PAWN, _SHELTER_OPEN)
             if USE_EVAL_A5:
-                wa = (((wp & ~_FILE_A) << 7) | ((wp & ~_FILE_H) << 9)) & _FULL
-                ba = ((bp & ~_FILE_A) >> 9) | ((bp & ~_FILE_H) >> 7)
                 wm, we, wka, wu = _mobility(occupied, knights, bishops, rooks, queens, occ_w, ba, bk)
                 bm, be, bka, bu = _mobility(occupied, knights, bishops, rooks, queens, occ_b, wa, wk)
                 mg += (wm - bm) * EVAL_SCALE_MOB // 100 + (wka - bka) * EVAL_SCALE_KING // 100
@@ -1470,7 +1477,6 @@ def evaluate(board):
                     mg += t
                     eg += t
             if USE_EVAL_A6:
-                ws, bs = _shelter(chess.WHITE, wk, wp), _shelter(chess.BLACK, bk, bp)
                 wr, br = (rights & chess.BB_RANK_1).bit_count(), (rights & chess.BB_RANK_8).bit_count()
                 if USE_CORRIDOR and rights:
                     for r in chess.scan_forward(rights & (chess.BB_RANK_1 | chess.BB_RANK_8)):
