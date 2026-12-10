@@ -2461,7 +2461,7 @@ def negamax(board, depth, alpha, beta, ply, pv):
                 # Late move reductions (p1-07): late quiet non-check, non-killer moves; fail high re-searches.
                 r = 0
                 if (USE_LMR and quiet and depth >= LMR_MIN_DEPTH and searched >= (3 if pv else 2)
-                        and enc(m) not in killers):
+                        and enc(m) not in killers and not board.is_castling(m)):
                     if checks is None:
                         if STANDARD:
                             if cinfo is None:
@@ -3339,7 +3339,7 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
                 continue
             r = 0
             if (USE_LMR and quiet and not checks and depth >= LMR_MIN_DEPTH and searched >= (3 if pv else 2)
-                    and m not in killers):
+                    and m not in killers and flag != 1):
                 r = LMR[min(depth, 63)][min(searched, 63)] + (0 if pv else 1) - improving
                 if USE_HLMR:
                     r -= max(-1, min(1, int(hist[m & 63][t] / LMR_HIST_DIV)))
