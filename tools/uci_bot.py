@@ -134,7 +134,7 @@ def main():
         # FastBoard probation (A1, D1-082): one line per game a FastBoard bot played, saying whether any
         # move fell back to the reference board (bot.LAST_INFO["fast_fallback"] is sticky for the game).
         # The farm uploads runs/docker-time-*.jsonl from every batch, Docker or not.
-        if used and getattr(bot, "USE_FASTBOARD", False):
+        if used and (getattr(bot, "USE_CORE", False) or getattr(bot, "USE_FASTBOARD", False)):
             path = Path(__file__).resolve().parent.parent / "runs" / f"docker-time-ff-{ff_tag}.jsonl"
             path.parent.mkdir(exist_ok=True)
             with open(path, "a") as f:

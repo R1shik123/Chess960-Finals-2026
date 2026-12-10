@@ -29,9 +29,14 @@ def report(folder, results, a, b, clock, book, pairs):
     if [bins[k] for k in range(5)] != results["ptnml"]:
         raise ValueError("PGN and fastchess disagree on paired results")
     metrics = defaultdict(lambda: dict(moves=0, nodes=0, ms=0, depth=0))
+    fallback_games = defaultdict(lambda: dict(observed=0, fallback=0))
     for path in folder.glob("docker-time-*.jsonl"):
         for line in path.read_text().splitlines():
             row = json.loads(line)
+            if "fast_fallback" in row:
+                tally = fallback_games[row["name"]]
+                tally["observed"] += 1
+                tally["fallback"] += int(row["fast_fallback"])
             if row.get("depth") is None or row.get("nodes") is None:
                 continue
             dest = metrics[row["name"]]
@@ -39,7 +44,7 @@ def report(folder, results, a, b, clock, book, pairs):
             for field in ("nodes", "ms", "depth"):
                 dest[field] += row[field]
     return dict(results, scores=scores, timing_losses=audit(pgn), terminations=terminations,
-                search_totals=metrics, engines=[a, b])
+                search_totals=metrics, fallback_games=fallback_games, engines=[a, b])
 
 
 if __name__ == "__main__":

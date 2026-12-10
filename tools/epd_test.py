@@ -4,7 +4,7 @@ Tactical regression test: how many test-suite positions does the bot solve on a 
 
   python tools/epd_test.py                               # my_bot, WAC (300), 10000 nodes each
   python tools/epd_test.py --bot runs/base.py --nodes 10000
-  python tools/epd_test.py --time 0.25                   # time budget instead of nodes
+  python tools/epd_test.py --nodes 0 --time 0.25         # actual wall-clock budget
   python tools/epd_test.py --compare runs/base.py        # which positions changed between two bots
 
 A position counts as solved when the bot's move is one of the EPD's "bm" moves (and none of its
