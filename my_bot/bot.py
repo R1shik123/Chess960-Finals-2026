@@ -3266,8 +3266,14 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
     if prune_ok and abs(beta) < MATE_BOUND:
         if USE_RFP and depth <= RFP_DEPTH:
             if static - (RFP_MARGIN * depth - (RFP_IMPROVING if improving else 0)) >= beta:
-                # DIAG: DIAG_STATS[21] += 1
-                return static
+                # A recent search can reveal a tactic the static score misses.
+                # Pay for verification only when this node would otherwise be skipped.
+                contrary_bound = (entry is not None and entry[0] == key and entry[5] == GEN
+                                  and entry[1] >= max(1, depth - 2) and entry[2] in (UPPER, EXACT)
+                                  and from_tt(entry[3], ply) < beta)
+                if not contrary_bound:
+                    # DIAG: DIAG_STATS[21] += 1
+                    return static
         t = c.t
         if (USE_NMP and depth >= NMP_MIN_DEPTH and static >= beta and c.stack and c.stack[-1][0]
                 and (t[2] | t[3] | t[4] | t[5]) & c.occ[side]):
