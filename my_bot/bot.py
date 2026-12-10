@@ -2405,7 +2405,7 @@ def negamax(board, depth, alpha, beta, ply, pv):
         if (USE_NMP and depth >= NMP_MIN_DEPTH and static >= beta and stack and stack[-1]
                 and (board.knights | board.bishops | board.rooks | board.queens)
                 & board.occupied_co[board.turn]):
-            r = NMP_BASE + depth // NMP_DIV
+            r = NMP_BASE + depth // NMP_DIV + (static - beta >= 160)
             board.push(chess.Move.null())
             PATH.append(key)
             try:
@@ -3271,7 +3271,7 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
         t = c.t
         if (USE_NMP and depth >= NMP_MIN_DEPTH and static >= beta and c.stack and c.stack[-1][0]
                 and (t[2] | t[3] | t[4] | t[5]) & c.occ[side]):
-            r = NMP_BASE + depth // NMP_DIV
+            r = NMP_BASE + depth // NMP_DIV + (static - beta >= 160)
             # DIAG: DIAG_STATS[19] += 1
             c.make_null()
             PATH.append(key)
