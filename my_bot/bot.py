@@ -2870,6 +2870,13 @@ def _c_see_ge(c, m, threshold=0):
         side ^= 1
 
 
+# Victim and attacker values also feed delta pruning and static exchange evaluation.
+_CAPTURE_ORDER = tuple(
+    tuple((10 * victim - attacker, victim, attacker) for attacker in SEE_VAL)
+    for victim in SEE_VAL
+)
+
+
 def _c_order(c, moves, ply, ttm):
     """order_moves() on Core, with the TT move first."""
     k1, k2 = KILLERS[ply]
@@ -2883,8 +2890,7 @@ def _c_order(c, moves, ply, ttm):
         if m == ttm:
             s = 10_000_000
         elif v or flag == 2:
-            victim, attacker = SEE_VAL[v & 7 or 1], SEE_VAL[box[m & 63] & 7]
-            s = 10 * victim - attacker
+            s, victim, attacker = _CAPTURE_ORDER[v & 7 or 1][box[m & 63] & 7]
             if USE_SEE and attacker > victim and not _c_see_ge(c, m):
                 s -= 1_000_000
             else:
@@ -3117,9 +3123,10 @@ def _c_qs(c, alpha, beta, ply, qply, info, ttm, chk):
     for m in moves:
         t = m >> 6 & 63
         capture = box[t] or m >> 15 == 2
-        victim = SEE_VAL[box[t] & 7 or 1] if capture else 0
-        attacker = SEE_VAL[box[m & 63] & 7]
-        s = 10 * victim - attacker + (9000 if m >> 12 & 7 else 0)
+        victim_type = box[t] & 7 or (m >> 15 == 2)
+        s, victim, attacker = _CAPTURE_ORDER[victim_type][box[m & 63] & 7]
+        if m >> 12 & 7:
+            s += 9000
         if m == ttm:
             s += 100_000
         scored.append((s, victim, attacker, capture, m))
