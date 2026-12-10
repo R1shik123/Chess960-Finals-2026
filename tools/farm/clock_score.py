@@ -3,7 +3,8 @@ import argparse
 from collections import Counter, defaultdict
 import json
 import random
-from statistics import quantiles
+from math import ceil, log
+from statistics import quantiles, stdev
 import subprocess
 
 from match_ci import elo
@@ -29,6 +30,17 @@ def collect(run_id):
     if any(not meta["displayTitle"].endswith(" " + r["dispatch_key"]) for r in rows):
         raise ValueError(f"Dispatch key mismatch in {run_id}")
     return rows
+
+
+def pairs_for_precision(data, score, half_width=20):
+    """Pilot estimate for a fixed 95% interval under one color pair per independent family."""
+    if len(data) < 2 or not 0 < score < 1 or any(games != 2 for _, games in data):
+        return None
+    spread = stdev(points / 2 for points, _ in data)
+    if spread == 0:
+        return None
+    elo_slope = 400 / (log(10) * score * (1 - score))
+    return ceil((1.96 * spread * elo_slope / half_width) ** 2)
 
 
 def summarize(rows, clock):
@@ -85,7 +97,8 @@ def summarize(rows, clock):
                 cluster_ci95=[round(bounds[0], 2), round(bounds[-1], 2)], families=len(data),
                 sha256=reference["sha256"], terminations=terms, timing_losses=faults,
                 peak_bytes=peak_bytes or None, search=telemetry, fallback_games=fallbacks,
-                without_frozen_pairs=sensitivity)
+                without_frozen_pairs=sensitivity,
+                estimated_total_pairs_for_20_elo_half_width=pairs_for_precision(data, score))
 
 
 if __name__ == "__main__":
