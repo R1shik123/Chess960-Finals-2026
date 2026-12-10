@@ -46,3 +46,13 @@ At 0.25 s, the bound-pruning trial scored -32.67 [-81.06, +18.11] and aspiration
 Weiss v1.4 (src/search.c) uses surplus evaluation in null-search reduction. Candidate 612b061 tests a single extra ply at a 160 cp surplus on both search paths. Same tactical solves as its parent over the first 40 WAC positions at 6000 nodes, 33 short and 34 long. Jobs 48450968879 and 48450973543 cover 40/44 tuning pairs beginning at t241. No confirmation openings used.
 
 Independent throughput trial on experiment/clock36-order-scan skips looking for the null sentinel in the generated move list. Candidate and parent matched on all eight depth-five moves, scores and node counts (83371 total). Parent/candidate/candidate/parent measured 49109/50353/49357/50320 nodes/s. The spread exceeds the average difference. Park this locally without allocating hosted matches.
+
+## December 10 move ordering and reporting
+
+Protected passer evaluation, aspiration retries and bound pruning against split returned -3.22, +10.86 and -18.11 Elo respectively at 0.5 s. All three intervals include zero. No timing losses or fallback games. The short-clock estimates for the two search trials were negative. No promotions.
+
+Null-surplus runs 48450968879 and 48450973543 failed in the receipt step when hashing a folder. Do not pool these runs. Replacements 48453322488 and 48453326316 compare validated release files on the original slices. Directory hashing in the coordinator now resolves bot.py while preserving player names.
+
+Quiet history on transposition cutoffs (Weiss v1.4, src/search.c) was independently implemented on both search paths. Branch experiment/clock36-tt-history, ab996c6. All 42 targeted checks passed. At 6000 nodes, the candidate and parent solved the same 66/80 positions at 0.25 s and 68/80 at 0.5 s. Release gates passed, including source/release fixed-depth parity, with 17 timing warnings. Trials 48453566492 and 48453570451 compare to the exact split build at t321, 40/44 pairs.
+
+Separately, candidate 276cd19 gives capturing promotions credit for the gained material in move ordering. Both-color fixtures prioritize the queen and rook and preserve both minor-piece alternatives. Keep on its own branch pending broader evidence.

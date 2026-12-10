@@ -68,6 +68,7 @@ if __name__ == "__main__":
     book_name = {"h": "holdout", "c": "confirm", "t": "tune"}[env["START"][0]]
     result = report(Path("runs"), json.loads(Path("results.json").read_text()), *names,
                     env["VALUE"], Path(f"tools/books/chess960_{book_name}.epd"), int(env["PAIRS"]))
+    files = [path / "bot.py" if path.is_dir() else path for path in files]
     result["sha256"] = [hashlib.sha256(path.read_bytes()).hexdigest() for path in files]
     result["options"] = [env["A_OPTS"], env["B_OPTS"]]
     result["book"] = book_name
