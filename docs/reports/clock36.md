@@ -56,3 +56,13 @@ Null-surplus runs 48450968879 and 48450973543 failed in the receipt step when ha
 Quiet history on transposition cutoffs (Weiss v1.4, src/search.c) was independently implemented on both search paths. Branch experiment/clock36-tt-history, ab996c6. All 42 targeted checks passed. At 6000 nodes, the candidate and parent solved the same 66/80 positions at 0.25 s and 68/80 at 0.5 s. Release gates passed, including source/release fixed-depth parity, with 17 timing warnings. Trials 48453566492 and 48453570451 compare to the exact split build at t321, 40/44 pairs.
 
 Separately, candidate 276cd19 gives capturing promotions credit for the gained material in move ordering. Both-color fixtures prioritize the queen and rook and preserve both minor-piece alternatives. Keep on its own branch pending broader evidence.
+
+## December 10 public-data evaluation screen
+
+Quiet TT history scored -8.69 [-74.97, +56.96] at 0.25 and -15.80 [-80.37, +47.67] at 0.5. Null surplus scored -21.74 [-74.97, +30.48] and +15.80 [-47.67, +72.19]. Both used 40/44 paired starts, zero timing losses. Park both.
+
+Used the Lichess rated Chess960 January and February 2015 CC0 PGNs (database.lichess.org). Restricted both to starts_tune, both players rated at least 1700, normal results, unique move sequences. Used nonchecking quiet transitions from plies 15 through 99, spaced at least 12 plies, absolute parent static eval below 550, equal weight per game. Compared actual parent evaluations with four alternative scales (50/75/125/150 percent) for mobility, king attack, passed pawns, shelter or pawn structure, changing one at a time. This static-eval Brier screen is inspired by Texel, with positions filtered for quiet transitions in place of a quiescence score. Tentative generalization from human games requires actual matches.
+
+January: first 1600 eligible games, 5715 positions, 586 starting families. Reserved 147 families for validation. Fit logistic scale 160 and selected mobility 125 on training only. Game-weighted Brier delta -0.000102 on training and -0.000015 on validation. Equal-family validation delta +0.000092, bootstrap interval [-0.000812, +0.001048]. February independent month, fixed scale and candidate, first 2000 eligible games, 6696 positions, 626 families: game-weighted delta -0.000216, equal-family delta -0.000486 [-0.000954, -0.000010]. Negative is better. This interval clusters starting families, and does not account for repeated human players.
+
+Frozen split release versus itself with EVAL_SCALE_MOB=125 on A, t401 common starts. Runs 48455620237 and 48455624345, 40/44 pairs. No new model or runtime dependency. If either clock shows a credible gain, replicate on fresh openings before release. Avoid fitting more parameters to these match outcomes.
