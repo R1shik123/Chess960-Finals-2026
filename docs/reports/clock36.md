@@ -36,3 +36,13 @@ These are individual development waves. The time20 trial changes the search allo
 Use the `experiment/clock36` version of the existing manual `farm-batch.yml` workflow, a pinned candidate commit, release file paths for both arms, `mode=docker`, and a unique `clock36-` dispatch key. Use standard Ubuntu runners. This lane skips artifact uploads and dependency caches. Each successful shard writes a `CLOCK36_RESULT` JSON record into its job log with engine hashes, paired scores, terminal reasons and move-level forfeit findings. Preserve the run IDs at dispatch and download completed logs locally.
 
 Run `python tools/farm/clock_score.py --clock 0.25 RUN_ID` or the 0.5 s equivalent. Combine only predeclared waves of the same comparison. Inspect forfeits, memory, abnormal terminations and missing move telemetry alongside the interval. NPS and depth diagnose a change. The direct head-to-head measures playing strength.
+ 
+## December 10 development update, 01:46 UTC
+
+The split build against time10 now has its full 132 long-clock opening pairs (runs 48445216759 and 48448822250). W/D/L 100/73/91, +11.85 Elo, opening-family bootstrap 95% interval [-23.73, +46.33], 228 normal endings, 36 adjudications, zero timing losses. The short clock has 120 pairs, +42.19 [+7.24, +79.53]. Keep the split build in development. Its weaker clock still includes zero. Shard receipts for both clocks are saved locally.
+
+At 0.25 s, the bound-pruning trial scored -32.67 [-81.06, +18.11] and aspiration retry scored -14.48 [-77.25, +43.66], 48 pairs each, zero timing losses. Hold both pending the long-clock trials. Protected passers remains a separate R2 ablation.
+
+Weiss v1.4 (src/search.c) uses surplus evaluation in null-search reduction. Candidate 612b061 tests a single extra ply at a 160 cp surplus on both search paths. Same tactical solves as its parent over the first 40 WAC positions at 6000 nodes, 33 short and 34 long. Jobs 48450968879 and 48450973543 cover 40/44 tuning pairs beginning at t241. No confirmation openings used.
+
+Independent throughput trial on experiment/clock36-order-scan skips looking for the null sentinel in the generated move list. Candidate and parent matched on all eight depth-five moves, scores and node counts (83371 total). Parent/candidate/candidate/parent measured 49109/50353/49357/50320 nodes/s. The spread exceeds the average difference. Park this locally without allocating hosted matches.
