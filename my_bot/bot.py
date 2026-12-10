@@ -93,8 +93,9 @@ IIR_DEPTH = 4
 USE_ASP = True
 USE_NMP = True
 USE_LMR = True
+PASSER_SUPPORT = 0
 R2_PARAMS = {"LMR_BASE": 0.8917, "LMR_DIV": 2.4876, "LMR_SHALLOW": 4, "RFP_MARGIN": 107, "FUT_MARGIN": 132,
-             "NMP_BASE": 3}  # R2a: Round 2 values (time_limit >= 0.45 s); CLOP r2 winner, 0.5 s H1 +21.6 +/- 13.6
+             "NMP_BASE": 3, "PASSER_SUPPORT": 4}
 POLICY_CLOCK = None       # replays / tests only: the clock whose policy applies (R2 overlay, verifier); None = time_limit
 USE_TT_KEEP = True   # an UPPER-bound store keeps the slot's old move for the same position (D1, night 2)
 USE_RFP = True
@@ -1143,10 +1144,14 @@ def _pawn_terms(wp, bp):
         rank = sq >> 3
         pmg += _PASSED_MG[rank]
         peg += _PASSED_EG[rank]
+        if PASSER_SUPPORT and rank >= 3 and _PA[1][sq] & wp:
+            peg += PASSER_SUPPORT * (rank - 2)
     for sq in chess.scan_forward(bpass):
         rank = 7 - (sq >> 3)
         pmg -= _PASSED_MG[rank]
         peg -= _PASSED_EG[rank]
+        if PASSER_SUPPORT and rank >= 3 and _PA[0][sq] & bp:
+            peg -= PASSER_SUPPORT * (rank - 2)
     saved = (mg, eg, pmg, peg, ~(wf | bf) & _FULL, bf & ~wf, wf & ~bf, wpass, bpass)
     if len(PAWN_HASH) > PAWN_HASH_MAX:
         PAWN_HASH.clear()
@@ -1562,9 +1567,17 @@ def _tick():
     _CHK = min(NODES + (CLOCK_BATCH if batch else 1), _CAP)   # NODE_LIMIT is honoured exactly
 
 
+_CACHED_SUPPORT = PASSER_SUPPORT
+
+
 def on_options_changed():
     """Rebuild everything derived from the UPPERCASE tunables (tools/uci_bot.py calls this)."""
     global LMR, TT_SIZE, TT_MASK, TT
+    global _CACHED_SUPPORT
+    if PASSER_SUPPORT != _CACHED_SUPPORT:
+        PAWN_HASH.clear()
+        TT = [None] * TT_SIZE
+        _CACHED_SUPPORT = PASSER_SUPPORT
     # LMR[d][m]: reduce late moves more at higher depth and later in the move list.
     LMR = [[int(LMR_BASE + math.log(d) * math.log(m) / LMR_DIV) if d and m else 0
             for m in range(64)] for d in range(64)]
@@ -3421,7 +3434,8 @@ def _r2_values():
             "IIR_DEPTH": IIR_DEPTH, "DELTA_MARGIN": DELTA_MARGIN, "ASP_WINDOW": ASP_WINDOW,
             "QS_CHECK_MARGIN": QS_CHECK_MARGIN, "CONTEMPT": CONTEMPT, "TEMPO": TEMPO, "EVAL_SCALE_MOB": EVAL_SCALE_MOB,
             "EVAL_SCALE_KING": EVAL_SCALE_KING, "EVAL_SCALE_PAWNS": EVAL_SCALE_PAWNS,
-            "EVAL_SCALE_PASSED": EVAL_SCALE_PASSED, "EVAL_SCALE_SHELTER": EVAL_SCALE_SHELTER}
+            "EVAL_SCALE_PASSED": EVAL_SCALE_PASSED, "EVAL_SCALE_SHELTER": EVAL_SCALE_SHELTER,
+            "PASSER_SUPPORT": PASSER_SUPPORT}
 
 
 def _r2_set(p):
@@ -3429,6 +3443,8 @@ def _r2_set(p):
     global RFP_MARGIN, RFP_IMPROVING, NMP_BASE, NMP_DIV, FUT_MARGIN, LMR_BASE, LMR_DIV, LMR_SHALLOW
     global IIR_DEPTH, DELTA_MARGIN, CONTEMPT, TEMPO, EVAL_SCALE_MOB, EVAL_SCALE_KING, EVAL_SCALE_PAWNS
     global EVAL_SCALE_PASSED, EVAL_SCALE_SHELTER, ASP_WINDOW, QS_CHECK_MARGIN
+    global PASSER_SUPPORT
+    PASSER_SUPPORT = p.get("PASSER_SUPPORT", PASSER_SUPPORT)
     RFP_MARGIN = p.get("RFP_MARGIN", RFP_MARGIN)
     RFP_IMPROVING = p.get("RFP_IMPROVING", RFP_IMPROVING)
     NMP_BASE = p.get("NMP_BASE", NMP_BASE)
