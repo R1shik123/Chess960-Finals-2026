@@ -1489,7 +1489,7 @@ def evaluate(board):
                     bs, br2 = _shelter960(chess.BLACK, bk, bs, br, wp | bp, bp, bool((rooks | queens) & occ_w), rooks & occ_b)
                     mg += wr2 - br2
                 mg += (ws - bs) * EVAL_SCALE_SHELTER // 100
-                mg += _CASTLE_RIGHTS * (wr - br)
+                mg += _CASTLE_RIGHTS * (bool(wr) - bool(br))
 
         if USE_PASSER_KING and USE_EVAL_A4 and (wpass or bpass):
             eg += _passer_king(wk, bk, wpass, bpass, occ_w, occ_b)
