@@ -90,6 +90,7 @@ IIR_DEPTH = 4
 
 # Phase 2 feature flags: each bundle sets its flag to True when its SPRT accepts it (A/B via UCI).
 USE_ASP = True
+USE_ROOT_SCOUT = True      # test challengers cheaply after establishing a root score at depth 6+
 USE_NMP = True
 USE_LMR = True
 R2_PARAMS = {"LMR_BASE": 0.8917, "LMR_DIV": 2.4876, "LMR_SHALLOW": 4, "RFP_MARGIN": 107, "FUT_MARGIN": 132,
@@ -2533,12 +2534,18 @@ def _root(board, root_moves, depth, alpha, beta, result, scores):
     cut short by the clock can improve the answer. An interrupted move is never adopted."""
     best = -INF
     best_move = None
+    verified = False
     for m in root_moves:
         # DIAG: _dn0 = NODES; DIAG_NOW["searching"] = m
         if board is None:                  # S3: search C
             C.make(m)
             try:
-                s = -_c_negamax(depth - 1, -beta, -alpha, 1, best_move is None)
+                if USE_ROOT_SCOUT and depth >= 6 and verified:
+                    s = -_c_negamax(depth - 1, -alpha - 1, -alpha, 1, False)
+                    if s > alpha:
+                        s = -_c_negamax(depth - 1, -beta, -alpha, 1, True)
+                else:
+                    s = -_c_negamax(depth - 1, -beta, -alpha, 1, best_move is None)
             finally:
                 C.unmake()
         else:
@@ -2554,6 +2561,7 @@ def _root(board, root_moves, depth, alpha, beta, result, scores):
         if s > alpha:
             alpha = s
             result["move"], result["score"] = m, s
+            verified = True
             if alpha >= beta:
                 break
     return best, best_move
