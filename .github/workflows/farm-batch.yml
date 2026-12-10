@@ -183,6 +183,22 @@ jobs:
           json.dump(res, open("results.json", "w"))
           print(res)
           EOF
+      - name: Preserve a development pair for offline review
+        if: startsWith(inputs.dispatch_key, 'clock36-') && !startsWith(inputs.start, 'c')
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import chess.pgn
+          path, = Path("runs").glob("sprt-*.pgn")
+          with path.open(encoding="utf8") as stream:
+              for _ in range(2):
+                  game = chess.pgn.read_game(stream)
+                  if game is None or game.errors:
+                      raise ValueError("Invalid development sample")
+                  exporter = chess.pgn.StringExporter(headers=True, comments=False, variations=False)
+                  print("CLOCK36_GAME " + json.dumps(game.accept(exporter)))
+          PY
       - name: Record paired games and audit timing
         if: startsWith(inputs.dispatch_key, 'clock36-')
         run: python tools/farm/clock_report.py
