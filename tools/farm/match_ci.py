@@ -29,7 +29,7 @@ def book_families(path):
     return families
 
 
-def score_pgn(path, a, b, clock, families):
+def score_pgn(path, a, b, clock, families, exclude_pairs=()):
     pairs = defaultdict(dict)
     white_score = {"1-0": 1, "1/2-1/2": 0.5, "0-1": 0}
     with path.open(encoding="utf-8") as fh:
@@ -51,7 +51,8 @@ def score_pgn(path, a, b, clock, families):
     for (round_no, position), scores in pairs.items():
         if len(scores) != 2:
             raise ValueError(f"{path}: missing reversed-color game in round {round_no}")
-        yield families[position], sum(scores.values())
+        if (round_no, position) not in exclude_pairs:
+            yield families[position], sum(scores.values())
 
 
 def elo(score):

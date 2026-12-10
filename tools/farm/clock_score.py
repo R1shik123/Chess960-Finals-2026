@@ -71,6 +71,12 @@ def summarize(rows, clock):
         estimates.append(elo(pts/games))
     bounds = quantiles(estimates, n=40, method="inclusive")
     score = (wins+draws/2)/(wins+losses+draws)
+    sensitivity = None
+    if all("without_frozen_pairs" in r for r in rows):
+        kept = sum(r["without_frozen_pairs"]["games"] for r in rows)
+        points = sum(r["without_frozen_pairs"]["points"] for r in rows)
+        if kept:
+            sensitivity = dict(games=kept, elo=round(elo(points/kept), 2))
     telemetry = {engine: dict(measured_moves=v["moves"],
                               mean_depth=round(v["depth"]/v["moves"], 2),
                               nodes_per_second=round(1000*v["nodes"]/v["ms"]))
@@ -78,7 +84,8 @@ def summarize(rows, clock):
     return dict(clock=clock, wdl=[wins, draws, losses], elo=round(elo(score), 2),
                 cluster_ci95=[round(bounds[0], 2), round(bounds[-1], 2)], families=len(data),
                 sha256=reference["sha256"], terminations=terms, timing_losses=faults,
-                peak_bytes=peak_bytes or None, search=telemetry, fallback_games=fallbacks)
+                peak_bytes=peak_bytes or None, search=telemetry, fallback_games=fallbacks,
+                without_frozen_pairs=sensitivity)
 
 
 if __name__ == "__main__":

@@ -43,7 +43,15 @@ def report(folder, results, a, b, clock, book, pairs):
             dest["moves"] += 1
             for field in ("nodes", "ms", "depth"):
                 dest[field] += row[field]
-    return dict(results, scores=scores, timing_losses=audit(pgn), terminations=terminations,
+    losses = audit(pgn)
+    frozen = {(loss["round"], opening(loss["fen"])) for loss in losses
+              if loss["classification"] == "quota freeze"}
+    clean = list(score_pgn(pgn, a, b, clock, families, frozen)) if frozen else scores
+    if len(clean) + len(frozen) != len(scores):
+        raise ValueError("A quota freeze could not be matched to its color-reversed pair")
+    sensitivity = dict(games=2*len(clean), points=sum(points for _, points in clean))
+    return dict(results, scores=scores, timing_losses=losses, terminations=terminations,
+                without_frozen_pairs=sensitivity,
                 search_totals=metrics, fallback_games=fallback_games, engines=[a, b])
 
 

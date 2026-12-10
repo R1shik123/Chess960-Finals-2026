@@ -43,7 +43,8 @@ def audit(path):
         candidates = rows.get((headers.get("FEN"), moves, loser), ())
         if referee_ms is not None:
             candidates = [entry for entry in candidates if abs(entry[1]["ms"] - referee_ms) <= 5]
-        detail = {"pgn": str(path), "round": headers["Round"], "loser": loser, "ply": moves + 1,
+        detail = {"pgn": str(path), "round": headers["Round"], "fen": headers.get("FEN"),
+                  "loser": loser, "ply": moves + 1,
                   "move": last.san() if last.move else None, "referee_ms": referee_ms}
         if len(candidates) == 1 and referee_ms is not None:
             source, row = candidates[0]
