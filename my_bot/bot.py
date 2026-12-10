@@ -2368,6 +2368,10 @@ def negamax(board, depth, alpha, beta, ply, pv):
             s = from_tt(entry[3], ply)
             flag = entry[2]
             if flag == EXACT or (flag == LOWER and s >= beta) or (flag == UPPER and s <= alpha):
+                if tt_move and s >= beta:
+                    move = dec(tt_move)
+                    if not move.promotion and not board.is_capture(move):
+                        _hist_add(HISTORY[board.turn], move, depth * depth)
                 return s
 
     # Internal iterative reduction: with no TT move to try first, this node will be searched
@@ -3242,6 +3246,10 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
             flag = entry[2]
             if flag == EXACT or (flag == LOWER and s >= beta) or (flag == UPPER and s <= alpha):
                 # DIAG: DIAG_STATS[2 + (flag == LOWER) + 2 * (flag == UPPER)] += 1
+                if tt_move and s >= beta:
+                    flag_move = tt_move >> 15
+                    if not (tt_move >> 12 & 7) and flag_move != 2 and (flag_move == 1 or not c.box[tt_move >> 6 & 63]):
+                        _c_hist_add(HISTORY[o], tt_move, depth * depth)
                 return s
     if USE_IIR and not pv and not tt_move and depth >= IIR_DEPTH:
         depth -= 1
