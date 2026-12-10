@@ -46,6 +46,14 @@ def solve(job):
     spec.loader.exec_module(bot)
     if nodes:
         bot.NODE_LIMIT = nodes
+        # Fixed work still needs the round's search parameters. The long
+        # wall deadline below only keeps the clock out of the measurement.
+        if hasattr(bot, "POLICY_CLOCK"):
+            bot.POLICY_CLOCK = seconds
+        elif getattr(bot, "R2_PARAMS", None) and seconds < 0.45:
+            # Older bots choose the overlay solely from the wall deadline.
+            # This fresh instance starts with the short-clock parameters.
+            bot.R2_PARAMS = {}
     t0 = time.perf_counter()
     move = bot.get_move(board.copy(), seconds if not nodes else 60.0)
     took = time.perf_counter() - t0
@@ -67,7 +75,7 @@ def main():
     ap.add_argument("--bot", default="my_bot")
     ap.add_argument("--epd", default=str(KIT / "tools" / "books" / "wac.epd"))
     ap.add_argument("--nodes", type=int, default=10000, help="node budget per position (0 = use --time)")
-    ap.add_argument("--time", type=float, default=0.25, help="seconds per position when --nodes 0")
+    ap.add_argument("--time", type=float, default=0.25, help="round policy in seconds and wall limit when --nodes 0")
     ap.add_argument("--limit", type=int, help="only the first N positions")
     ap.add_argument("--workers", type=int, default=os.cpu_count() or 1)
     ap.add_argument("--compare", help="a second bot: list positions solved by only one of them")
@@ -87,7 +95,7 @@ def main():
     if len(good) < len(lines):
         print(f"skipped {len(lines) - len(good)} unparseable position(s) of {len(lines)}")
     lines = good
-    budget = f"{args.nodes} nodes" if args.nodes else f"{args.time} s"
+    budget = f"{args.nodes} nodes ({args.time} s policy)" if args.nodes else f"{args.time} s"
     t0 = time.perf_counter()
     res = run(bot_path(args.bot), lines, args.nodes, args.time, args.workers)
     solved = sum(r[1] for r in res)

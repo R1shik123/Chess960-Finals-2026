@@ -39,7 +39,7 @@ def report(folder, results, a, b, clock, book, pairs):
             for field in ("nodes", "ms", "depth"):
                 dest[field] += row[field]
     return dict(results, scores=scores, timing_losses=audit(pgn), terminations=terminations,
-                search_totals=metrics, engines=[a,b])
+                search_totals=metrics, engines=[a, b])
 
 
 if __name__ == "__main__":
@@ -47,10 +47,15 @@ if __name__ == "__main__":
     files = [Path(env[key]) for key in ("ENGINE_A", "ENGINE_B")]
     names = [path.stem for path in files]
     if names[0] == names[1]:
-        names = [f"{name}[{','.join(env[opt].split()) or 'default'}]"
-                 for name, opt in zip(names, ("A_OPTS", "B_OPTS"))]
+        if env["A_OPTS"] or env["B_OPTS"]:
+            names = [f"{name}[{','.join(env[opt].split()) or 'default'}]"
+                     for name, opt in zip(names, ("A_OPTS", "B_OPTS"))]
+        else:
+            names = [names[0] + "-A", names[1] + "-B"]
     book_name = {"h": "holdout", "c": "confirm", "t": "tune"}[env["START"][0]]
     result = report(Path("runs"), json.loads(Path("results.json").read_text()), *names,
                     env["VALUE"], Path(f"tools/books/chess960_{book_name}.epd"), int(env["PAIRS"]))
     result["sha256"] = [hashlib.sha256(path.read_bytes()).hexdigest() for path in files]
+    result["options"] = [env["A_OPTS"], env["B_OPTS"]]
+    result["book"] = book_name
     print("CLOCK36_RESULT " + json.dumps(result, separators=(",", ":")))
