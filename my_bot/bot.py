@@ -2131,6 +2131,8 @@ def order_moves(board, moves, ply):
             victim = piece_type_at(m.to_square) or chess.PAWN       # empty target: en passant
             attacker = m.drop or piece_type_at(m.from_square)
             s = 10 * SEE_VAL[victim] - SEE_VAL[attacker]
+            if m.promotion:
+                s += 10 * (SEE_VAL[m.promotion] - SEE_VAL[1])
             # Captures that lose material (by SEE) go after all quiet moves.
             if (USE_SEE and STANDARD and SEE_VAL[attacker] > SEE_VAL[victim]
                     and see(board, m) < 0):
@@ -2885,6 +2887,8 @@ def _c_order(c, moves, ply, ttm):
         elif v or flag == 2:
             victim, attacker = SEE_VAL[v & 7 or 1], SEE_VAL[box[m & 63] & 7]
             s = 10 * victim - attacker
+            if (m >> 12 & 7):
+                s += 10 * (SEE_VAL[(m >> 12 & 7)] - SEE_VAL[1])
             if USE_SEE and attacker > victim and not _c_see_ge(c, m):
                 s -= 1_000_000
             else:
