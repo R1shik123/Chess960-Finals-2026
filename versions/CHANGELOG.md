@@ -91,3 +91,4 @@ E4 USE_KREL built (default off): king-relative factorized tables, rank 4, traine
 
 - Texel r8 on c697e80: A eccabbd undecided, +25.3 ± 18.1 Elo at 0.25 s (992 games). B ac59d25 hit a time forfeit in run 48357275858. Round stopped under the registered zero-time-loss gate.
 - Texel r8 fresh trial on c697e80: main forfeited in A's 0.25 s test (run 48405581815, 53 ms overrun), triggering the zero-time-loss stop. B was undecided at +33.9 ± 25.5 Elo (504 games), and its second wave was cancelled. No weights merged.
+- Texel r8 dedicated-CPU trial on c697e80: A passed at 0.25 s (+46.5 ± 17.9 Elo, 1008 games) and 0.50 s (+34.9 ± 18.0, 1008), Stockfish 2400, both R0 checkpoints, and all four transfer rows. Release mirrors 200 games per clock, zero time losses. W-only branch p2/round8-a at 6d70a66 awaits B1's R4 decision.
