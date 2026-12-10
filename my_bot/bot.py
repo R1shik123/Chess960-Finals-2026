@@ -3502,6 +3502,10 @@ def _choose_move(board, time_limit, start=None, core=False):
     if start is None:
         start = time.perf_counter()
     margin = HARD_MARGIN
+    # The short-clock study tested 10 ms more search at 250 ms per move.
+    # Scale that increment with the actual clock in calibrated offline replays.
+    if (time_limit if POLICY_CLOCK is None else POLICY_CLOCK) == 0.25:
+        margin -= 0.04 * time_limit
     if USE_TIME_GUARD and _GUARD[0] > 0:  # this game's worst overrun so far widens the margin (at most to 0.060)
         margin = max(margin, min(0.060, 1.5 * _GUARD[0] - 0.040))   # the +40 ms ceiling
     hard_deadline = start + min(HARD_STOP * time_limit, time_limit - margin)

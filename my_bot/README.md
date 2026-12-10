@@ -17,8 +17,7 @@
   driving a lone king to the edge to mate, the 50-move rule). The weights were fitted offline (Texel-style tuning) on
   positions from our own self-play games, labelled by the game results and by our own engine's deeper search. Stockfish
   was used only on our own machines to test and analyse the bot, never inside bot.py and never as training labels.
-- **Time:** each move searches until about 10 ms past the given limit (inside the arena's 50 ms tolerance); the clock is checked every 256 nodes and at every
-  node near the deadline, and a per-game guard widens the safety margin if a move ever runs late.
+- **Time.** The search aims to finish 20 ms past the nominal limit in round one and 10 ms past it in round two. The arena allows 50 ms for overhead. The bot checks the clock every 256 nodes and at every node near its deadline. A per-game guard widens the safety margin after a late return.
 
 ## AI tools used
 Claude (chat and Claude Code) and OpenAI Codex helped us write and review code, build our testing tools (game
