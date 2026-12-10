@@ -3001,8 +3001,25 @@ def _c_quiet_checks(c):
     return out
 
 
+def _bare_king_terminal(c, ply):
+    """The bare side can only move its king. Test destinations with its origin vacant."""
+    side = c.side
+    king = c.bb[side][6]
+    square = king.bit_length() - 1
+    enemy = side ^ 1
+    occupied = c.occ[enemy]
+    for target in chess.scan_forward(_KA[square]):
+        if not c.attackers(enemy, target, occupied):
+            return None
+    return ply - MATE if c.attacked(square, enemy) else draw_score(ply)
+
+
 def _c_qsearch(alpha, beta, ply, qply=0, chk=None):
     """qsearch() on Core: probe the TT, search, store a depth-0 entry (USE_QS_TT; off: neither)."""
+    if C.occ[C.side] == C.bb[C.side][6]:
+        terminal = _bare_king_terminal(C, ply)
+        if terminal is not None:
+            return terminal
     if not USE_QS_TT:
         return _c_qs(C, alpha, beta, ply, qply, [0, False, None], 0, chk)
     key = C.key
@@ -3185,6 +3202,10 @@ def _c_negamax(depth, alpha, beta, ply, pv, in_check=None):
     ks = c.bb[side][6].bit_length() - 1
     if in_check is None:
         in_check = c.attacked(ks, o)
+    if (depth > 0 or in_check) and c.occ[side] == c.bb[side][6]:
+        terminal = _bare_king_terminal(c, ply)
+        if terminal is not None:
+            return terminal
     if c.half >= 100 or ROOT_PLY + ply >= 200:
         # a draw either way unless mated: not in check, no moves = stalemate (a draw too); in check, a mate on the
         # move that reaches the limit still counts, so only then look for one legal reply (A1: no full move list)

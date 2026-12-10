@@ -231,8 +231,9 @@ def main():
     rel = minify(rel)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(rel)
-    size = len(rel.encode())
+    encoded = rel.encode("utf-8")
+    out.write_bytes(encoded)
+    size = len(encoded)
     print(f"{args.src}: {len(src.encode())} bytes -> stripped + W packed {stripped} -> minified {out}: {size} bytes")
     if size > MAX_BYTES:
         sys.exit(f"release gate FAILED: {size} bytes > {MAX_BYTES}")
