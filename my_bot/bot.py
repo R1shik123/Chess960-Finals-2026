@@ -2158,7 +2158,8 @@ def qsearch(board, alpha, beta, ply, qply=0):
         ttm = entry[4]
         s = from_tt(entry[3], ply)
         flag = entry[2]
-        if flag == EXACT or (flag == LOWER and s >= beta) or (flag == UPPER and s <= alpha):
+        if flag == EXACT or (flag == LOWER and s >= beta) or (
+                flag == UPPER and s <= alpha and (entry[1] >= 0 or qply > 0)):
             return s
     info = [0, False]                  # best move, and whether pruning skipped a move
     best = _qs(board, alpha, beta, ply, qply, info, ttm)
@@ -2171,7 +2172,9 @@ def qsearch(board, alpha, beta, ply, qply=0):
             flag = LOWER
     old = TT[slot]
     if old is None or old[1] <= 0:     # never overwrite a deeper entry
-        TT[slot] = (key, 0, flag, to_tt(score, ply), info[0], GEN, None)
+        # A capture-only fail-low cannot bound a search that also offers quiet checks.
+        qdepth = -1 if qply and USE_QS_CHECKS else 0
+        TT[slot] = (key, qdepth, flag, to_tt(score, ply), info[0], GEN, None)
     return best
 
 
@@ -3032,7 +3035,8 @@ def _c_qsearch(alpha, beta, ply, qply=0, chk=None):
         # DIAG: DIAG_STATS[8] += 1
         s = from_tt(entry[3], ply)
         flag = entry[2]
-        if flag == EXACT or (flag == LOWER and s >= beta) or (flag == UPPER and s <= alpha):
+        if flag == EXACT or (flag == LOWER and s >= beta) or (
+                flag == UPPER and s <= alpha and (entry[1] >= 0 or qply > 0)):
             # DIAG: DIAG_STATS[9 + (flag == LOWER) + 2 * (flag == UPPER)] += 1
             return s
     info = [0, False, None]            # best move, whether pruning skipped a move, stand-pat eval
@@ -3049,7 +3053,8 @@ def _c_qsearch(alpha, beta, ply, qply=0, chk=None):
             flag = LOWER
     old = TT[slot]
     if old is None or old[1] <= 0:
-        TT[slot] = (key, 0, flag, to_tt(score, ply), info[0], GEN,
+        qdepth = -1 if qply and USE_QS_CHECKS else 0
+        TT[slot] = (key, qdepth, flag, to_tt(score, ply), info[0], GEN,
                     info[2] if USE_QS_STATIC and C.half <= 20 else None)
     return best
 
