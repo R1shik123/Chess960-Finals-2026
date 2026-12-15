@@ -7,7 +7,7 @@ from core.positions import pick_positions
 
 paths = {"candidate":sys.argv[3], "time10":"work/finals/time10.py", "fairy":"fairy_equal.py"}
 a,b = sys.argv[1].split("-")
-pos = pick_positions(4,16122026)[int(sys.argv[2])]
+pos = [705,82,448,836][int(sys.argv[2])]
 for white,black in [(a,b),(b,a)]:
     players = [BotProcess(paths[n],n,stderr=subprocess.DEVNULL) for n in (white,black)]
     moves = []

@@ -15,6 +15,9 @@ jobs:
       matrix:
         match: [candidate-time10, candidate-fairy, time10-fairy]
         index: [0,1,2,3]
+        include:
+          - match: validation
+            index: 0
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,16 +36,25 @@ jobs:
       - name: Verify local build
         if: matrix.match != 'time10-fairy'
         env:
-          BUILD: ${{ secrets.ATOMIC_BUILD_6C941C82 }}
+          BUILD: ${{ secrets.ATOMIC_BUILD_DF7717FC }}
         run: |
           umask 077
-          printf '%s' "$BUILD" | base64 -d | gzip -d > "$RUNNER_TEMP/bot.py"
-          echo "6c941c82ae438a14f961db2e8e60009dedde4ae2c68c5fa09ccb3e075da76cdb  $RUNNER_TEMP/bot.py" | sha256sum -c -
-      - run: python atomic_pairs.py ${{ matrix.match }} ${{ matrix.index }} "$RUNNER_TEMP/bot.py"
+          printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
+          echo "65b4aab2a4134e2c7c903858012971b7b15c86ec16eab62ff8a727e6dbce2b91  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/check.zip" -d "$RUNNER_TEMP/build"
+      - name: Full official validation
+        if: matrix.match == 'validation'
+        run: |
+          rc=0
+          python -u kit/validate.py "$RUNNER_TEMP/check.zip" --round 3 --variant atomic > "$RUNNER_TEMP/report" 2>&1 || rc=$?
+          grep -E '^\[|^   OK |^   WARN  (peak memory|memory)|^ PASSED|^ FAILED' "$RUNNER_TEMP/report" || true
+          exit "$rc"
+      - if: matrix.match != 'validation'
+        run: python atomic_pairs.py ${{ matrix.match }} ${{ matrix.index }} "$RUNNER_TEMP/build/bot.py"
         env:
           KIT: ${{ github.workspace }}/kit
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && matrix.match != 'validation'
         with:
           name: games-${{ matrix.match }}-${{ matrix.index }}
           path: games.jsonl
