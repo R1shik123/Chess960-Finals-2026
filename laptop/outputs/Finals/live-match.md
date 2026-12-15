@@ -1,6 +1,6 @@
 # Chess960 finals practice
 
-Local snapshot 2026-12-15 12:24:44
+Local snapshot 2026-12-15 13:37:19
 
 200 of 200 standard Chess960 games recorded. The example rule test is separate. The official rule is pending.
 

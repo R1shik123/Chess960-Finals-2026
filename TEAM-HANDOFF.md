@@ -51,6 +51,7 @@ Updated 2026-12-15 12:25 GMT.
   - Pilot minus time10 against the same Stockfish controls: +6.0 points, interval -8.0 to +20.0 over 25 starts. Inconclusive.
   - By level, time10 scored 81% / 61% / 31% and Pilot 66% / 69% / 56% against sf2300 / sf2500 / sf2600.
 - Ladder (Pilot vs sf2600, one process, still running): 26 of 120 games, 7 W / 7 D / 12 L, 0 flags. The gate is 68 wins, so this rung looks unlikely to pass.
+- Calibrated vs Pilot peer match (`laptop/work/finals/peer.py`, results in `peer-calibrated/`), complete 2026-12-15 13:37 GMT. Calibrated is Pilot with 11 retuned evaluation weights from `fit-frozen.json`. 240 games on 120 mirrored layouts that no training data, ladder, run200 or trial run used: 87 W / 77 D / 76 L, 52.3%. Paired over the 120 layouts: +2.3 points, 95% interval -2.9 to +7.3. 0 flags, slowest move 0.995 s. Inconclusive, so not promoted. The other 168 unused layouts are listed in `peer-calibrated/protocol.json` as `confirmation_reserve` and are still untouched. A refit with 100 more games gave almost the same weights, so no second retuned build was made.
 - On the old PC the first 27 run200 games showed 3 errors including 2 Pilot timeouts. The laptop series had none, which points to the old PC's clock tails rather than the bot.
 - audit.py, dashboard.py and cycle.py are running alongside. The laptop screen.py run on 76 new positions: no clear winner among protect, history and anchor_ep.
 - No finals winner yet. time10 is still the submitted baseline. The surprise variant rule was still unknown.
