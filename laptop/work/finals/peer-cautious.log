@@ -11,3 +11,236 @@ done 3 49 0.0 checkmate
 done 2 659 0.5 200-ply limit 
 done 9 633 0.5 200-ply limit 
 done 15 924 1.0 checkmate 
+done 12 526 0.5 200-ply limit 
+done 13 647 0.5 200-ply limit 
+done 19 342 0.5 insufficient material 
+done 21 440 1.0 checkmate 
+done 14 647 0.0 checkmate 
+done 16 924 1.0 checkmate 
+done 17 928 0.5 200-ply limit 
+done 20 342 1.0 checkmate 
+done 18 928 0.5 threefold repetition 
+done 26 444 0.5 threefold repetition 
+done 22 440 0.0 checkmate 
+done 27 249 1.0 checkmate 
+done 23 181 1.0 checkmate 
+done 28 249 0.5 insufficient material 
+done 25 444 0.0 checkmate 
+done 32 738 0.5 threefold repetition 
+done 29 818 0.0 checkmate 
+done 24 181 0.5 200-ply limit 
+done 31 738 1.0 checkmate 
+done 34 422 0.5 threefold repetition 
+done 30 818 0.0 checkmate 
+done 39 776 0.0 checkmate 
+done 36 623 1.0 checkmate 
+done 35 623 1.0 checkmate 
+done 38 610 0.0 checkmate 
+done 33 422 0.5 200-ply limit 
+done 41 71 1.0 checkmate 
+done 37 610 1.0 checkmate 
+done 40 776 0.0 checkmate 
+done 43 159 1.0 checkmate 
+done 46 956 0.5 threefold repetition 
+done 42 71 0.0 checkmate 
+done 45 956 1.0 checkmate 
+done 44 159 0.0 checkmate 
+done 50 338 0.5 threefold repetition 
+done 47 837 1.0 checkmate 
+done 52 471 0.0 checkmate 
+done 51 471 1.0 checkmate 
+done 48 837 1.0 checkmate 
+done 49 338 1.0 checkmate 
+done 55 487 1.0 checkmate 
+done 54 678 1.0 checkmate 
+done 53 678 0.0 checkmate 
+done 56 487 1.0 checkmate 
+done 57 224 1.0 checkmate 
+done 62 936 1.0 checkmate 
+done 59 846 0.5 insufficient material 
+done 63 450 0.0 checkmate 
+done 66 54 0.5 threefold repetition 
+done 64 450 1.0 checkmate 
+done 65 54 0.5 insufficient material 
+done 61 936 0.0 checkmate 
+done 58 224 0.5 200-ply limit 
+done 60 846 0.5 200-ply limit 
+done 70 216 0.5 threefold repetition 
+done 67 899 0.5 insufficient material 
+done 68 899 1.0 checkmate 
+done 69 216 0.0 checkmate 
+done 73 814 0.5 threefold repetition 
+done 75 149 0.0 checkmate 
+done 71 734 1.0 checkmate 
+done 72 734 1.0 checkmate 
+done 80 717 0.5 threefold repetition 
+done 74 814 1.0 checkmate 
+done 77 425 0.0 checkmate 
+done 78 425 0.0 checkmate 
+done 79 717 0.0 checkmate 
+done 76 149 0.5 200-ply limit 
+done 82 345 0.0 checkmate 
+done 83 679 1.0 checkmate 
+done 88 827 0.0 checkmate 
+done 81 345 1.0 checkmate 
+done 85 778 1.0 checkmate 
+done 87 827 1.0 checkmate 
+done 84 679 0.5 200-ply limit 
+done 90 562 0.0 checkmate 
+done 86 778 0.5 200-ply limit 
+done 89 562 0.5 200-ply limit 
+done 96 282 0.0 checkmate 
+done 91 700 0.5 200-ply limit 
+done 100 96 0.5 threefold repetition 
+done 92 700 0.5 200-ply limit 
+done 95 282 0.0 checkmate 
+done 93 435 0.5 200-ply limit 
+done 94 435 0.0 checkmate 
+done 97 356 0.0 checkmate 
+done 102 791 0.5 threefold repetition 
+done 99 96 0.0 checkmate 
+done 98 356 0.5 insufficient material 
+done 101 791 0.0 checkmate 
+done 104 817 0.0 checkmate 
+done 107 170 1.0 checkmate 
+done 109 513 0.0 checkmate 
+done 108 170 0.0 checkmate 
+done 103 817 0.5 insufficient material 
+done 111 363 0.0 checkmate 
+done 110 513 1.0 checkmate 
+done 106 759 1.0 checkmate 
+done 113 209 1.0 checkmate 
+done 105 759 0.5 200-ply limit 
+done 114 209 1.0 checkmate 
+done 119 815 0.5 threefold repetition 
+done 112 363 0.5 insufficient material 
+done 115 371 1.0 checkmate 
+done 116 371 1.0 checkmate 
+done 120 815 1.0 checkmate 
+done 121 682 1.0 checkmate 
+done 126 337 0.5 threefold repetition 
+done 117 0 0.5 200-ply limit 
+done 123 685 0.0 checkmate 
+done 118 0 0.5 200-ply limit 
+done 125 337 0.5 threefold repetition 
+done 122 682 0.5 200-ply limit 
+done 127 732 0.0 checkmate 
+done 130 456 0.0 checkmate 
+done 132 313 1.0 checkmate 
+done 124 685 0.5 200-ply limit 
+done 129 456 1.0 checkmate 
+done 134 460 1.0 checkmate 
+done 135 133 0.0 checkmate 
+done 136 133 0.5 threefold repetition 
+done 128 732 0.5 200-ply limit 
+done 139 276 0.0 checkmate 
+done 133 460 0.5 insufficient material 
+done 131 313 0.5 200-ply limit 
+done 137 189 1.0 checkmate 
+done 140 276 1.0 checkmate 
+done 138 189 0.0 checkmate 
+done 142 781 1.0 checkmate 
+done 143 783 1.0 checkmate 
+done 145 625 0.0 checkmate 
+done 144 783 0.5 threefold repetition 
+done 141 781 0.5 200-ply limit 
+done 149 613 0.5 threefold repetition 
+done 150 613 1.0 checkmate 
+done 146 625 0.0 checkmate 
+done 148 720 0.5 threefold repetition 
+done 151 756 1.0 checkmate 
+done 147 720 1.0 checkmate 
+done 157 204 1.0 checkmate 
+done 154 620 0.0 checkmate 
+done 155 143 0.0 checkmate 
+done 152 756 0.0 checkmate 
+done 156 143 0.0 checkmate 
+done 159 710 0.0 checkmate 
+done 161 437 0.0 checkmate 
+done 153 620 0.5 200-ply limit 
+done 160 710 1.0 checkmate 
+done 163 758 0.5 threefold repetition 
+done 158 204 0.5 200-ply limit 
+done 162 437 0.0 checkmate 
+done 164 758 0.5 200-ply limit 
+done 171 949 1.0 checkmate 
+done 167 283 0.0 checkmate 
+done 165 553 0.5 200-ply limit 
+done 166 553 0.5 insufficient material 
+done 172 949 0.0 checkmate 
+done 168 283 0.5 200-ply limit 
+done 169 116 0.5 200-ply limit 
+done 174 753 0.5 threefold repetition 
+done 170 116 0.5 200-ply limit 
+done 173 753 1.0 checkmate 
+done 176 211 0.5 threefold repetition 
+done 175 211 1.0 checkmate 
+done 177 803 1.0 checkmate 
+done 184 532 0.5 threefold repetition 
+done 178 803 0.0 checkmate 
+done 179 331 0.0 checkmate 
+done 180 331 0.0 checkmate 
+done 183 532 1.0 checkmate 
+done 185 690 1.0 checkmate 
+done 181 726 0.5 insufficient material 
+done 182 726 0.5 200-ply limit 
+done 187 291 1.0 checkmate 
+done 190 941 0.0 checkmate 
+done 186 690 0.5 200-ply limit 
+done 189 941 0.5 insufficient material 
+done 188 291 0.5 200-ply limit 
+done 193 446 1.0 checkmate 
+done 194 446 0.5 threefold repetition 
+done 191 621 0.5 threefold repetition 
+done 196 192 0.0 checkmate 
+done 192 621 0.5 200-ply limit 
+done 197 196 0.5 insufficient material 
+done 198 196 0.0 checkmate 
+done 204 705 0.5 threefold repetition 
+done 195 192 0.5 200-ply limit 
+done 202 429 0.5 threefold repetition 
+done 199 748 1.0 checkmate 
+done 201 429 1.0 checkmate 
+done 206 98 0.0 checkmate 
+done 203 705 0.5 insufficient material 
+done 200 748 0.0 checkmate 
+done 208 63 0.0 checkmate 
+done 211 772 0.5 threefold repetition 
+done 207 63 0.0 checkmate 
+done 212 772 0.0 checkmate 
+done 205 98 0.5 200-ply limit 
+done 209 106 1.0 checkmate 
+done 214 198 1.0 checkmate 
+done 210 106 0.5 200-ply limit 
+done 215 624 0.0 checkmate 
+done 221 823 0.5 threefold repetition 
+done 222 823 0.5 threefold repetition 
+done 213 198 1.0 checkmate 
+done 216 624 0.5 insufficient material 
+done 219 571 0.5 threefold repetition 
+done 220 571 1.0 checkmate 
+done 217 155 0.0 checkmate 
+done 218 155 0.0 checkmate 
+done 226 153 0.5 threefold repetition 
+done 225 153 1.0 checkmate 
+done 224 87 1.0 checkmate 
+done 228 382 0.0 checkmate 
+done 231 301 0.0 checkmate 
+done 223 87 0.5 200-ply limit 
+done 233 307 0.5 threefold repetition 
+done 234 307 1.0 checkmate 
+done 232 301 0.0 checkmate 
+done 227 382 0.5 200-ply limit 
+done 230 327 0.5 threefold repetition 
+done 229 327 0.5 200-ply limit 
+done 235 344 1.0 checkmate 
+done 237 852 0.5 threefold repetition 
+done 236 344 0.0 checkmate 
+done 239 556 0.0 checkmate 
+done 240 556 0.0 checkmate 
+done 238 852 0.5 200-ply limit 
+cautious vs pilot: 240 of 240 games, W/D/L 73/94/73, score 120.0/240 = 50.0%
+flags 0 reasons {'200-ply limit': 42, 'checkmate': 146, 'insufficient material': 15, 'threefold repetition': 37}
+cautious median game max 0.988 slowest 0.991
+pilot median game max 0.988 slowest 0.995
+cautious minus 50% over 120 complete mirrored starts: +0.0 points, 95% interval -4.8 to +4.8
