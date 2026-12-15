@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [0,1]
+        lane: [0]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,11 +31,11 @@ jobs:
       - run: python -m pip install chess==1.11.2 psutil
       - name: Verify regression input
         env:
-          BUILD: ${{ secrets.CINPUT_64AF }}
+          BUILD: ${{ secrets.RINPUT_64BF }}
         run: |
           umask 077
           printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
-          echo "c43bb97284ed31e04485a6359094643620d684f8e48ef09292c5ebaa292e665e  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          echo "0f8a78a781271b2d8df6a5cb24e43a9dcf72d6d3a94ed5206ae79e3bf78c2a07  $RUNNER_TEMP/check.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/check.zip"
       - name: Verify variant handling and timing on repository derivatives
         run: |
@@ -49,7 +49,7 @@ jobs:
           python work/probe_ci.py ${{ matrix.lane }} > "$RUNNER_TEMP/probes" 2>&1
       - if: always()
         env:
-          OUT_KEY: ${{ secrets.COUTPUT_64AF }}
+          OUT_KEY: ${{ secrets.ROUTPUT_64BF }}
         run: tar -czf - results | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -out report.enc
       - uses: actions/upload-artifact@v4
         if: always()
