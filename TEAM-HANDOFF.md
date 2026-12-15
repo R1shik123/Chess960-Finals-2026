@@ -66,3 +66,13 @@ Updated 2026-12-15 12:25 GMT.
 - One writer per experiment. The laptop is still writing to `laptop/work/finals/first200` and `ladder-pilot`. Do not run run200.py or ladder.py on these folders, or on the old `work/finals` ones, from another machine. Start your own series with `fresh_series.py` in a new folder and report it separately by machine.
 - Game logs in this snapshot hold completed games only. Later laptop results will arrive in further pushes.
 - Keep the submission rules in START-HERE.md: single bot.py, no engines, no neural networks, no books, truthful AI disclosure.
+
+## Status at wrap-up, 2026-12-15 15:27 GMT
+
+Still running on the laptop when this was pushed (detached, they keep going): `confirm.py` and the last 6 ladder games. Do not start a second writer on these folders.
+
+- **Confirmation, calconv vs time10** (`laptop/work/finals/confirm.py`, results in `confirm-calconv/`), 168 reserved layouts, 336 games. Decision rule fixed in `confirm-calconv/protocol.json` before any game: recommend calconv only if the paired 95% interval over layouts lies entirely above 0, otherwise keep time10.
+  - INTERIM, NOT A RESULT: 218 of 336 games, 91 W / 58 D / 69 L, 55.0%; over 108 complete layouts +5.1 points, 95% interval -0.2 to +10.4. 0 flags; slowest move calconv 1.004 s, time10 1.019 s.
+  - Do not decide on the interim numbers. When the run finishes (about 15:50 GMT), run `python confirm.py --report` in `laptop/work/finals` on the laptop. Its last line prints `DECISION: recommend calconv` or `DECISION: keep time10`.
+- **Ladder:** 114 of 120 against sf2600, 38 W / 29 D / 47 L, 0 flags. Below the 68-win gate, so the ladder stops after this rung.
+- **Before any submission change:** get the full kit (this copy lacks `examples/random_bot.py`, so validator steps 6 and 7 cannot run), rerun `validate.py --round 3` on the exact package, and check the surprise variant rule once it is announced. Nothing was packaged or submitted.

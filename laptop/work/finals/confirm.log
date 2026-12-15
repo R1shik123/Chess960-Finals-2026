@@ -1,1 +1,222 @@
 workers 12 pending 336 14:44:19
+done 2 1 1.0 checkmate 
+done 1 1 0.0 checkmate 
+done 8 10 1.0 checkmate 
+done 6 3 1.0 checkmate 
+done 5 3 1.0 checkmate 
+done 4 2 1.0 checkmate 
+done 11 23 0.0 checkmate 
+done 3 2 1.0 checkmate 
+done 9 20 1.0 checkmate 
+done 12 23 0.5 insufficient material 
+done 14 26 1.0 checkmate 
+done 7 10 0.5 200-ply limit 
+done 10 20 0.5 200-ply limit 
+done 18 31 1.0 checkmate 
+done 13 26 0.0 checkmate 
+done 15 30 1.0 checkmate 
+done 20 36 1.0 checkmate 
+done 19 36 0.5 threefold repetition 
+done 16 30 1.0 checkmate 
+done 17 31 0.0 checkmate 
+done 22 44 0.0 checkmate 
+done 21 44 0.5 threefold repetition 
+done 25 56 1.0 checkmate 
+done 24 46 0.0 checkmate 
+done 23 46 0.0 checkmate 
+done 27 59 0.0 checkmate 
+done 26 56 0.0 checkmate 
+done 33 74 0.0 checkmate 
+done 31 72 1.0 checkmate 
+done 34 74 1.0 checkmate 
+done 32 72 0.5 insufficient material 
+done 29 61 0.0 checkmate 
+done 35 79 0.0 checkmate 
+done 38 95 0.5 threefold repetition 
+done 30 61 0.0 checkmate 
+done 37 95 1.0 checkmate 
+done 28 59 0.5 threefold repetition 
+done 36 79 0.0 checkmate 
+done 39 108 0.0 checkmate 
+done 47 121 1.0 checkmate 
+done 42 114 0.0 checkmate 
+done 44 115 1.0 checkmate 
+done 46 118 1.0 checkmate 
+done 41 114 1.0 checkmate 
+done 43 115 1.0 checkmate 
+done 40 108 0.5 200-ply limit 
+done 48 121 0.5 threefold repetition 
+done 49 123 1.0 checkmate 
+done 45 118 0.5 200-ply limit 
+done 52 131 1.0 checkmate 
+done 53 150 1.0 checkmate 
+done 50 123 0.5 threefold repetition 
+done 51 131 0.0 checkmate 
+done 57 184 1.0 checkmate 
+done 56 183 1.0 checkmate 
+done 54 150 0.5 threefold repetition 
+done 55 183 1.0 checkmate 
+done 63 202 1.0 checkmate 
+done 58 184 0.0 checkmate 
+done 64 202 1.0 checkmate 
+done 65 208 1.0 checkmate 
+done 59 185 1.0 checkmate 
+done 60 185 1.0 checkmate 
+done 62 199 0.0 checkmate 
+done 70 220 1.0 checkmate 
+done 67 212 0.5 threefold repetition 
+done 69 220 0.0 checkmate 
+done 68 212 0.0 checkmate 
+done 61 199 0.5 200-ply limit 
+done 71 226 0.0 checkmate 
+done 66 208 0.0 checkmate 
+done 72 226 0.0 checkmate 
+done 75 233 0.5 threefold repetition 
+done 80 241 0.5 threefold repetition 
+done 76 233 0.0 checkmate 
+done 77 236 0.0 checkmate 
+done 81 247 0.0 checkmate 
+done 83 253 1.0 checkmate 
+done 73 229 0.5 200-ply limit 
+done 74 229 0.5 200-ply limit 
+done 79 241 1.0 checkmate 
+done 78 236 0.5 insufficient material 
+done 82 247 1.0 checkmate 
+done 84 253 0.0 checkmate 
+done 96 280 1.0 checkmate 
+done 85 255 0.0 checkmate 
+done 91 267 0.0 checkmate 
+done 87 265 1.0 checkmate 
+done 92 267 1.0 checkmate 
+done 94 272 1.0 checkmate 
+done 95 280 1.0 checkmate 
+done 86 255 0.5 200-ply limit 
+done 88 265 0.5 insufficient material 
+done 89 266 0.5 200-ply limit 
+done 90 266 0.5 200-ply limit 
+done 101 290 1.0 checkmate 
+done 102 290 1.0 checkmate 
+done 93 272 0.5 insufficient material 
+done 97 284 1.0 checkmate 
+done 98 284 0.0 checkmate 
+done 110 316 0.5 threefold repetition 
+done 103 303 1.0 checkmate 
+done 100 286 0.5 threefold repetition 
+done 104 303 1.0 checkmate 
+done 99 286 0.5 200-ply limit 
+done 112 330 1.0 checkmate 
+done 108 309 1.0 checkmate 
+done 114 333 0.5 threefold repetition 
+done 105 306 0.5 200-ply limit 
+done 115 336 0.5 threefold repetition 
+done 106 306 0.5 insufficient material 
+done 107 309 0.5 200-ply limit 
+done 109 316 1.0 checkmate 
+done 116 336 0.5 threefold repetition 
+done 113 333 1.0 checkmate 
+done 111 330 0.5 200-ply limit 
+done 119 343 1.0 checkmate 
+done 117 339 1.0 checkmate 
+done 120 343 0.0 checkmate 
+done 118 339 1.0 checkmate 
+done 121 353 0.0 checkmate 
+done 123 360 1.0 checkmate 
+done 129 381 0.0 checkmate 
+done 122 353 0.5 insufficient material 
+done 126 367 1.0 checkmate 
+done 127 368 1.0 checkmate 
+done 124 360 0.0 checkmate 
+done 128 368 0.5 200-ply limit 
+done 125 367 0.5 200-ply limit 
+done 131 389 0.0 checkmate 
+done 132 389 0.0 checkmate 
+done 130 381 0.5 200-ply limit 
+done 133 390 1.0 checkmate 
+done 137 396 0.0 checkmate 
+done 138 396 1.0 checkmate 
+done 135 391 0.5 200-ply limit 
+done 134 390 0.5 200-ply limit 
+done 139 401 0.0 checkmate 
+done 136 391 0.5 200-ply limit 
+done 140 401 0.0 checkmate 
+done 143 405 1.0 checkmate 
+done 145 409 0.0 checkmate 
+done 141 404 0.0 checkmate 
+done 146 409 0.5 threefold repetition 
+done 142 404 1.0 checkmate 
+done 144 405 1.0 checkmate 
+done 148 419 0.0 checkmate 
+done 149 426 1.0 checkmate 
+done 153 438 0.0 checkmate 
+done 151 431 1.0 checkmate 
+done 150 426 0.0 checkmate 
+done 147 419 0.5 200-ply limit 
+done 155 439 1.0 checkmate 
+done 156 439 0.0 checkmate 
+done 158 453 0.0 checkmate 
+done 152 431 0.5 200-ply limit 
+done 157 453 0.5 insufficient material 
+done 154 438 0.5 insufficient material 
+done 159 455 1.0 checkmate 
+done 162 458 0.0 checkmate 
+done 170 475 1.0 checkmate 
+done 161 458 0.0 checkmate 
+done 160 455 0.5 200-ply limit 
+done 169 475 0.0 checkmate 
+done 163 467 0.0 checkmate 
+done 172 476 1.0 checkmate 
+done 168 470 1.0 checkmate 
+done 164 467 0.5 50-move rule 
+done 167 470 0.0 checkmate 
+done 165 469 0.5 200-ply limit 
+done 166 469 0.5 200-ply limit 
+done 174 490 0.0 checkmate 
+done 171 476 0.0 checkmate 
+done 173 490 0.0 checkmate 
+done 175 492 0.0 checkmate 
+done 177 493 0.0 checkmate 
+done 181 500 1.0 checkmate 
+done 176 492 1.0 checkmate 
+done 180 496 0.0 checkmate 
+done 179 496 1.0 checkmate 
+done 178 493 1.0 checkmate 
+done 183 501 1.0 checkmate 
+done 182 500 1.0 checkmate 
+done 187 507 0.0 checkmate 
+done 184 501 1.0 checkmate 
+done 185 503 1.0 checkmate 
+done 194 533 1.0 checkmate 
+done 193 533 1.0 checkmate 
+done 189 510 0.0 checkmate 
+done 192 514 1.0 checkmate 
+done 188 507 0.0 checkmate 
+done 186 503 0.0 checkmate 
+done 195 539 1.0 checkmate 
+done 198 542 0.0 checkmate 
+done 191 514 0.0 checkmate 
+done 190 510 0.5 insufficient material 
+done 196 539 1.0 checkmate 
+done 203 550 1.0 checkmate 
+done 197 542 1.0 checkmate 
+done 200 545 0.0 checkmate 
+done 205 555 1.0 checkmate 
+done 202 548 1.0 checkmate 
+done 206 555 1.0 checkmate 
+done 199 545 0.5 insufficient material 
+done 208 558 1.0 checkmate 
+done 207 558 0.0 checkmate 
+done 201 548 0.5 insufficient material 
+done 209 564 0.0 checkmate 
+done 204 550 0.5 threefold repetition 
+done 215 602 1.0 checkmate 
+done 210 564 1.0 checkmate 
+done 211 565 0.0 checkmate 
+done 216 602 0.5 threefold repetition 
+done 212 565 1.0 checkmate 
+done 213 579 1.0 checkmate 
+done 217 615 0.5 threefold repetition 
+done 219 618 0.0 checkmate 
+done 218 615 0.5 insufficient material 
+done 221 619 0.0 checkmate 
+done 214 579 0.5 200-ply limit 
+done 222 619 1.0 checkmate 
