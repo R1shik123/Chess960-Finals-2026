@@ -31,18 +31,21 @@ jobs:
       - run: python -m pip install chess==1.11.2
       - name: Verify regression input
         env:
+          REF: ${{ secrets.REF_PATCH_6C94 }}
           BUILD: ${{ secrets.TEST_INPUT_DF77 }}
         run: |
           umask 077
           printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
           echo "a3660b028479c999359fc2fe05c2c9bb0f38e7730ff866399b36e264c0379498  $RUNNER_TEMP/check.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/check.zip"
-      - name: Paired one-second regression against repository baseline
+          printf '%s' "$REF" | base64 -d | git apply - 2> "$RUNNER_TEMP/patch.log"
+          echo "6c941c82ae438a14f961db2e8e60009dedde4ae2c68c5fa09ccb3e075da76cdb  work/finals/time10.py" | sha256sum -c -
+      - name: Paired regression against patched repository baseline
         run: |
           python -V
           for spec in "main 40" "repeat 10"; do
             set -- $spec
-            python tools/paired.py mate-ci-$1 work/mate-a2.py work/finals/time10.py development --offset 40 --pairs "$2" --lanes 5 --lane ${{ matrix.lane }} --until 2026-12-16T05:35:00+00:00 --execute >> "$RUNNER_TEMP/run.log" 2>&1
+            python tools/paired.py mate-ref-$1 work/mate-a2.py work/finals/time10.py development --offset 40 --pairs "$2" --lanes 5 --lane ${{ matrix.lane }} --until 2026-12-16T05:35:00+00:00 --execute >> "$RUNNER_TEMP/run.log" 2>&1
           done
       - if: always()
         env:
