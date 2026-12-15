@@ -31,11 +31,11 @@ jobs:
       - run: python -m pip install chess==1.11.2 psutil
       - name: Verify regression input
         env:
-          BUILD: ${{ secrets.PINPUT_7EDC }}
+          BUILD: ${{ secrets.VINPUT_39BE }}
         run: |
           umask 077
           printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
-          echo "7f62490ca864fd472fe1a6b23b7b0d9ee43d2d6f258a5ae00ee95a8ac7e4cc05  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          echo "9dceedd7cb6191f264952372e9b6983046360683fe255ca2bb3bfab2f47d4ac1  $RUNNER_TEMP/check.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/check.zip"
       - name: Verify variant handling and timing on repository derivatives
         run: |
@@ -49,7 +49,7 @@ jobs:
           python work/probe_ci.py ${{ matrix.lane }} > "$RUNNER_TEMP/probes" 2>&1
       - if: always()
         env:
-          OUT_KEY: ${{ secrets.POUTPUT_7EDC }}
+          OUT_KEY: ${{ secrets.VOUTPUT_39BE }}
         run: tar -czf - results | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -out report.enc
       - uses: actions/upload-artifact@v4
         if: always()
