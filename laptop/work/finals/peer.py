@@ -1,11 +1,14 @@
 """Paired peer match between two fixed builds on start layouts no other test or training data uses.
-Usage: python -u peer.py [--report]. Pause with an empty HOLD in the output folder.
+Usage: python -u peer.py [--a BUILD] [--b BUILD] [--report]. Defaults: calibrated vs pilot. Pause with an empty HOLD in the output folder.
 Starts exclude the 480 ladder layouts, all run200 layouts, trial and bench layouts, and every layout in learn/supp.
 The unused remainder (168 layouts) is kept for one later confirmation run."""
 from match8 import kit,match,sha,Path,sys,json,random,ThreadPoolExecutor,as_completed
 import os,time
 root=Path(__file__).resolve().parent
 A,B='calibrated','pilot'
+if '--a' in sys.argv:A=sys.argv[sys.argv.index('--a')+1]
+if '--b' in sys.argv:B=sys.argv[sys.argv.index('--b')+1]
+assert A.isidentifier() and B.isidentifier() and A!=B
 out=root/('peer-'+A);log=out/'games.jsonl'
 def read():return [json.loads(l) for l in log.read_text().splitlines() if l.endswith('}')] if log.exists() else []
 def free_layouts():

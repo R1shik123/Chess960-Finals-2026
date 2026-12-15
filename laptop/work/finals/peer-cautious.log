@@ -1,0 +1,13 @@
+workers 10 pending 240 13:47:34
+done 4 49 1.0 checkmate 
+done 7 421 0.5 threefold repetition 
+done 10 633 0.5 threefold repetition 
+done 5 148 1.0 checkmate 
+done 6 148 0.0 checkmate 
+done 8 421 1.0 checkmate 
+done 11 526 0.0 checkmate 
+done 1 659 0.0 checkmate 
+done 3 49 0.0 checkmate 
+done 2 659 0.5 200-ply limit 
+done 9 633 0.5 200-ply limit 
+done 15 924 1.0 checkmate 

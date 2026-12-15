@@ -1,6 +1,6 @@
 # Chess960 finals practice
 
-Local snapshot 2026-12-15 13:37:19
+Local snapshot 2026-12-15 13:51:20
 
 200 of 200 standard Chess960 games recorded. The example rule test is separate. The official rule is pending.
 
@@ -32,38 +32,42 @@ Pilot minus time10 score vs Stockfish, excluding flagged layouts (25 starts) is 
 
 Each rung needs 68 outright wins from 120 games. Strength settings are practice labels. The score includes draws.
 
-sf2600 after 61 games, 20 W / 15 D / 26 L. Wins 32.8%, score 45.1%. Opponent errors contributing wins 0.
+sf2600 after 69 games, 22 W / 17 D / 30 L. Wins 31.9%, score 44.2%. Opponent errors contributing wins 0.
 
 ## Timing by player across standard games
 
-pilot across 211 games. Median game maximum 0.987 s, highest 1.009 s, own timeouts 0. Measurements cover returned moves only.
+pilot across 219 games. Median game maximum 0.987 s, highest 1.009 s, own timeouts 0. Measurements cover returned moves only.
 
 time10 across 150 games. Median game maximum 1.015 s, highest 1.026 s, own timeouts 0. Measurements cover returned moves only.
 
 ## Offline diagnostics
 
-261 games reviewed. 399 Pilot choices lost at least 60 capped centipawns on recheck. The screen selects up to three suspect moves per player per game.
+268 games reviewed. 408 Pilot choices lost at least 60 capped centipawns on recheck. The screen selects up to three suspect moves per player per game.
 
-- ladder-pilot-56 ply 36, a2a3 vs a2e2, estimated loss 138 cp. Line after played move 18...Ra3 19. Kb2 Ra7 20. Rc1 Nf6 21. Nd3
+- ladder-pilot-63 ply 43, a5a8 vs a5c3, estimated loss 235 cp. Line after played move 22. Qa8+ Kh7 23. Qa6 Rb8 24. Ne1 Rxb3
 
-- ladder-pilot-57 ply 59, g3d3 vs a2a4, estimated loss 137 cp. Line after played move 30. Qd3 Rb8 31. a4 bxa4 32. Bc4 Qh6
+- ladder-pilot-64 ply 36, g7g6 vs g8h8, estimated loss 267 cp. Line after played move 18...g6 19. Nh6+
 
-- ladder-pilot-58 ply 10, e8e6 vs g8e7, estimated loss 107 cp. Line after played move 5...Qe6 6. O-O Nf6 7. c3 Nc6 8. d4
+- ladder-pilot-64 ply 30, c8c7 vs e8d7, estimated loss 365 cp. Line after played move 15...Rc7 16. Re2 Qh5 17. Ng3 Qg5 18. Rxe6
 
-- ladder-pilot-58 ply 18, b7b6 vs g7g5, estimated loss 280 cp. Line after played move 9...b6 10. c3 Nc6 11. c4 Nd4 12. d3
+- ladder-pilot-64 ply 38, g8h8 vs g8g7, estimated loss 106 cp. Line after played move 19...Kh8 20. Rxf6
 
-- ladder-pilot-59 ply 43, f3g2 vs f3d5, estimated loss 61 cp. Line after played move 22. Qg2
+- ladder-pilot-65 ply 21, c7a5 vs c7b7, estimated loss 73 cp. Line after played move 11. Qa5
 
-Reference move matches in 399 selected positions, cold start. This diagnostic cannot measure Elo.
+- ladder-pilot-66 ply 32, c6b7 vs f8a8, estimated loss 180 cp. Line after played move 16...Bb7 17. Rh1
+
+- ladder-pilot-66 ply 56, e7g5 vs b5c4, estimated loss 106 cp. Line after played move 28...Bg5 29. f4
+
+Reference move matches in 408 selected positions, cold start. This diagnostic cannot measure Elo.
 
 - Pilot 36k matched 56
 
-- No LMR 36k matched 63
+- No LMR 36k matched 65
 
-- No futility, reverse futility or null move 36k matched 68
+- No futility, reverse futility or null move 36k matched 70
 
-- Pilot 80k matched 66
+- Pilot 80k matched 68
 
-- Calibrated 36k matched 66
+- Calibrated 36k matched 68
 
 - Anchor 36k matched 56

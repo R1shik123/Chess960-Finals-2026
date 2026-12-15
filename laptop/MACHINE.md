@@ -11,3 +11,4 @@ Report old-PC and laptop cohorts separately.
 2026-12-15 12:24:53 run200 complete: 200 of 200, 0 errors, slowest returned move 1.026 s. Ladder continues alone.
 2026-12-15 12:50:37 started peer.py: calibrated vs pilot, 120 unused layouts (240 games), PEER_WORKERS=12, alongside the ladder. 168 more unused layouts reserved for confirmation.
 2026-12-15 13:37:42 peer.py complete: calibrated vs pilot 240 games 87/77/76, 52.3%, +2.3 points (95% -2.9 to +7.3), 0 flags. Inconclusive; confirmation layouts left unused.
+2026-12-15 13:47:38 convert build (wider mop-up) mated 220/220 vs pilot 215/220 in conversion/. Started peer.py --a cautious --b pilot on the same 120 screening layouts, 10 workers.

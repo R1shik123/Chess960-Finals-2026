@@ -1,0 +1,10 @@
+positions 220 jobs 440
+KQkn   pilot 58/60 mated, mean plies 16.3 | convert 60/60 mated, mean plies 16.4
+KQkb   pilot 60/60 mated, mean plies 17.9 | convert 60/60 mated, mean plies 18.3
+KRBkn  pilot 40/40 mated, mean plies 17.9 | convert 40/40 mated, mean plies 18.5
+KRNkb  pilot 17/20 mated, mean plies 21.9 | convert 20/20 mated, mean plies 19.8
+KQk    pilot 20/20 mated, mean plies 12.3 | convert 20/20 mated, mean plies 12.5
+KRk    pilot 20/20 mated, mean plies 21.5 | convert 20/20 mated, mean plies 20.8
+all    pilot 215/220 mated, mean plies 17.6 | convert 220/220 mated, mean plies 17.7
+paired: pilot only 0 | convert only 5 | both 215 | neither 0
+slowest move 0.999 illegal 0
