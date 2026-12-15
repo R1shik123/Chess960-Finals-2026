@@ -1,0 +1,49 @@
+name: Atomic paired regression
+on:
+  push:
+    branches: [test/atomic-pairs16]
+    paths: [.github/workflows/atomic-pairs.yml]
+permissions:
+  contents: read
+jobs:
+  pair:
+    if: github.event.repository.private == false && github.repository == 'R1shik123/Chess960-Finals-2026'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        match: [candidate-time10, candidate-fairy, time10-fairy]
+        index: [0,1,2,3]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: work/finals
+      - uses: actions/checkout@v4
+        with:
+          repository: amritas191106/chessbot-league-finals
+          ref: f7d98de48890b5412172a1eb212e1f668ab33b6f
+          path: kit
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install chess==1.11.2
+      - name: Verify local build
+        if: matrix.match != 'time10-fairy'
+        env:
+          BUILD: ${{ secrets.ATOMIC_BUILD_6C941C82 }}
+        run: |
+          umask 077
+          printf '%s' "$BUILD" | base64 -d | gzip -d > "$RUNNER_TEMP/bot.py"
+          echo "6c941c82ae438a14f961db2e8e60009dedde4ae2c68c5fa09ccb3e075da76cdb  $RUNNER_TEMP/bot.py" | sha256sum -c -
+      - run: python atomic_pairs.py ${{ matrix.match }} ${{ matrix.index }} "$RUNNER_TEMP/bot.py"
+        env:
+          KIT: ${{ github.workspace }}/kit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: games-${{ matrix.match }}-${{ matrix.index }}
+          path: games.jsonl
+          retention-days: 1
