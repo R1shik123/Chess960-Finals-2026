@@ -36,11 +36,22 @@ Download Stockfish 17.1 from https://github.com/official-stockfish/Stockfish/rel
 
 ## Laptop series status at push
 
+Updated 2026-12-15 12:25 GMT.
+
 - Machine: Intel Core Ultra 7 255HX (20 cores), 30 GB RAM, Linux, on AC in the performance profile.
-- run200: 159 of 200 games, 0 errors, running 12 games at a time (`FINALS_WORKERS=12`). Slowest returned move 1.026 s, inside the 1.05 s allowance. The CPU runs at about 90 to 103 C and is heat-limited, so more workers would not help.
-  - Pilot vs time10: 79 games, 30 W / 21 D / 28 L, 40.5 points (51%).
-  - Controls vs SF2300/2500/2600: time10 40 games 22/5/13, Pilot 40 games 25/4/11.
-- Ladder (Pilot vs sf2600, one process): 17 of 120 games, 4 W / 4 D / 9 L, 0 flags. The gate is 68 wins.
+- run200 is complete: 200 of 200 games, 0 errors, 0 flags. Games 1 to 13 ran 2 at a time, the rest 12 at a time. Slowest returned move 1.026 s, inside the 1.05 s allowance.
+
+| Test | Games | W | D | L | Score |
+|---|---:|---:|---:|---:|---:|
+| Pilot vs time10 | 100 | 38 | 26 | 36 | 51.0% |
+| time10 vs Stockfish | 50 | 25 | 8 | 17 | 58.0% |
+| Pilot vs Stockfish | 50 | 29 | 6 | 15 | 64.0% |
+
+  - Pilot minus 50% vs time10: +1.0 points, 95% interval -9.0 to +10.5 by resampling 50 starts. No evidence Pilot beats time10.
+  - Pilot minus time10 against the same Stockfish controls: +6.0 points, interval -8.0 to +20.0 over 25 starts. Inconclusive.
+  - By level, time10 scored 81% / 61% / 31% and Pilot 66% / 69% / 56% against sf2300 / sf2500 / sf2600.
+- Ladder (Pilot vs sf2600, one process, still running): 26 of 120 games, 7 W / 7 D / 12 L, 0 flags. The gate is 68 wins, so this rung looks unlikely to pass.
+- On the old PC the first 27 run200 games showed 3 errors including 2 Pilot timeouts. The laptop series had none, which points to the old PC's clock tails rather than the bot.
 - audit.py, dashboard.py and cycle.py are running alongside. The laptop screen.py run on 76 new positions: no clear winner among protect, history and anchor_ep.
 - No finals winner yet. time10 is still the submitted baseline. The surprise variant rule was still unknown.
 

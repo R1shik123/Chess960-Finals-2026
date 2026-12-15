@@ -34,3 +34,21 @@ sf2600 16 WDL 4 4 8 flags 0
 start sf2600 17 91 12:03:14
 sf2600 17 WDL 4 4 9 flags 0
 start sf2600 18 91 12:06:25
+sf2600 18 WDL 4 5 9 flags 0
+start sf2600 19 417 12:09:37
+sf2600 19 WDL 5 5 9 flags 0
+start sf2600 20 417 12:10:48
+sf2600 20 WDL 5 6 9 flags 0
+start sf2600 21 506 12:14:06
+sf2600 21 WDL 5 6 10 flags 0
+start sf2600 22 506 12:15:44
+sf2600 22 WDL 5 6 11 flags 0
+start sf2600 23 299 12:17:16
+sf2600 23 WDL 6 6 11 flags 0
+start sf2600 24 299 12:18:13
+sf2600 24 WDL 6 7 11 flags 0
+start sf2600 25 644 12:21:31
+sf2600 25 WDL 7 7 11 flags 0
+start sf2600 26 644 12:22:32
+sf2600 26 WDL 7 7 12 flags 0
+start sf2600 27 577 12:24:42

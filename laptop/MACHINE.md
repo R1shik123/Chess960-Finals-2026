@@ -8,3 +8,4 @@ stored as sf-audit/stockfish/stockfish.exe so the unchanged launchers find it. I
 Report old-PC and laptop cohorts separately.
 2026-12-15 11:43:30 run200 drained at 13 games; restarted with FINALS_WORKERS=12 (on battery at restart)
 2026-12-15 11:47:41 on AC, power profile set to performance. 12 workers: 30 games, 0 flags, slowest move 1.015 s. CPU package 103 C, cores 4.3-4.6 GHz (heat-limited), so concurrency was not raised further.
+2026-12-15 12:24:53 run200 complete: 200 of 200, 0 errors, slowest returned move 1.026 s. Ladder continues alone.

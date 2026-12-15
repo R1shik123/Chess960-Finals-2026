@@ -336,3 +336,77 @@ start 170 pilot time10 12:08:39
 done 161 1.0 checkmate 
 done 152 0.5 200-ply limit 
 start 171 time10 sf2500 12:08:48
+done 154 0.5 200-ply limit 
+start 172 pilot sf2500 12:09:06
+start 173 pilot time10 12:09:07
+done 162 0.0 checkmate 
+start 174 pilot time10 12:09:21
+done 157 0.5 200-ply limit 
+done 163 1.0 checkmate 
+start 175 pilot sf2500 12:09:58
+done 160 0.5 200-ply limit 
+start 176 time10 sf2500 12:10:10
+done 165 1.0 checkmate 
+start 177 pilot time10 12:10:18
+done 172 1.0 checkmate 
+start 178 pilot time10 12:10:35
+done 167 0.0 checkmate 
+start 179 pilot sf2300 12:10:46
+done 171 0.5 insufficient material 
+start 180 time10 sf2300 12:10:49
+done 170 1.0 checkmate 
+start 181 pilot time10 12:10:52
+done 166 1.0 checkmate 
+start 182 pilot time10 12:11:09
+start 183 time10 sf2300 12:11:12
+done 174 0.0 checkmate 
+start 184 pilot sf2300 12:11:26
+done 173 0.0 checkmate 
+start 185 pilot time10 12:11:34
+done 168 0.5 200-ply limit 
+done 169 0.5 200-ply limit 
+start 186 pilot time10 12:11:38
+done 178 0.5 threefold repetition 
+start 187 time10 sf2600 12:11:52
+done 180 1.0 checkmate 
+start 188 pilot sf2600 12:11:54
+start 189 pilot time10 12:11:57
+done 175 0.0 checkmate 
+done 179 0.0 checkmate 
+start 190 pilot time10 12:11:58
+start 191 pilot sf2600 12:12:18
+done 185 0.5 threefold repetition 
+done 184 1.0 checkmate 
+start 192 time10 sf2600 12:12:37
+done 176 0.0 checkmate 
+start 193 pilot time10 12:12:45
+donestart  181194  1.0pilot  checkmatetime10  12:12:51
+
+done 177 0.0 checkmate 
+start 195 pilot sf2500 12:13:08
+done 187 0.0 checkmate 
+start 196 time10 sf2500 12:13:09
+done 182 1.0 checkmate 
+start 197 pilot time10 12:13:16
+done 183 0.5 threefold repetition 
+start 198 pilot time10 12:13:37
+done 192 1.0 checkmate 
+start 199 time10 sf2500 12:13:42
+done 186 0.0 checkmate 
+start 200 pilot sf2500 12:13:51
+done 196 0.0 checkmate 
+done 188 0.0 checkmate 
+done 189 0.0 checkmate 
+done 195 1.0 checkmate 
+done 190 0.0 checkmate 
+done 193 1.0 checkmate 
+done 197 1.0 checkmate 
+done 199 1.0 checkmate 
+done 200 0.0 checkmate 
+done 198 1.0 checkmate 
+done 194 0.0 checkmate 
+done 191 0.5 200-ply limit 
+200 of 200, errors 0
+duel pilot 100 [38, 26, 36] 51.0
+control time10 50 [25, 8, 17] 29.0
+control pilot 50 [29, 6, 15] 32.0
