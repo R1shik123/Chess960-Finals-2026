@@ -1,0 +1,89 @@
+[Event "tools/match.py"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "pilot"]
+[Black "sf2500"]
+[Result "1-0"]
+[FEN "rbnkqrbn/pppppppp/8/8/8/8/PPPPPPPP/RBNKQRBN w KQkq - 0 1"]
+[SetUp "1"]
+[Variant "Chess960"]
+[Termination "checkmate"]
+[Chess960Position "636"]
+
+1. f4 a5 2. Qg3 g5 3. fxg5 c6 4. Qb3 b5 5. Qh3 Ng6 6. a4 f6 7. gxf6 exf6 8. axb5 cxb5 9. Bc5 Nge7 10. Ng3 a4 11. Ba2 Bc4 12. Bxc4 bxc4 13. b3 Bxg3 14. Qxg3 cxb3 15. cxb3 Rg8 16. Qf3 Ra6 17. Nd3 Qf7 18. Qb7 Rc6 19. Rxa4 Qg6 20. Bxe7+ Kxe7 21. Qb4+ Nd6 22. Qd4 Qf7 23. O-O Nb5 24. Qb4+ Nd6 25. Ne5 Qd5 26. Nxc6+ Kf7 27. Nd8+ Kf8 28. e4 Qd3 29. Nb7 Rxg2+ 30. Kxg2 Ke7 31. e5 Qe2+ 32. Kg1 Qxe5 33. Nxd6 h5 34. Nc4+ d6 35. Qb7+ Kd8 36. Ra8# 1-0
+
+[Event "tools/match.py"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "time10"]
+[Black "sf2500"]
+[Result "1-0"]
+[FEN "rbnkqrbn/pppppppp/8/8/8/8/PPPPPPPP/RBNKQRBN w KQkq - 0 1"]
+[SetUp "1"]
+[Variant "Chess960"]
+[Termination "checkmate"]
+[Chess960Position "636"]
+
+1. f4 c6 2. Nd3 Bc7 3. Nc5 Nd6 4. Qg3 f6 5. Qxg7 Ng6 6. f5 Ne5 7. d4 Nec4 8. b3 Bd5 9. bxc4 Rg8 10. Qxh7 Bxg2 11. Re1 Ba5 12. Ng3 Qf8 13. a4 O-O-O 14. Ba2 Bxe1 15. Kxe1 Be4 16. Be3 Bxc2 17. Kd2 Rxg3 18. hxg3 Bxf5 19. Qh2 b6 20. g4 Bxg4 21. Rg1 e5 22. Rxg4 bxc5 23. dxe5 Nf5 24. Bf4 Qe7 25. Bb1 fxe5 26. Bxe5 Nd4 27. Qg3 Nb3+ 28. Kc3 d6 29. Bf5+ Rd7 30. Bxd6 Qxe2 31. Bxd7+ Kxd7 32. Rg7+ Kc8 33. Qh3+ Kd8 34. Qd7# 1-0
+
+[Event "tools/match.py"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "sf2500"]
+[Black "time10"]
+[Result "0-1"]
+[FEN "rbnkqrbn/pppppppp/8/8/8/8/PPPPPPPP/RBNKQRBN w KQkq - 0 1"]
+[SetUp "1"]
+[Variant "Chess960"]
+[Termination "checkmate"]
+[Chess960Position "636"]
+
+1. f4 f5 2. Bd4 Qg6 3. c3 Bd5 4. Qg3 c5 5. Bxg7 Rg8 6. Qxg6 Nxg6 7. Be5 Bxg2 8. Rg1 Nxe5 9. fxe5 Bxe5 10. Ng3 Be4 11. Rf1 Bxg3 12. Bxe4 fxe4 13. hxg3 Rxg3 14. Nb3 Rg5 15. O-O-O Kc7 16. Rf8 h5 17. Rdf1 Nb6 18. R8f4 c4 19. Nd4 e5 20. Rf5 Rxf5 21. Nxf5 Rf8 22. Kd1 h4 23. e3 h3 24. Ke1 h2 25. Ng3 Rf3 26. Rxf3 exf3 27. Nh1 Na4 28. a3 e4 29. Kf2 Nxb2 30. a4 Nxa4 31. Kg3 Nc5 32. Kf4 a5 33. Ke5 Nd3+ 34. Kd4 f2 35. Nxf2 Nxf2 36. Ke5 h1=Q 37. Kf6 a4 38. Ke5 a3 39. Kf4 a2 40. d4 a1=Q 41. d5 Qf3+ 42. Ke5 Qxc3# 0-1
+
+[Event "tools/match.py"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "sf2500"]
+[Black "pilot"]
+[Result "0-1"]
+[FEN "rbnkqrbn/pppppppp/8/8/8/8/PPPPPPPP/RBNKQRBN w KQkq - 0 1"]
+[SetUp "1"]
+[Variant "Chess960"]
+[Termination "checkmate"]
+[Chess960Position "636"]
+
+1. c3 f5 2. Bc2 Ng6 3. f4 Bd5 4. g4 fxg4 5. e4 Bc4 6. d3 Ba6 7. Be3 e5 8. f5 Nf4 9. Nf2 Qh5 10. Nh1 g3+ 11. Ne2 g2 12. Ng3 gxf1=Q 13. Nxf1 Nxd3 14. Bxd3 Bxd3 15. Bd2 Nd6 16. c4 Nxe4 17. Ne3 Qf3 18. c5 Nf2+ 19. Kc1 Bxe2 20. Nd5 Nd3+ 21. Kb1 Nxe1 22. b3 Qd3+ 23. Kb2 Qxd2+ 24. Ka3 Nc2+ 25. Kb2 Nxa1+ 26. Ka3 b5 27. Ne3 Qc1+ 28. Kb4 a5# 0-1
+
+[Event "tools/match.py"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "time10"]
+[Black "sf2300"]
+[Result "1-0"]
+[FEN "bnrknqrb/pppppppp/8/8/8/8/PPPPPPPP/BNRKNQRB w KQkq - 0 1"]
+[SetUp "1"]
+[Variant "Chess960"]
+[Termination "checkmate"]
+[Chess960Position "259"]
+
+1. g4 g5 2. Qh3 Nc6 3. Qxh7 b6 4. c3 O-O-O 5. b4 Bb7 6. b5 Nb8 7. Bxb7+ Kxb7 8. d4 d5 9. Nd2 Nd6 10. a4 e5 11. Nd3 Qe8 12. Nb4 c6 13. c4 dxc4 14. Nxc4 Nxc4 15. Rxc4 Rg6 16. bxc6+ Kc7 17. e4 Nxc6 18. d5 Kb7 19. Nxc6 Rdd6 20. O-O Rgf6 21. Bxe5 Rh6 22. Qf5 Rdg6 23. Bxh8 Rxh8 24. Nd8+ Qxd8 25. Qxf7+ Ka8 26. Qxg6 Qe7 27. Rfc1 Rb8 28. Rc8 Qc5 29. R1xc5 Rxc8 30. Rxc8+ Kb7 31. Qc6+ Ka6 32. Rb8 Ka5 33. Qb5# 1-0
+
+[Event "tools/match.py"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "pilot"]
+[Black "sf2300"]
+[Result "1-0"]
+[FEN "bnrknqrb/pppppppp/8/8/8/8/PPPPPPPP/BNRKNQRB w KQkq - 0 1"]
+[SetUp "1"]
+[Variant "Chess960"]
+[Termination "checkmate"]
+[Chess960Position "259"]
+
+1. g4 c6 2. b3 b6 3. Qh3 g5 4. Bxh8 Rxh8 5. d4 Qg7 6. c3 d5 7. Nd2 c5 8. dxc5 bxc5 9. c4 e6 10. cxd5 Bxd5 11. Bxd5 exd5 12. Qd3 Nf6 13. Ne4 Nbd7 14. Nd6 Rc7 15. Nf3 Rc6 16. Nf5 Qg6 17. h4 Re8 18. hxg5 Ne4 19. O-O Nxg5 20. Nxg5 Qxg5 21. Qxd5 Qxg4+ 22. Ng3 Kc7 23. Rfd1 Qe6 24. Qd3 Nf6 25. Qb5 Rg8 26. e3 Rg5 27. Rc2 Qg4 28. Rd4 Ne4 29. Rcc4 Qh3 30. Rxe4 a6 31. Re7+ Kd6 32. Qb7 a5 33. Rxf7 Rxg3+ 34. fxg3 Qxg3+ 35. Kf1 Qh3+ 36. Ke2 Qe6 37. Qb8+ Kd5 38. Qd8+ Ke5 39. Rxc5+ Ke4 40. Qd4# 1-0

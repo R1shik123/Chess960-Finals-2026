@@ -1,0 +1,10 @@
+# Laptop clean series
+
+Started 2026-12-15 on the laptop: Intel Core Ultra 7 255HX (8P+12E, 20 threads), 30 GiB RAM, Linux (CachyOS).
+Python 3.11.18, chess 1.11.2, numpy 2.4.4 (env: /home/om/Projects/chessbot/finals/work/arena311).
+Stockfish 17.1 official Linux x86-64 AVX2 build, SHA-256 7fecbc0b26454b62be5e3b237b58dc5666401b56e520aeb1b0bf8f53fa8f2ef3,
+stored as sf-audit/stockfish/stockfish.exe so the unchanged launchers find it. It differs from the Windows binary
+(5f95eaea...), so this is a fresh series, not a continuation. Old PC data stays intact in /home/om/Projects/chessbot/finals.
+Report old-PC and laptop cohorts separately.
+2026-12-15 11:43:30 run200 drained at 13 games; restarted with FINALS_WORKERS=12 (on battery at restart)
+2026-12-15 11:47:41 on AC, power profile set to performance. 12 workers: 30 games, 0 flags, slowest move 1.015 s. CPU package 103 C, cores 4.3-4.6 GHz (heat-limited), so concurrency was not raised further.

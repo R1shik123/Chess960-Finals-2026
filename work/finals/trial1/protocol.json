@@ -1,0 +1,14 @@
+{
+  "variant": "example-nocastling",
+  "clock": 1.0,
+  "seed": 571113,
+  "starts": [
+    166,
+    73,
+    856,
+    689
+  ],
+  "kit": "7341cfc040384a01b8c5626b21b3c6b50bfbc07cf548e0883b12abbd7354149b",
+  "a": "a8f81058c48b2ddb2e92c7f91a750f33eed84a438000a7da8bbafe59cbd97c7d",
+  "b": "860f90cb88e1eebf01dcd4d38659b5e86560b932fd611566562ad3db2c92ca20"
+}

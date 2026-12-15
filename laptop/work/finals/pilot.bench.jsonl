@@ -1,0 +1,26 @@
+{"variant": "standard", "fen": "nqrbbknr/pppppppp/8/8/8/8/PPPPPPPP/NQRBBKNR w HChc - 0 1", "mv": "c2c4", "seconds": 0.9873344000079669, "n": 35072, "d": 6, "error": null, "fallback": null}
+{"variant": "standard", "fen": "rqbkn1rn/p2p1pp1/3bp2p/1pp5/2P4N/4P1P1/PP1P1P1P/RQBK1BRN w GAga - 1 6", "mv": "c4b5", "seconds": 0.9822406999883242, "n": 46366, "d": 7, "error": null, "fallback": null}
+{"variant": "standard", "fen": "bb1rn1kr/pp2pp1p/2pp4/2n3pq/2QPP3/PP3P1P/2PR2P1/BBN1N1KR w Hhd - 1 10", "mv": "d4c5", "seconds": 0.9822576000005938, "n": 38668, "d": 7, "error": null, "fallback": null}
+{"variant": "standard", "fen": "1rbr1nnb/kpp2pp1/2q5/p2pp1BN/1P1P3P/5P2/P1P1P1P1/RKR1Q1NB w A - 0 14", "mv": "g5d8", "seconds": 0.982195699994918, "n": 30179, "d": 6, "error": null, "fallback": null}
+{"variant": "standard", "fen": "4rr1k/q1bppb1p/1p1n4/p1p1PppP/2P1n1P1/1P6/PBQPB3/R1N2RKN w - - 1 18", "mv": "e5d6", "seconds": 0.9822009000054095, "n": 34302, "d": 8, "error": null, "fallback": null}
+{"variant": "standard", "fen": "8/1b2r1nk/3p1R2/p3p1PN/7B/4P3/PPPQP3/RBN3K1 b - - 6 28", "mv": "d6d5", "seconds": 0.9822411999921314, "n": 44892, "d": 7, "error": null, "fallback": null}
+{"variant": "3check", "fen": "nqrbbknr/pppppppp/8/8/8/8/PPPPPPPP/NQRBBKNR w HChc - 3+3 0 1", "mv": "c2c4", "seconds": 1.0018067999917548, "n": 21346, "d": 6, "error": null, "fallback": null}
+{"variant": "3check", "fen": "rqbkn1rn/p2p1pp1/3bp2p/1pp5/2P4N/4P1P1/PP1P1P1P/RQBK1BRN w GAga - 3+3 1 6", "mv": "f2f4", "seconds": 0.9821059000096284, "n": 22121, "d": 4, "error": null, "fallback": null}
+{"variant": "antichess", "fen": "nqrbbknr/pppppppp/8/8/8/8/PPPPPPPP/NQRBBKNR w HChc - 0 1", "mv": "e2e3", "seconds": 0.9864750000124332, "n": 24707, "d": 6, "error": null, "fallback": null}
+{"variant": "antichess", "fen": "r1bknbrn/p2p1ppp/4p3/1Bp5/7q/4P3/PPPP1P1P/RQBK2RN w GAga - 0 6", "mv": "b5d7", "seconds": 0.9820919000194408, "n": 31676, "d": 13, "error": null, "fallback": null}
+{"variant": "atomic", "fen": "nqrbbknr/pppppppp/8/8/8/8/PPPPPPPP/NQRBBKNR w HChc - 0 1", "mv": "c2c4", "seconds": 0.9871147999947425, "n": 13894, "d": 5, "error": null, "fallback": null}
+{"variant": "atomic", "fen": "rqbkn1rn/p2p1pp1/3bp2p/1pp5/2P4N/4P1P1/PP1P1P1P/RQBK1BRN w GAga - 1 6", "mv": "b1e4", "seconds": 0.9821934000065085, "n": 11162, "d": 4, "error": null, "fallback": null}
+{"variant": "crazyhouse", "fen": "nqrbbknr/pppppppp/8/8/8/8/PPPPPPPP/NQRBBKNR[] w HChc - 0 1", "mv": "c2c4", "seconds": 0.986464799992973, "n": 20137, "d": 5, "error": null, "fallback": null}
+{"variant": "crazyhouse", "fen": "rqbkn1rn/p2p1pp1/3bp2p/1pp5/2P4N/4P1P1/PP1P1P1P/RQBK1BRN[] w GAga - 1 6", "mv": "c4b5", "seconds": 0.9822236999752931, "n": 16126, "d": 4, "error": null, "fallback": null}
+{"variant": "giveaway", "fen": "nqrbbknr/pppppppp/8/8/8/8/PPPPPPPP/NQRBBKNR w HChc - 0 1", "mv": "e2e3", "seconds": 0.9906710999784991, "n": 22511, "d": 6, "error": null, "fallback": null}
+{"variant": "giveaway", "fen": "r1bknbrn/p2p1ppp/4p3/1Bp5/7q/4P3/PPPP1P1P/RQBK2RN w GAga - 0 6", "mv": "b5d7", "seconds": 0.9821293000131845, "n": 22646, "d": 12, "error": null, "fallback": null}
+{"variant": "kingofthehill", "fen": "nqrbbknr/pppppppp/8/8/8/8/PPPPPPPP/NQRBBKNR w HChc - 0 1", "mv": "c2c4", "seconds": 0.9901982999872416, "n": 19565, "d": 6, "error": null, "fallback": null}
+{"variant": "kingofthehill", "fen": "rqbkn1rn/p2p1pp1/3bp2p/1pp5/2P4N/4P1P1/PP1P1P1P/RQBK1BRN w GAga - 1 6", "mv": "b2b4", "seconds": 0.9821075000218116, "n": 22849, "d": 4, "error": null, "fallback": null}
+{"variant": "suicide", "fen": "nqrbbknr/pppppppp/8/8/8/8/PPPPPPPP/NQRBBKNR w HChc - 0 1", "mv": "d2d3", "seconds": 0.9880028000043239, "n": 25007, "d": 6, "error": null, "fallback": null}
+{"variant": "suicide", "fen": "r1bknbrn/p2p1ppp/4p3/1Bp5/7q/4P3/PPPP1P1P/RQBK2RN w GAga - 0 6", "mv": "b5d7", "seconds": 0.9821202000021003, "n": 29879, "d": 12, "error": null, "fallback": null}
+{"variant": "example-nocastling", "fen": "nqrbbknr/pppppppp/8/8/8/8/PPPPPPPP/NQRBBKNR w HChc - 0 1", "mv": "c2c4", "seconds": 0.9868267999845557, "n": 24926, "d": 6, "error": null, "fallback": null}
+{"variant": "example-nocastling", "fen": "rqbkn1rn/p2p1pp1/3bp2p/1pp5/2P4N/4P1P1/PP1P1P1P/RQBK1BRN w GAga - 1 6", "mv": "f2f4", "seconds": 0.9821431999735069, "n": 24731, "d": 5, "error": null, "fallback": null}
+{"variant": "example-nocastling", "fen": "bb1rn1kr/p1p1pp1p/1p1p1n2/6pq/1PQP4/P3PP1P/2PR2P1/BBN1N1KR w Hhd - 1 10", "mv": "d4d5", "seconds": 0.9820834999845829, "n": 22498, "d": 4, "error": null, "fallback": null}
+{"variant": "example-nocastling", "fen": "1rbr1nnb/kpp2pp1/2q5/p2pp1BN/1P1P3P/5P2/P1P1P1P1/RKR1Q1NB w A - 0 14", "mv": "g5d8", "seconds": 0.9821021999814548, "n": 25490, "d": 5, "error": null, "fallback": null}
+{"variant": "example-nocastling", "fen": "r2bb1rn/4k3/pnp3p1/3ppp1p/4PP1P/PpP2q2/1P1PNN2/R1QBKR2 w - - 5 18", "mv": "f4e5", "seconds": 0.982102699985262, "n": 20958, "d": 3, "error": null, "fallback": null}
+{"variant": "example-nocastling", "fen": "r4r2/pp5q/3pnk1p/RPp2p1P/3pPp2/3N1P2/1nP2N2/1B2BK2 b - - 0 28", "mv": "b2c4", "seconds": 0.9823684000002686, "n": 27173, "d": 5, "error": null, "fallback": null}

@@ -1,0 +1,18 @@
+pilot pinned EP key agrees with rebuilt key False
+anchor_ep pinned EP key agrees with rebuilt key True
+visits 2 search 59 draw -10
+visits 3 search -10 draw -10
+repetition, pinned en passant and low material stalemate passed
+random positions 11520 castles 1830
+3check b1b8 Outcome(termination=<Termination.VARIANT_LOSS: 9>, winner=True)
+kingofthehill d3e4 Outcome(termination=<Termination.VARIANT_LOSS: 9>, winner=True)
+atomic g1g8 Outcome(termination=<Termination.VARIANT_LOSS: 9>, winner=True)
+twofold and threefold distinguished
+mate and draw guards passed
+variant legal return and board restoration passed
+3check b1b8 Outcome(termination=<Termination.VARIANT_LOSS: 9>, winner=True)
+kingofthehill d3e4 Outcome(termination=<Termination.VARIANT_LOSS: 9>, winner=True)
+atomic g1g8 Outcome(termination=<Termination.VARIANT_LOSS: 9>, winner=True)
+twofold and threefold distinguished
+mate and draw guards passed
+variant legal return and board restoration passed

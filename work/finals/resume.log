@@ -1,0 +1,41 @@
+Stockfish 17.1
+start 10 pilot time10 10:26:07
+donestart  10 11 time10 sf2300 10:29:11
+1.0 checkmate 
+donestart  1112  0.0pilot  checkmatesf2300  10:31:20
+
+done start 1213  1.0pilot  checkmatetime10  10:32:32
+
+donestart 14 pilot 13 time10 10:34:20 1.0
+ checkmate 
+donestart  1415  0.5pilot  200-ply limitsf2300  10:37:38
+
+donestart  1516  0.0time10  checkmatesf2300  10:39:25
+
+donestart  1617  1.0pilot  checkmatetime10  10:40:31
+
+donestart  1718  0.5pilot  threefold repetitiontime10  10:42:48
+
+donestart  1819  0.0pilot  checkmatesf2600  
+10:44:23
+donestart 19  20 0.0 time10 sf2600 10:45:43
+checkmate 
+donestart  20 1.0 checkmate 
+21 pilot time10 10:46:59
+donestart  2122  1.0pilot  checkmatetime10  10:47:55
+
+done 22start  1.023  checkmatetime10  sf2600
+ 10:49:29
+done 23 0.0start 24 pilot sf2600 10:51:43
+ checkmate 
+done 24 0.0 checkmate start 
+25 pilot time10 10:52:55
+done 25 0.0 timeout (White) no move within 1.05s
+start 26 pilot time10 11:05:50
+done 26 0.5 threefold repetition 
+start 27 time10 sf2500 11:06:37
+done 27 0.0 checkmate 
+27 of 200, errors 3
+duel pilot 14 [5, 4, 5] 7.0
+control time10 7 [3, 0, 4] 3.0
+control pilot 6 [3, 0, 3] 3.0

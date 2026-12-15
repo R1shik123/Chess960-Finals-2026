@@ -1,0 +1,23 @@
+Stockfish 17.1
+start 1 pilot time10 10:18:28
+start 2 pilot time10 10:19:41
+start 3 pilot sf2500 10:19:45
+done 3 start 1.04  timeout (Black)time10  no move within 1.05ssf2500
+ 10:20:28
+donestart  15  0.0pilot  checkmatetime10  10:20:49
+
+done start4  61.0  pilotcheckmate  time10 10:21:36
+
+donestart  27  time100.0  sf2500timeout (Black)  10:21:46no move within 1.05s
+
+done 5 1.0 checkmate 
+start 8 pilot sf2500 10:22:21
+donestart 9  pilot7 0.0 checkmate 
+ time10 10:22:42
+done 8 1.0 checkmate 
+done 6 0.5 200-ply limit 
+done 9 0.0 checkmate 
+9 of 200, errors 2
+duel pilot 5 [1, 1, 3] 1.5
+control time10 2 [1, 0, 1] 1.0
+control pilot 2 [2, 0, 0] 2.0

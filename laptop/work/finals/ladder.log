@@ -1,0 +1,36 @@
+Stockfish 17.1 3190
+start sf2600 1 80 11:32:42
+sf2600 1 WDL 1 0 0 flags 0
+start sf2600 2 80 11:34:21
+sf2600 2 WDL 1 0 1 flags 0
+start sf2600 3 457 11:35:41
+sf2600 3 WDL 2 0 1 flags 0
+start sf2600 4 457 11:36:45
+sf2600 4 WDL 2 0 2 flags 0
+start sf2600 5 752 11:38:03
+sf2600 5 WDL 2 1 2 flags 0
+start sf2600 6 752 11:41:22
+sf2600 6 WDL 3 1 2 flags 0
+start sf2600 7 318 11:42:59
+sf2600 7 WDL 3 1 3 flags 0
+start sf2600 8 318 11:45:09
+sf2600 8 WDL 3 2 3 flags 0
+start sf2600 9 281 11:46:25
+sf2600 9 WDL 3 3 3 flags 0
+start sf2600 10 281 11:49:44
+sf2600 10 WDL 3 3 4 flags 0
+start sf2600 11 394 11:51:49
+sf2600 11 WDL 3 3 5 flags 0
+start sf2600 12 394 11:53:27
+sf2600 12 WDL 4 3 5 flags 0
+start sf2600 13 784 11:54:32
+sf2600 13 WDL 4 4 5 flags 0
+start sf2600 14 784 11:57:51
+sf2600 14 WDL 4 4 6 flags 0
+start sf2600 15 77 11:59:07
+sf2600 15 WDL 4 4 7 flags 0
+start sf2600 16 77 12:02:08
+sf2600 16 WDL 4 4 8 flags 0
+start sf2600 17 91 12:03:14
+sf2600 17 WDL 4 4 9 flags 0
+start sf2600 18 91 12:06:25

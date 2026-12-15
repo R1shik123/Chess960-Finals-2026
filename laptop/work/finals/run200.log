@@ -1,0 +1,338 @@
+Stockfish 17.1
+Concurrent controls and duels 2
+start 2 pilot time10 11:32:12
+start 1 pilot time10 11:32:12
+done 1 0.5 threefold repetition 
+start 3 pilot sf2500 11:33:29
+done 2 0.0 checkmate 
+start 4 time10 sf2500 11:34:25
+startdone 3 1.0 checkmate 
+ 5 pilot time10 11:34:40
+start 6done 4 1.0 checkmate 
+ pilot time10 11:35:31
+done 6 0.5 threefold repetition 
+start 7 time10 sf2500 11:36:10
+done 7 1.0 checkmate 
+start 8 pilot sf2500 11:37:34
+done 5 0.5 200-ply limit 
+start 9 pilot time10 11:37:56
+done 8 1.0 checkmate 
+start 10 pilot time10 11:38:26
+startdone 9 0.0 checkmate 
+ 11 time10 sf2300 11:40:18
+done 11 1.0 checkmate 
+start 12 pilot sf2300 11:41:20
+done start 13 pilot time10 11:41:43
+10 0.5 200-ply limit 
+done 12 1.0 checkmate 
+done 13 0.5 threefold repetition 
+13 of 200, errors 0
+duel pilot 7 [0, 5, 2] 2.5
+control time10 3 [3, 0, 0] 3.0
+control pilot 3 [3, 0, 0] 3.0
+Stockfish 17.1
+Concurrent controls and duels 12
+startstartstart   14 1816 time10 sf2300 pilotpilot 11:43:31
+start  17 time10pilotstart 11:43:31  time10 11:43:31
+ 
+time10 11:43:31
+20start time10 sf2600  15 pilot11:43:31start sf2300 11:43:31
+
+ 24 start 22 pilotstart 25 pilot time10 start pilot19start 2111:43:31  pilot sf2600 pilot time10  11:43:31
+time10
+sf2600 start 23 11:43:31
+  11:43:3111:43:31
+time10 sf2600
+ 11:43:31
+done 23 0.0 checkmate 
+start 26 pilot time10 11:44:26
+done 20 0.0 checkmate 
+start 27 time10 sf2500 11:44:31
+done 16 1.0 checkmate 
+start 28 pilot sf2500 11:44:37
+done 14 1.0 checkmate 
+start 29 pilot time10 11:44:54
+done 17 1.0 checkmate 
+start 30 pilot time10 11:45:02
+done 24 1.0 checkmate 
+start 31 pilot sf2500 11:45:14
+done 18 0.5 threefold repetition 
+start 32 time10 sf2500 11:45:19
+done 15 0.0 checkmate 
+start 33 pilot time10 11:45:33
+done 21 0.5 insufficient material 
+start 34 pilot time10 11:45:44
+done 28 1.0 checkmate 
+start 35 pilot sf2300 11:45:52
+start 36 time10 sf2300 11:45:52
+done 19 0.0 checkmate 
+done 25 1.0 checkmate 
+start 37 pilot time10 11:46:11
+done 27 1.0 checkmate 
+start 38 pilot time10 11:46:14
+done 31 0.0 checkmate 
+start 39 time10 sf2300 11:46:43
+done 22 0.5 200-ply limit 
+start 40 pilot sf2300 11:46:49
+done 32 0.0 checkmate 
+start 41 pilot time10 11:47:10
+done 26 1.0 checkmate 
+start 42 pilot time10 11:47:15
+start 43 time10 sf2600 11:47:30
+done 29 0.0 checkmate 
+start 44 pilot sf2600 11:47:31
+done 36 1.0 checkmate 
+done 39 1.0 checkmate 
+start 45 pilot time10 11:47:42
+start 46 pilot time10 11:48:01
+done 37 0.5 threefold repetition 
+start 47 pilot sf2600 11:48:15
+done 41 1.0 checkmate 
+done 35 0.0 checkmate 
+start 48 time10 sf2600 11:48:18
+done 30 0.5 200-ply limit 
+start 49 pilot time10 11:48:20
+done 44 0.0 checkmate 
+start 50 pilot time10 11:48:28
+start 51 pilot sf2500 11:48:29
+done 34 0.0 checkmate 
+done 40 1.0 checkmate start
+ 52 time10 sf2500 11:48:40
+done 43 1.0 checkmate 
+start 53 pilot time10 11:48:48
+done 33 0.5 200-ply limit 
+start 54 pilot time10 11:48:52
+done 42 0.0 checkmate 
+start 55 time10 sf2500 11:48:54
+done 48 0.0 checkmate 
+start 56 pilot sf2500 11:49:27
+done 38 0.5 200-ply limit 
+start 57 pilot time10 11:49:32
+done 45 1.0 checkmate 
+start 58 pilot time10 11:49:43
+done 55 0.0 checkmate 
+start 59 time10 sf2300 11:49:50
+start 60 pilot sf2300 11:50:10
+done 47 0.0 checkmate 
+done 53 0.0 checkmate 
+start 61 pilot time10 11:50:22
+done 50 0.0 checkmate 
+start 62 pilot time10 11:50:34
+done 54 0.0 checkmate 
+start 63 pilot sf2300 11:50:42
+done 46 1.0 checkmate 
+start 64 time10 sf2300 11:50:55
+done 51 0.0 checkmate 
+start 65 pilot time10 11:50:59
+done 59 1.0 checkmate 
+start 66 pilot time10 11:51:00
+start 67 pilot sf2600 11:51:15
+done 60 1.0 checkmate 
+start 68 time10 sf2600 11:51:21
+done 49 0.0 checkmate 
+done 52 1.0 checkmate 
+start 69 pilot time10 11:51:32
+done 63 0.0 checkmate 
+start 70 pilot time10 11:51:48
+start 71 time10 sf2600 11:51:52
+done 64 1.0 checkmate 
+start 72 pilot sf2600 11:51:55
+done 56 0.0 checkmate 
+done 57 1.0 checkmate 
+start 73 pilot time10 11:52:25
+done 66 0.0 checkmate 
+start 74 pilot time10 11:52:31
+done 67 0.0 checkmate 
+start 75 time10 sf2500 11:52:37
+done 61 1.0 checkmate 
+start 76 pilot sf2500 11:52:43
+done 58 0.5 50-move rule 
+start 77 pilot time10 11:52:59
+done 72 1.0 checkmate 
+start 78 pilot time10 11:53:01
+donestart 79 pilot sf2500 11:53:24
+ 65 0.0 checkmate 
+done 70 1.0 checkmate 
+start 80 time10 sf2500 11:53:38
+done 76 1.0 checkmate 
+start 81 pilot time10 11:53:43
+done start62  820.5  pilot200-ply limit  time10 11:53:52
+
+start 83 pilot sf2300 11:54:04
+done 75 1.0 checkmate 
+done 71 0.0 checkmate 
+start 84 time10 sf2300 11:54:24
+done 69 1.0 checkmate 
+start 85 pilot time10 11:54:25
+done 68 0.0 checkmate 
+start 86 pilot time10 11:54:31
+start 87 time10 sf2300 11:54:40
+done 79 1.0 checkmate 
+done 77 0.0 checkmate 
+start 88 pilot sf2300 11:54:43
+start 89 pilot time10 11:54:47
+done 78 0.0 checkmate 
+done 73 1.0 checkmate 
+start 90 pilot time10 11:54:52
+done 74 start 91 time10 sf2600 11:54:58
+0.5 threefold repetition 
+done 83 1.0 checkmate 
+start 92 pilot sf2600 11:55:24
+done 84 1.0 checkmate 
+start 93 pilot time10 11:55:30
+start 94 pilot time10 11:55:33
+done 87 1.0 checkmate 
+done 88 1.0 checkmate 
+start 95 pilot sf2600 11:55:54
+done 91 1.0 checkmate 
+start 96 time10 sf2600 11:55:56
+donestart 97 pilot time10 11:56:01
+ 82 0.0 checkmate 
+done 92 1.0 checkmate 
+start 98 pilot time10 11:56:14
+done 85 1.0 checkmate 
+start 99 pilot sf2500 11:56:28
+donestart 100 time10 sf2500 11:56:39
+ 89 1.0 checkmate 
+startdone  10186  pilot1.0  time10checkmate  11:56:42
+
+done 95 1.0 checkmate 
+start 102 pilot time10 11:56:51
+done 81 0.0 checkmate 
+start 103 time10 sf2500 11:56:52
+start 104 pilot sf2500 11:56:57
+done 94 1.0 checkmate 
+done 80 0.5 200-ply limit 
+start 105 pilot time10 11:56:57
+done 96 0.0 checkmate 
+start 106 pilot time10 11:57:37
+start 107 time10 sf2300 11:57:46
+done 93 0.0 checkmate 
+done 104 1.0 checkmate 
+start 108 pilot sf2300 11:57:54
+startdone  10999  pilot1.0  time10checkmate  11:57:55
+
+done 90 0.5 threefold repetition 
+start 110 pilot time10 11:58:01
+done 103 1.0 checkmate 
+start 111 pilot sf2300 11:58:06
+done 105 0.0 checkmate 
+start 112 time10 sf2300 11:58:12
+done 98 0.0 checkmate 
+start 113 pilot time10 11:58:46
+done 108 1.0 checkmate 
+start 114 pilot time10 11:58:57
+done 102 1.0 checkmate 
+start 115 pilot sf2600 11:59:15
+done 97 0.5 200-ply limit 
+start 116 time10 sf2600 11:59:20
+done 112 1.0 checkmate 
+start 117 pilot time10 11:59:27
+done 101 1.0 checkmate 
+start 118 pilot time10 11:59:28
+start 119 time10 sf2600 11:59:35
+done 110 0.0 checkmate 
+done 113 1.0 checkmate 
+start 120 pilot sf2600 11:59:59
+done 100 0.5 200-ply limit 
+start 121 pilot time10 12:00:02
+done 106 0.0 checkmate 
+start 122 pilot time10 12:00:04
+done 111 1.0 checkmate 
+start 123 time10 sf2500 12:00:20
+done 120 1.0 checkmate 
+start 124 pilot sf2500 12:00:42
+done 107 0.0 checkmate 
+start 125 pilot time10 12:01:03
+start 126 pilot time10 12:01:05
+done 115 0.5 stalemate 
+start 127 pilot sf2500 12:01:13
+done 109 0.5 200-ply limit 
+done 118 1.0 checkmate 
+start 128 time10 sf2500 12:01:29
+done 123 1.0 checkmate 
+start 129 pilot time10 12:01:34
+done 114 1.0 checkmate 
+start 130 pilot time10 12:01:40
+done 124 1.0 checkmate 
+start 131 pilot sf2300 12:01:54
+start 132 time10 sf2300 12:01:56
+done 122 1.0 checkmate 
+start 133 pilot time10 12:02:06
+done 116 0.0 checkmate 
+startdone  134119  pilot0.0  time10checkmate  12:02:07
+
+done 127 1.0 checkmate 
+start 135 time10 sf2300 12:02:07
+done 121 0.0 checkmate 
+start 136 pilot sf2300 12:02:21
+start 137 pilot time10 12:02:46
+done 135 1.0 checkmate 
+done 117 0.5 200-ply limit 
+start 138 pilot time10 12:02:46
+done 125 0.0 checkmate 
+start 139 time10 sf2600 12:02:47
+done 130 1.0 checkmate 
+start 140 pilot sf2600 12:02:50
+done 129 0.0 checkmate 
+start 141 pilot time10 12:02:53
+done 136 1.0 checkmate 
+start 142 pilot time10 12:03:13
+done 126 1.0 checkmate 
+start 143 pilot sf2600 12:03:31
+done 134 0.0 checkmate 
+start 144 time10 sf2600 12:04:04
+done 139 1.0 checkmate 
+start 145 pilot time10 12:04:37
+done 142 0.0 checkmate 
+start 146 pilot time10 12:04:44
+done 128 0.5 200-ply limit 
+start 147 pilot sf2500 12:04:48
+start 148 time10 sf2500 12:04:50
+done 137 0.0 checkmate 
+done 132 0.0 checkmate 
+start 149 pilot time10 12:04:52
+start 150 pilot time10 12:04:59
+done 133 0.0 checkmate 
+start 151 time10 sf2500 12:05:14
+done 131 0.5 200-ply limit 
+done 143 1.0 checkmate 
+start 152 pilot sf2500 12:05:29
+done 147 1.0 checkmate 
+start 153 pilot time10 12:05:45
+done 140 0.5 insufficient material 
+start 154 pilot time10 12:05:47
+done 145 1.0 checkmate start 155
+ time10 sf2300 12:06:00
+done 144 0.0 checkmate 
+start 156 pilot sf2300 12:06:01
+done 138 0.5 200-ply limit 
+start 157 pilot time10 12:06:04
+done 149 1.0 checkmatestart 158 pilot time10 12:06:09
+ 
+start 159 pilot sf2300 12:06:11
+done 141 0.5 200-ply limit 
+done 146 1.0 checkmate 
+start 160 time10 sf2300 12:06:48
+start 161 pilot time10 12:06:50
+done 151 0.5 threefold repetition 
+done 153 1.0 checkmate 
+start 162 pilot time10 12:07:00
+done 159 1.0 checkmate 
+start 163 pilot sf2600 12:07:01
+start 164 time10 sf2600 12:07:04
+done 150 0.0 checkmate 
+start 165 pilot time10 12:07:43
+done 158 1.0 checkmate 
+start 166 pilot time10 12:07:56
+done 155 1.0 checkmate 
+start 167 time10 sf2600 12:08:12
+done 148 0.5 200-ply limit 
+start 168 pilot sf2600 12:08:14
+done 156 0.0 checkmate 
+done 164 1.0 checkmate 
+start 169 pilot time10 12:08:21
+start 170 pilot time10 12:08:39
+done 161 1.0 checkmate 
+done 152 0.5 200-ply limit 
+start 171 time10 sf2500 12:08:48

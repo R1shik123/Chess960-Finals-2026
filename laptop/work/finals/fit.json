@@ -1,0 +1,81 @@
+{
+  "build": "a8f81058c48b2ddb2e92c7f91a750f33eed84a438000a7da8bbafe59cbd97c7d",
+  "train": {
+    "rows": 6053,
+    "starts": 119,
+    "baseline": 140.1869492061679,
+    "proposal": 136.73530376192608,
+    "mae": [
+      191.9440247129579,
+      187.92303444252033
+    ]
+  },
+  "validation": {
+    "rows": 913,
+    "starts": 24,
+    "baseline": 142.6781385337786,
+    "proposal": 138.45278271588356,
+    "mae": [
+      193.28921366585283,
+      188.57921907408982
+    ]
+  },
+  "features": {
+    "MOB_MG[N]": [
+      6,
+      5,
+      4631
+    ],
+    "MOB_MG[B]": [
+      7,
+      5,
+      4901
+    ],
+    "MOB_MG[R]": [
+      5,
+      7,
+      5488
+    ],
+    "MOB_MG[Q]": [
+      5,
+      3,
+      4187
+    ],
+    "UNDEVELOPED_MG": [
+      -9,
+      -7,
+      3086
+    ],
+    "SHELTER_PAWN_MG": [
+      6,
+      2,
+      4013
+    ],
+    "SHELTER_OPEN_MG": [
+      -16,
+      -13,
+      2909
+    ],
+    "TEMPO": [
+      7,
+      13,
+      6962
+    ],
+    "HANGING": [
+      28,
+      18,
+      2520
+    ],
+    "THREAT_MINOR": [
+      29,
+      25,
+      365
+    ],
+    "THREAT_MAJOR": [
+      29,
+      30,
+      93
+    ]
+  },
+  "excluded_layouts": "ladder, paired SF controls, example trial, bench"
+}

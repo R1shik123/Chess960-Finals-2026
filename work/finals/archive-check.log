@@ -1,0 +1,17 @@
+14 of 200, errors 2
+duel pilot 8 [3, 2, 3] 4.0
+control time10 3 [1, 0, 2] 1.0
+control pilot 3 [3, 0, 0] 3.0
+pilot 84 changed 0 better/worse 0 0 mean capped delta 0 mean depth 5.36
+calibrated 84 changed 23 better/worse 11 12 mean capped delta -0.4 mean depth 5.37
+anchor_ep 84 changed 3 better/worse 2 1 mean capped delta 0.5 mean depth 5.31
+protect 84 changed 1 better/worse 1 0 mean capped delta 0.9 mean depth 5.33
+history 84 changed 2 better/worse 2 0 mean capped delta 1.4 mean depth 5.33
+3check b1b8 Outcome(termination=<Termination.VARIANT_LOSS: 9>, winner=True)
+kingofthehill d3e4 Outcome(termination=<Termination.VARIANT_LOSS: 9>, winner=True)
+atomic g1g8 Outcome(termination=<Termination.VARIANT_LOSS: 9>, winner=True)
+twofold and threefold distinguished
+mate and draw guards passed
+variant legal return and board restoration passed
+Archive referee smoke test passed
+Verified all 111 file hashes

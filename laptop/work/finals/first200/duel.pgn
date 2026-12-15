@@ -1,0 +1,104 @@
+[Event "tools/match.py"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "pilot"]
+[Black "time10"]
+[Result "1/2-1/2"]
+[FEN "nqnrbkrb/pppppppp/8/8/8/8/PPPPPPPP/NQNRBKRB w KQkq - 0 1"]
+[SetUp "1"]
+[Variant "Chess960"]
+[Termination "threefold repetition"]
+[Chess960Position "27"]
+
+1. d4 d5 2. Nd3 g5 3. Nb3 Nd6 4. c3 Nb6 5. g4 e6 6. Nbc5 Nbc4 7. b3 b6 8. bxc4 bxc5 9. Nxc5 Qxb1 10. Rxb1 dxc4 11. Bf3 Bf6 12. Bd2 a5 13. a4 h6 14. e4 Bc6 15. Kg2 Be7 16. h4 gxh4 17. Bxh6+ Ke8 18. Kh3 e5 19. d5 Nc8 20. Be3 Bxc5 21. Bxc5 Bxa4 22. Rb7 Nd6 23. Rxc7 Bc2 24. Bxd6 Rxd6 25. Rxc4 Rh8 26. Rc8+ Rd8 27. Rc6 Ke7 28. g5 Rd6 29. Rxd6 Kxd6 30. g6 fxg6 31. Rxg6+ Kc7 32. Re6 a4 33. Rxe5 a3 34. Re7+ Kb6 35. Re6+ Kb7 36. Re7+ Kb6 37. Re6+ Kb7 38. Re7+ Kb6 1/2-1/2
+
+[Event "tools/match.py"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "time10"]
+[Black "pilot"]
+[Result "1-0"]
+[FEN "nqnrbkrb/pppppppp/8/8/8/8/PPPPPPPP/NQNRBKRB w KQkq - 0 1"]
+[SetUp "1"]
+[Variant "Chess960"]
+[Termination "checkmate"]
+[Chess960Position "27"]
+
+1. d4 d5 2. Nab3 Nab6 3. Nd3 Nd6 4. Qc1 g5 5. g4 Ndc4 6. Ndc5 Qc8 7. Rg3 f6 8. Na5 Nd6 9. c4 c6 10. cxd5 Nxd5 11. Bxd5 cxd5 12. Ncxb7 Nxb7 13. Qxc8 Rxc8 14. Nxb7 Rb8 15. Nc5 Rxb2 16. Rd2 Rb1 17. Rb3 Rc1 18. Rdb2 h5 19. gxh5 Bxh5 20. Rb8+ Kg7 21. Rxg8+ Kxg8 22. Rb8+ Kg7 23. Ne6+ Kh7 24. Rb7 Rc2 25. Rxe7+ Kh6 26. f3 Rxa2 27. Rd7 Ra1 28. Kf2 Rd1 29. Rxa7 Bg6 30. Bc3 Rc1 31. Bb4 Rh1 32. Bd6 f5 33. f4 g4 34. Kg3 Re1 35. Ra2 Bf6 36. Be5 Bf7 37. Ra6 Bxe5 38. dxe5 Bxe6 39. Rxe6+ Kh5 40. Rf6 Rg1+ 41. Kf2 Rh1 42. Rxf5+ Kh6 43. Kg3 Rg1+ 44. Kh4 Rg2 45. e3 Rxh2+ 46. Kxg4 Re2 47. Kf3 Re1 48. Kf2 Rc1 49. e6 Kg7 50. Kf3 Rc4 51. Rxd5 Kf6 52. f5 Rc1 53. e4 Rf1+ 54. Ke2 Rh1 55. e5+ Kxf5 56. e7 Ke4 57. e8=Q Rh2+ 58. Kf1 Kxd5 59. Qf7+ Kc5 60. e6 Rd2 61. e7 Rd1+ 62. Ke2 Rd7 63. Qf2+ Kb4 64. Qb6+ Kc3 65. e8=Q Rd2+ 66. Ke1 Rd1+ 67. Kxd1 Kc4 68. Qe4+ Kc3 69. Qbb4# 1-0
+
+[Event "tools/match.py"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "pilot"]
+[Black "time10"]
+[Result "1/2-1/2"]
+[FEN "nnrqkbbr/pppppppp/8/8/8/8/PPPPPPPP/NNRQKBBR w KQkq - 0 1"]
+[SetUp "1"]
+[Variant "Chess960"]
+[Termination "200-ply limit"]
+[Chess960Position "62"]
+
+1. c4 c5 2. Nc3 Nc6 3. e3 Nb6 4. Nb3 e6 5. h4 d6 6. h5 a5 7. d3 h6 8. g3 Bh7 9. f4 Be7 10. a3 Bf6 11. Qe2 O-O 12. Nd2 d5 13. cxd5 Nxd5 14. Nde4 Bxc3+ 15. Nxc3 Nxc3 16. Rxc3 Qe7 17. Qc2 e5 18. Qd1 Rcd8 19. Rh4 e4 20. d4 cxd4 21. exd4 Qd6 22. d5 Qxd5 23. Qxd5 Rxd5 24. Rc5 Rd6 25. Be2 Rfd8 26. Rb5 a4 27. Rxb7 Nd4 28. Bxd4 Rxd4 29. Kf2 Rd2 30. g4 f5 31. Ke3 Kh8 32. Bf1 Rc2 33. Be2 Kg8 34. Bb5 Rg2 35. Bd7 Rg3+ 36. Ke2 Rg2+ 37. Kf1 Rc2 38. Ke1 Rg2 39. gxf5 Kh8 40. Rh3 Rf8 41. Re3 Bxf5 42. Bxa4 Rg4 43. Bd7 Rxf4 44. a4 Rh4 45. Bxf5 Rxf5 46. Re7 Rhxh5 47. R3xe4 Rh1+ 48. Kd2 Ra1 49. Rh4 Ra2 50. Rb4 h5 51. Kc2 Ra1 52. Rb5 Rf2+ 53. Kd3 Rxa4 54. Rxh5+ Kg8 55. Rg5 Rf7 56. Rxf7 Kxf7 57. Rb5 Rh4 58. b4 g5 59. Rxg5 Rxb4 60. Kc3 Re4 61. Rb5 Ke6 62. Kd3 Rg4 63. Ke3 Kd6 64. Kf3 Rg1 65. Rh5 Ke6 66. Ra5 Rb1 67. Kf4 Rb4+ 68. Kg5 Rb3 69. Kg6 Rg3+ 70. Kh7 Rg4 71. Kh6 Kd6 72. Rh5 Kc6 73. Rf5 Kb6 74. Rd5 Kc6 75. Re5 Kd6 76. Ra5 Kc6 77. Kh7 Kb6 78. Rh5 Rg1 79. Kh6 Rg4 80. Re5 Kc6 81. Kh7 Kd6 82. Rb5 Ke6 83. Kh6 Rh4+ 84. Kg5 Rd4 85. Rb7 Ke5 86. Kg6 Ke4 87. Rb5 Rc4 88. Rb3 Kd4 89. Ra3 Rc5 90. Kf7 Ke4 91. Rg3 Kf4 92. Rg8 Ke3 93. Ke7 Rc4 94. Kd6 Rd4+ 95. Kc5 Rh4 96. Rg5 Re4 97. Rd5 Rf4 98. Re5+ Kd3 99. Kd6 Rf2 100. Ke6 Kc4 1/2-1/2
+
+[Event "tools/match.py"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "time10"]
+[Black "pilot"]
+[Result "1/2-1/2"]
+[FEN "nnrqkbbr/pppppppp/8/8/8/8/PPPPPPPP/NNRQKBBR w KQkq - 0 1"]
+[SetUp "1"]
+[Variant "Chess960"]
+[Termination "threefold repetition"]
+[Chess960Position "62"]
+
+1. f4 Nc6 2. d4 e6 3. c4 Nb6 4. e4 Nb4 5. Nc3 c5 6. dxc5 Bxc5 7. Bxc5 Rxc5 8. Qd4 Qc7 9. Nb3 Rh5 10. Qxg7 Qxf4 11. Qxh8 Rg5 12. c5 Qe3+ 13. Kd1 Nd3 14. cxb6 Rxg2 15. Be2 Rxe2 16. Qxg8+ Ke7 17. Nxe2 Nf2+ 18. Ke1 Nd3+ 19. Kd1 Nf2+ 20. Ke1 Nd3+ 21. Kd1 1/2-1/2
+
+[Event "tools/match.py"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "pilot"]
+[Black "time10"]
+[Result "0-1"]
+[FEN "rnbkqbrn/pppppppp/8/8/8/8/PPPPPPPP/RNBKQBRN w KQkq - 0 1"]
+[SetUp "1"]
+[Variant "Chess960"]
+[Termination "checkmate"]
+[Chess960Position "630"]
+
+1. e3 d5 2. Ng3 Ng6 3. Nc3 e6 4. Be2 Be7 5. d4 f5 6. f4 Nc6 7. a3 b6 8. b4 Bb7 9. Qd2 a6 10. O-O Qd7 11. Bb2 O-O 12. Nh5 Na7 13. g3 Nh8 14. g4 g6 15. Ng3 Nf7 16. gxf5 exf5 17. Bf3 Rfe8 18. Bg2 h5 19. Nge2 Nb5 20. Rab1 Bf8 21. Rf2 h4 22. Re1 Nh6 23. h3 Nf7 24. Bf3 Qe6 25. Rg2 Nfd6 26. Bh5 Nc4 27. Qc1 Bg7 28. Nxb5 axb5 29. Bxg6 Nxe3 30. Nc3 Nxg2 31. Rxe6 Rxe6 32. Bxf5 Re1+ 33. Kxg2 Rxc1 34. Bxc1 c6 35. Be6+ Kf8 36. Ne2 Bc8 37. Bxc8 Rxc8 38. Kf2 Ke7 39. Kf3 Re8 40. Bd2 Ke6 41. Kg4 Kf7 42. Ng1 Bxd4 43. Nf3 Bf6 44. Be1 Re2 45. Bxh4 Bxh4 46. Nxh4 Rxc2 47. Nf5 Rg2+ 48. Kh4 Kf6 49. Nd4 c5 50. Nxb5 Kf5 51. bxc5 bxc5 52. a4 d4 53. Kh5 d3 54. Nc3 d2 55. Kh4 Kxf4 56. a5 Rg7 57. Kh5 Rh7+ 58. Kg6 Rxh3 59. Nd1 Ra3 60. Kf7 Rxa5 61. Nc3 Ra3 62. Nd1 Ra1 63. Nc3 Rc1 64. Nd5+ Kf3 65. Ne7 d1=Q 66. Ke6 Qb3+ 67. Kf6 Re1 68. Ng6 Qe6+ 69. Kg7 Rg1 70. Kf8 Qf6+ 71. Ke8 Rxg6 72. Kd7 Qf7+ 73. Kd8 Rg8# 0-1
+
+[Event "tools/match.py"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "time10"]
+[Black "pilot"]
+[Result "1/2-1/2"]
+[FEN "rnbkqbrn/pppppppp/8/8/8/8/PPPPPPPP/RNBKQBRN w KQkq - 0 1"]
+[SetUp "1"]
+[Variant "Chess960"]
+[Termination "200-ply limit"]
+[Chess960Position "630"]
+
+1. Ng3 Ng6 2. d4 e6 3. Nc3 d5 4. e4 Nc6 5. exd5 Nxd4 6. Be3 e5 7. O-O-O Bd7 8. Qd2 O-O-O 9. Bxd4 exd4 10. Qxd4 Kb8 11. Bd3 Qe5 12. Bxg6 Qxd4 13. Rxd4 hxg6 14. Re1 Rh8 15. h4 f5 16. a4 Bc5 17. Rf4 a5 18. Nf1 Rxh4 19. Rxh4 Bxf2 20. Rhe4 fxe4 21. Rxe4 Bc5 22. Nd2 Bf5 23. Re2 Bd4 24. Nb3 Bxc3 25. bxc3 Rxd5 26. c4 Rd7 27. Nxa5 Rd4 28. Rd2 Rg4 29. Kb2 Be4 30. c5 Rxg2 31. Rxg2 Bxg2 32. Nc4 g5 33. Ne3 Bf3 34. Kc3 g4 35. Nf5 Ka7 36. Ng3 Bc6 37. Kb4 g5 38. a5 Be8 39. Ne2 Bg6 40. c3 Bd3 41. Ng3 Ka6 42. c4 Bb1 43. Ne2 Bg6 44. Ng3 Bh7 45. Ne2 Be4 46. Ng3 Bg6 47. Ka4 Bc2+ 48. Kb4 Ka7 49. Kc3 Bg6 50. Kb3 Be8 51. Kc3 Ka6 52. Kb4 Bd7 53. Ne4 c6 54. Ng3 Be6 55. Nf1 Bf5 56. Ng3 Bh7 57. Ne2 Bd3 58. Ng3 Bg6 59. Ne2 Ka7 60. Kc3 Bf7 61. Ng3 Be8 62. Kb4 Bg6 63. Kc3 Ka6 64. Kb4 Bd3 65. Kc3 Bh7 66. Kb4 Bc2 67. Kc3 Ba4 68. Kb4 Bd1 69. Nf5 Bc2 70. Ng3 Bb1 71. Nh5 Ka7 72. Kc3 Kb8 73. Kd4 Ka8 74. Ng3 Ka7 75. Kc3 Bh7 76. Nh5 Kb8 77. Kd4 Bg8 78. Ng3 Bf7 79. Kd3 Kc7 80. Ke4 Be6 81. Ke5 Kd7 82. Kf6 Bxc4 83. Nh5 Bb3 84. Ng3 Bd1 85. Nf1 Be2 86. Ng3 Bf3 87. Nf1 Be4 88. Ng3 Bb1 89. Nh5 Ba2 90. Ng3 Bb3 91. Nh5 Bd1 92. Ng3 Ba4 93. Nh5 g3 94. Nxg3 g4 95. Kf5 Bd1 96. Nf1 Be2 97. Ne3 g3 98. Kf4 Ke6 99. Kxg3 Bd3 100. Kf4 Kf6 1/2-1/2
+
+[Event "tools/match.py"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "pilot"]
+[Black "time10"]
+[Result "1/2-1/2"]
+[FEN "rknnqrbb/pppppppp/8/8/8/8/PPPPPPPP/RKNNQRBB w KQkq - 0 1"]
+[SetUp "1"]
+[Variant "Chess960"]
+[Termination "threefold repetition"]
+[Chess960Position "751"]
+
+1. f4 f5 2. d3 d5 3. Nc3 g5 4. fxg5 d4 5. Nd1 e5 6. e3 Ne6 7. exd4 Nxd4 8. Nb3 Nd6 9. Nxd4 exd4 10. Qxe8+ Rxe8 11. g3 Bg7 12. Bf3 Bf7 13. Bf2 O-O-O 14. b3 c5 15. Be1 Nb5 16. g4 f4 17. a4 Nc3+ 18. Nxc3 dxc3 19. Bh4 Bg6 20. a5 Kc7 21. a6 b6 22. Bf2 Bxd3 23. cxd3 Rxd3 24. Bd1 Rxd1+ 25. Rxd1 c2+ 26. Kxc2 Bxa1 27. Bxc5 bxc5 28. Rxa1 Kb6 29. Ra4 Re2+ 30. Kd3 Re3+ 31. Kd2 Rxb3 32. Rxf4 Rb2+ 33. Kd3 Rxh2 34. Kc4 Rc2+ 35. Kb3 Rg2 36. Kc4 Rg1 37. g6 Rc1+ 38. Kd3 hxg6 39. Rf6+ Kb5 40. Rxg6 c4+ 41. Kd2 Rg1 42. g5 Rg3 43. Kc2 Rg2+ 44. Kc3 Rg3+ 45. Kc2 Rg2+ 46. Kc3 Rg3+ 47. Kc2 1/2-1/2
