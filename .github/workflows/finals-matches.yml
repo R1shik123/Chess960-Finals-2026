@@ -1,0 +1,74 @@
+name: Finals mirrored matches
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: finals-mirrored-matches
+  cancel-in-progress: false
+jobs:
+  duel:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            work/finals
+            work/YSL-TWIZZY-IITB-CHESSBOT-EDITION
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --no-cache-dir chess==1.11.2
+      - name: Play four mirrored pairs
+        run: python -u runner-matches.py duel ${{ matrix.shard }}
+        working-directory: work/finals
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: finals-duel-${{ matrix.shard }}
+          path: work/finals/runner-match-results/game-*.json
+          if-no-files-found: error
+          retention-days: 1
+  stockfish:
+    needs: duel
+    if: github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 62
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            work/finals
+            work/YSL-TWIZZY-IITB-CHESSBOT-EDITION
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Install pinned test opponent
+        run: |
+          python -m pip install --no-cache-dir chess==1.11.2
+          mkdir -p work/sf-audit/stockfish "$RUNNER_TEMP/sf"
+          curl --fail --silent --show-error --location --retry 2 https://github.com/official-stockfish/Stockfish/releases/download/sf_17.1/stockfish-ubuntu-x86-64-avx2.tar -o "$RUNNER_TEMP/sf.tar"
+          tar -xf "$RUNNER_TEMP/sf.tar" -C "$RUNNER_TEMP/sf"
+          install -m 0755 "$RUNNER_TEMP/sf/stockfish/stockfish-ubuntu-x86-64-avx2" work/sf-audit/stockfish/stockfish.exe
+      - name: Play both bots across matched starts and colours
+        run: python -u runner-matches.py stockfish ${{ matrix.shard }}
+        working-directory: work/finals
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: finals-stockfish-${{ matrix.shard }}
+          path: work/finals/runner-match-results/game-*.json
+          if-no-files-found: error
+          retention-days: 2
