@@ -9,12 +9,11 @@ jobs:
   pair:
     if: github.event.repository.private == false && github.repository == 'R1shik123/Chess960-Finals-2026'
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 12
     strategy:
       fail-fast: false
       matrix:
-        peer: [parent]
-        lane: [0,1,2,3,4]
+        lane: [0,1]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,35 +28,32 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14.11'
-      - run: python -m pip install chess==1.11.2
+      - run: python -m pip install chess==1.11.2 psutil
       - name: Verify regression input
         env:
-          BUILD: ${{ secrets.PANEL_IN_ENTRY1 }}
+          BUILD: ${{ secrets.EINPUT_97AC }}
         run: |
           umask 077
           printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
-          echo "22ae6d1e167d292738a7ec1dc19485e4bd23f1570dd09d773c9543de6d1756bc  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          echo "ffcffb1d3fd3654d73637a83944ef4874d4e21bdaa28966c26401022e114258c  $RUNNER_TEMP/check.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/check.zip"
-      - name: Paired one-second regression against repository baseline
+      - name: Verify variant handling and timing on repository derivatives
         run: |
-          cp work/finals/time10.py work/time10.py
-          for name in candidate parent; do
-            cp work/time10.py "work/$name.py"
-            patch -s "work/$name.py" < "$name.patch" > "$RUNNER_TEMP/$name" 2>&1
-          done
           mkdir -p results
-          python work/entry_probe.py ${{ matrix.lane }} > "$RUNNER_TEMP/entry" 2>&1
-          for spec in "main 40" "repeat 10"; do
-            set -- $spec
-            python tools/paired.py mate-entry1-${{ matrix.peer }}-$1 work/candidate.py work/${{ matrix.peer }}.py development --offset 40 --pairs "$2" --lanes 5 --lane ${{ matrix.lane }} --until 2026-12-16T05:35:00+00:00 --execute >> "$RUNNER_TEMP/run.log" 2>&1
+          for name in mate-a2.py mate_cold.py; do
+            cp work/finals/time10.py "work/$name"
+            patch -s "work/$name" < "$name.patch" > "$RUNNER_TEMP/patch" 2>&1
           done
+          python work/build_variants.py > "$RUNNER_TEMP/setup" 2>&1
+          cp work/variants.json results/
+          python work/probe_ci.py ${{ matrix.lane }} > "$RUNNER_TEMP/probes" 2>&1
       - if: always()
         env:
-          OUT_KEY: ${{ secrets.PANEL_OUT_ENTRY1 }}
+          OUT_KEY: ${{ secrets.EOUTPUT_97AC }}
         run: tar -czf - results | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -out report.enc
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: report-${{ matrix.peer }}-${{ matrix.lane }}
+          name: report-${{ matrix.lane }}
           path: report.enc
           retention-days: 1
