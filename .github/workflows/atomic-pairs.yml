@@ -9,12 +9,11 @@ jobs:
   pair:
     if: github.event.repository.private == false && github.repository == 'R1shik123/Chess960-Finals-2026'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
-        match: [candidate-time10, candidate-parent]
-        index: [0,1,2,3]
+        lane: [0,1,2,3,4]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,34 +23,34 @@ jobs:
         with:
           repository: amritas191106/chessbot-league-finals
           ref: f7d98de48890b5412172a1eb212e1f668ab33b6f
-          path: kit
+          path: finals-kit
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.14.11'
       - run: python -m pip install chess==1.11.2
-      - name: Verify local build
+      - name: Verify regression input
         env:
-          BUILD: ${{ secrets.PAIR_CHECK_DF77 }}
-          REF: ${{ secrets.PAIR_REF_6C94 }}
+          BUILD: ${{ secrets.TEST_INPUT_DF77 }}
         run: |
           umask 077
           printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
-          echo "7b06b738bb68dffae244f08589239c52fe6bab224eb4e8ffe6e13d9d0a187c28  $RUNNER_TEMP/check.zip" | sha256sum -c -
-          unzip -q "$RUNNER_TEMP/check.zip" -d "$RUNNER_TEMP/build"
-          printf '%s' "$REF" | base64 -d | gzip -d > "$RUNNER_TEMP/build/parent.py"
-          echo "6c941c82ae438a14f961db2e8e60009dedde4ae2c68c5fa09ccb3e075da76cdb  $RUNNER_TEMP/build/parent.py" | sha256sum -c -
+          echo "a3660b028479c999359fc2fe05c2c9bb0f38e7730ff866399b36e264c0379498  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/check.zip"
+      - name: Paired one-second regression against repository baseline
+        run: |
           python -V
-      - run: python atomic_pairs.py ${{ matrix.match }} ${{ matrix.index }} "$RUNNER_TEMP/build/bot.py" 2>"$RUNNER_TEMP/errors"
-        env:
-          KIT: ${{ github.workspace }}/kit
+          for spec in "main 40" "repeat 10"; do
+            set -- $spec
+            python tools/paired.py mate-ci-$1 work/mate-a2.py work/finals/time10.py development --offset 40 --pairs "$2" --lanes 5 --lane ${{ matrix.lane }} --until 2026-12-16T05:35:00+00:00 --execute >> "$RUNNER_TEMP/run.log" 2>&1
+          done
       - if: always()
         env:
-          OUT_KEY: ${{ secrets.PAIR_OUT_DF77 }}
-        run: openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -in games.jsonl -out games.enc
+          OUT_KEY: ${{ secrets.TEST_OUTPUT_DF77 }}
+        run: tar -czf - results | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -out report.enc
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: games-${{ matrix.match }}-${{ matrix.index }}
-          path: games.enc
+          name: report-${{ matrix.lane }}
+          path: report.enc
           retention-days: 1
