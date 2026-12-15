@@ -220,3 +220,54 @@ done 218 615 0.5 insufficient material
 done 221 619 0.0 checkmate 
 done 214 579 0.5 200-ply limit 
 done 222 619 1.0 checkmate 
+done 224 632 0.0 checkmate 
+done 229 651 1.0 checkmate 
+done 223 632 1.0 checkmate 
+done 228 641 0.5 threefold repetition 
+done 230 651 1.0 checkmate 
+done 225 635 1.0 checkmate 
+done 220 618 0.5 200-ply limit 
+done 226 635 0.5 50-move rule 
+done 239 676 0.0 checkmate 
+done 236 662 0.0 checkmate 
+done 227 641 0.5 200-ply limit 
+done 233 656 0.0 checkmate 
+done 237 669 1.0 checkmate 
+done 240 676 0.5 threefold repetition 
+done 241 681 0.0 checkmate 
+done 238 669 1.0 checkmate 
+done 231 652 0.5 threefold repetition 
+done 242 681 1.0 checkmate 
+done 243 686 0.5 threefold repetition 
+done 232 652 0.5 200-ply limit 
+done 234 656 0.5 insufficient material 
+done 235 662 0.5 200-ply limit 
+done 247 688 0.5 threefold repetition 
+done 246 687 1.0 checkmate 
+done 244 686 1.0 checkmate 
+done 248 688 0.0 checkmate 
+done 245 687 0.5 200-ply limit 
+done 257 731 1.0 checkmate 
+done 251 701 1.0 checkmate 
+done 252 701 1.0 checkmate 
+done 256 706 1.0 checkmate 
+done 249 698 0.5 200-ply limit 
+done 261 739 0.5 threefold repetition 
+done 255 706 0.0 checkmate 
+done 250 698 0.5 200-ply limit 
+done 254 702 1.0 checkmate 
+done 253 702 0.5 200-ply limit 
+done 258 731 0.0 checkmate 
+done 262 739 1.0 checkmate 
+done 260 733 0.0 checkmate 
+done 259 733 0.5 50-move rule 
+done 265 747 1.0 checkmate 
+done 264 740 0.0 checkmate 
+done 267 760 0.0 checkmate 
+done 263 740 0.5 200-ply limit 
+done 266 747 0.0 checkmate 
+calconv vs time10: 267 of 336 games, W/D/L 108/77/82, score 146.5/267 = 54.9%
+flags 0 reasons {'200-ply limit': 35, '50-move rule': 3, 'checkmate': 190, 'insufficient material': 14, 'threefold repetition': 25}
+calconv median game max 0.988 slowest 1.004
+time10 median game max 1.016 slowest 1.02
+calconv minus 50% over 133 complete layouts: +5.1 points, 95% interval +0.2 to +9.8

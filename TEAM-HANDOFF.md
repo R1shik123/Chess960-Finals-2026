@@ -67,12 +67,13 @@ Updated 2026-12-15 12:25 GMT.
 - Game logs in this snapshot hold completed games only. Later laptop results will arrive in further pushes.
 - Keep the submission rules in START-HERE.md: single bot.py, no engines, no neural networks, no books, truthful AI disclosure.
 
-## Status at wrap-up, 2026-12-15 15:27 GMT
+## Final status, 2026-12-15 15:40 GMT
 
-Still running on the laptop when this was pushed (detached, they keep going): `confirm.py` and the last 6 ladder games. Do not start a second writer on these folders.
+Everything on the laptop was stopped on request at about 15:38 GMT. Each match finished its in-flight games first, so the logs hold only complete games. Nothing is running.
 
-- **Confirmation, calconv vs time10** (`laptop/work/finals/confirm.py`, results in `confirm-calconv/`), 168 reserved layouts, 336 games. Decision rule fixed in `confirm-calconv/protocol.json` before any game: recommend calconv only if the paired 95% interval over layouts lies entirely above 0, otherwise keep time10.
-  - INTERIM, NOT A RESULT: 218 of 336 games, 91 W / 58 D / 69 L, 55.0%; over 108 complete layouts +5.1 points, 95% interval -0.2 to +10.4. 0 flags; slowest move calconv 1.004 s, time10 1.019 s.
-  - Do not decide on the interim numbers. When the run finishes (about 15:50 GMT), run `python confirm.py --report` in `laptop/work/finals` on the laptop. Its last line prints `DECISION: recommend calconv` or `DECISION: keep time10`.
-- **Ladder:** 114 of 120 against sf2600, 38 W / 29 D / 47 L, 0 flags. Below the 68-win gate, so the ladder stops after this rung.
-- **Before any submission change:** get the full kit (this copy lacks `examples/random_bot.py`, so validator steps 6 and 7 cannot run), rerun `validate.py --round 3` on the exact package, and check the surprise variant rule once it is announced. Nothing was packaged or submitted.
+- **Confirmation, calconv vs time10** (`laptop/work/finals/confirm.py`, results in `confirm-calconv/`), stopped at **267 of 336 games**: 108 W / 77 D / 82 L, 54.9%. Over 133 complete layouts calconv is **+5.1 points, 95% interval +0.2 to +9.8**. 0 flags; slowest move calconv 1.004 s, time10 1.020 s.
+  - The decision rule fixed in `confirm-calconv/protocol.json` was meant for all 336 games. This run is incomplete (35 layouts unplayed), so it is strong evidence for calconv over time10 but not the pre-registered result. The interval only just clears 0.
+  - To finish it: on the laptop, delete `confirm-calconv/HOLD` and run `CONFIRM_WORKERS=12 python -u confirm.py` in `finals-laptop/work/finals`. It skips completed games and prints `DECISION:` at the end. Use one writer only.
+- **Ladder:** stopped at 118 of 120 against sf2600, 40 W / 30 D / 48 L, 0 flags. The 68-win gate is out of reach, so Pilot fails this rung either way.
+- `audit.py`, `dashboard.py` and `cycle.py` were stopped with `AUDIT-HOLD`, `DASH-HOLD` and `RND-HOLD`. The HOLD markers are not in the repo; remove them on the laptop before restarting anything.
+- **Before any submission change:** get the full kit (this copy lacks `examples/random_bot.py`, so validator steps 6 and 7 cannot run), rerun `validate.py --round 3` on the exact package, and check the surprise variant rule once announced. Nothing was packaged or submitted.

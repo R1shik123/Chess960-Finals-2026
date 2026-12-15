@@ -13,3 +13,4 @@ Report old-PC and laptop cohorts separately.
 2026-12-15 13:37:42 peer.py complete: calibrated vs pilot 240 games 87/77/76, 52.3%, +2.3 points (95% -2.9 to +7.3), 0 flags. Inconclusive; confirmation layouts left unused.
 2026-12-15 13:47:38 convert build (wider mop-up) mated 220/220 vs pilot 215/220 in conversion/. Started peer.py --a cautious --b pilot on the same 120 screening layouts, 10 workers.
 2026-12-15 14:44:25 cautious vs pilot complete: 240 games 73/94/73, 50.0%, paired +0.0 (95% -4.8 to +4.8), 0 flags. Not promoted. Started confirm.py: calconv vs time10 on the 168 reserved layouts (336 games), 12 workers, decision rule fixed in confirm-calconv/protocol.json.
+2026-12-15 15:38:48 all jobs stopped on request with HOLD markers (confirm 267/336, ladder 118/120); audit, dashboard and cycle stopped via AUDIT-HOLD, DASH-HOLD, RND-HOLD; sleep inhibitor ended.
