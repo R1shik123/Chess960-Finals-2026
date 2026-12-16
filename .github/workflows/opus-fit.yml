@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: ["0", "1", "2"]
+        job: ["parent", "bundle03", "tempo13", "t13f"]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,11 +31,11 @@ jobs:
       - run: python -m pip install -q chess==1.11.2
       - name: Verify input
         env:
-          BUILD: ${{ secrets.OPI_OPREP }}
+          BUILD: ${{ secrets.OPI_OPMATE }}
         run: |
           umask 077
           printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
-          echo "185d1b8177d3cbf878c90b2e0fb7bb0ad6df203e3a59a0d5285276d4d1e23b19  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          echo "ab0fb49a53556223e177fa74f47925526b82ab41c06c547e3070f0477dbb9b04  $RUNNER_TEMP/check.zip" | sha256sum -c -
           python -c "import zipfile,sys;zipfile.ZipFile(sys.argv[1]).extractall('.')" "$RUNNER_TEMP/check.zip"
       - name: Study
         env:
@@ -43,15 +43,19 @@ jobs:
         run: |
           cp work/finals/time10.py work/parent.py && patch -s work/parent.py < parent.patch
           cp work/parent.py work/tempo13.py && patch -s work/tempo13.py < tempo13.patch
+          cp work/parent.py work/bundle02.py && patch -s work/bundle02.py < bundle02.patch
+          cp work/bundle02.py work/bundle03.py && patch -s work/bundle03.py < bundle03.patch
           cp work/tempo13.py work/t13f.py && patch -s work/t13f.py < t13f.patch
           echo "09fcaace22704127ef0428ff96b99fdca8f58c0f7de11b884439d199883468cc  work/parent.py" | sha256sum -c - > /dev/null
           echo "1ce069a09c84520d010dba66a72fa5068a812f23d7f48891e3dac8ae0d7ad521  work/tempo13.py" | sha256sum -c - > /dev/null
+          echo "661f7e0191541beedfa3e66d1713fc97c08dec14fe5b1db6bc7e4269075374cf  work/bundle02.py" | sha256sum -c - > /dev/null
+          echo "a250d7f1d962705bf7b07b3c35adf75572f5574a75ff8187d9b87e244f82aa5b  work/bundle03.py" | sha256sum -c - > /dev/null
           echo "2240ad3790594d5f9f1dd5d612c197e3b1a9f63dabeae5d007a1e9daf9a14b15  work/t13f.py" | sha256sum -c - > /dev/null
           mkdir -p results
-          python work/rep_ci.py $JOB > results/rep.log 2>&1 || { tail -30 results/rep.log; exit 1; }
+          python work/mates_ci.py $JOB > results/mates.log 2>&1 || { tail -30 results/mates.log; exit 1; }
       - if: always()
         env:
-          OUT_KEY: ${{ secrets.OPO_OPREP }}
+          OUT_KEY: ${{ secrets.OPO_OPMATE }}
         run: tar -czf - results | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -out report.enc
       - uses: actions/upload-artifact@v4
         if: always()
