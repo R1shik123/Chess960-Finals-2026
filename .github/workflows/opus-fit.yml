@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: ["2025-05:0", "2025-05:1", "2025-06:0", "2025-06:1", "2025-07:0", "2025-07:1"]
+        job: ["fit:2025-05:0", "fit:2025-05:1", "fit:2025-06:0", "fit:2025-06:1", "fit:2025-07:0", "fit:2025-07:1", "val", "ctl:0", "ctl:1", "ctl:2", "ctl:3"]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,25 +31,31 @@ jobs:
       - run: python -m pip install -q chess==1.11.2
       - name: Verify input
         env:
-          BUILD: ${{ secrets.OPI_OPFIT1 }}
+          BUILD: ${{ secrets.OPI_OPFIT2 }}
         run: |
           umask 077
           printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
-          echo "2c66ce47593573c8e7fbd674b41e8004a3cc665af9faffebd919acbcf7590def  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          echo "ef545193946a3930f42daf0064be9e4903af42c8d7785a04062e86a11d1fb24b  $RUNNER_TEMP/check.zip" | sha256sum -c -
           python -c "import zipfile,sys;zipfile.ZipFile(sys.argv[1]).extractall('.')" "$RUNNER_TEMP/check.zip"
       - name: Study
         env:
           JOB: ${{ matrix.job }}
         run: |
           cp work/finals/time10.py work/parent.py && patch -s work/parent.py < parent.patch
+          cp work/parent.py work/bundle02.py && patch -s work/bundle02.py < bundle02.patch
+          cp work/bundle02.py work/bundle03.py && patch -s work/bundle03.py < bundle03.patch
           echo "09fcaace22704127ef0428ff96b99fdca8f58c0f7de11b884439d199883468cc  work/parent.py" | sha256sum -c - > /dev/null
+          echo "661f7e0191541beedfa3e66d1713fc97c08dec14fe5b1db6bc7e4269075374cf  work/bundle02.py" | sha256sum -c - > /dev/null
+          echo "bcbd10f37e8abd0de4472dcb274d6bf70a4f400cd16e74af1a4b2478ebff6877  work/bundle03.py" | sha256sum -c - > /dev/null
           mkdir -p results
-          M=${JOB%%:*}; S=${JOB##*:}
-          MAXGAMES=20000 python work/fit_ci.py $M $S 2 > results/log-$M-$S.txt 2>&1 || { tail -40 results/log-$M-$S.txt; exit 1; }
-          tail -3 results/log-$M-$S.txt
+          case "$JOB" in
+            fit:*) R=${JOB#fit:}; M=${R%%:*}; S=${R##*:}; BOT=bundle03 MAXGAMES=20000 python work/fit_ci.py $M $S 2 > results/log-$M-$S.txt 2>&1 || { tail -40 results/log-$M-$S.txt; exit 1; }; tail -3 results/log-$M-$S.txt ;;
+            val) python -m pip install -q psutil; CSHA=bcbd10f37e8abd0de4472dcb274d6bf70a4f400cd16e74af1a4b2478ebff6877 python work/validate3.py > results/val.txt 2>&1; tail -5 results/val.txt ;;
+            ctl:*) python work/control3.py ${JOB#ctl:} 4 > results/ctl.log 2>&1 || { tail -30 results/ctl.log; exit 1; } ;;
+          esac
       - if: always()
         env:
-          OUT_KEY: ${{ secrets.OPO_OPFIT1 }}
+          OUT_KEY: ${{ secrets.OPO_OPFIT2 }}
         run: tar -czf - results | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -out report.enc
       - uses: actions/upload-artifact@v4
         if: always()
