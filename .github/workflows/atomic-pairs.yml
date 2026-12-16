@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [0,1,2,3,4]
+        lane: [0,1]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,25 +31,23 @@ jobs:
       - run: python -m pip install chess==1.11.2
       - name: Verify regression input
         env:
-          BUILD: ${{ secrets.OINPUT_CTX }}
+          BUILD: ${{ secrets.OINPUT_P2X }}
         run: |
           umask 077
           printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
-          echo "0bed416b19548880d34f5f2445031a23309692ad6af001d4308edf9b449e7514  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          echo "0ee6a3c58ab36b68563de184cb125f03852405e25c81711becda570a19e86edc  $RUNNER_TEMP/check.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/check.zip"
       - name: Matched search diagnostic
         run: |
-          cp work/finals/time10.py work/parent.py
-          patch -s work/parent.py < parent.patch
           cp work/parent.py work/bundle01.py
           patch -s work/bundle01.py < candidate.patch
           echo "f994d0fbfe55c28a59cdde0f52f388632bd40fb502e2c6bb0f268c8d07aac7fb  work/bundle01.py" | sha256sum -c - > /dev/null
           echo "09fcaace22704127ef0428ff96b99fdca8f58c0f7de11b884439d199883468cc  work/parent.py" | sha256sum -c - > /dev/null
           mkdir -p results
-          python work/control_ci.py ${{ matrix.lane }} 5 > "$RUNNER_TEMP/d1.log" 2>&1 || { cp "$RUNNER_TEMP/d1.log" results/control-error.log; exit 1; }
+          python work/prof_ci.py ${{ matrix.lane }} 2 > "$RUNNER_TEMP/d1.log" 2>&1 || { cp "$RUNNER_TEMP/d1.log" results/prof-error.log; exit 1; }
       - if: always()
         env:
-          OUT_KEY: ${{ secrets.OOUTPUT_CTX }}
+          OUT_KEY: ${{ secrets.OOUTPUT_P2X }}
         run: tar -czf - results | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -out report.enc
       - uses: actions/upload-artifact@v4
         if: always()
