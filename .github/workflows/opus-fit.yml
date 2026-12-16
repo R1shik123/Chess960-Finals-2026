@@ -9,11 +9,11 @@ jobs:
   study:
     if: github.event.repository.private == false && github.repository == 'R1shik123/Chess960-Finals-2026'
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        job: ["2025-05:0", "2025-05:1", "2025-06:0", "2025-06:1", "2025-07:0", "2025-07:1"]
+        job: ["cp:0", "cp:1", "cp:2", "cp:3", "cp:4", "cp:5", "cp:6", "cp:7", "cp:8", "cp:9", "cp:10", "cp:11", "cp:12", "cp:13", "cp:14", "cp:15", "cp:16", "val", "ctl:0", "ctl:1", "ctl:2", "ctl:3"]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,11 +31,11 @@ jobs:
       - run: python -m pip install -q chess==1.11.2
       - name: Verify input
         env:
-          BUILD: ${{ secrets.OPI_OPFIT3 }}
+          BUILD: ${{ secrets.OPI_OPM5 }}
         run: |
           umask 077
           printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
-          echo "07335bf50b22a2ee728843f7bd1d5f9b4684bfae2047ac50257292c27b4e21f9  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          echo "d59329be7ff976790416227c4a10dcab6cc5634472daa614e589137777697101  $RUNNER_TEMP/check.zip" | sha256sum -c -
           python -c "import zipfile,sys;zipfile.ZipFile(sys.argv[1]).extractall('.')" "$RUNNER_TEMP/check.zip"
       - name: Study
         env:
@@ -43,15 +43,19 @@ jobs:
         run: |
           cp work/finals/time10.py work/parent.py && patch -s work/parent.py < parent.patch
           cp work/parent.py work/tempo13.py && patch -s work/tempo13.py < tempo13.patch
+          cp work/tempo13.py work/t13f.py && patch -s work/t13f.py < t13f.patch
           echo "09fcaace22704127ef0428ff96b99fdca8f58c0f7de11b884439d199883468cc  work/parent.py" | sha256sum -c - > /dev/null
           echo "1ce069a09c84520d010dba66a72fa5068a812f23d7f48891e3dac8ae0d7ad521  work/tempo13.py" | sha256sum -c - > /dev/null
+          echo "2240ad3790594d5f9f1dd5d612c197e3b1a9f63dabeae5d007a1e9daf9a14b15  work/t13f.py" | sha256sum -c - > /dev/null
           mkdir -p results
-          M=${JOB%%:*}; S=${JOB##*:}
-          BOT=tempo13 MAXGAMES=20000 python work/fit_ci.py $M $S 2 > results/log-$M-$S.txt 2>&1 || { tail -40 results/log-$M-$S.txt; exit 1; }
-          tail -3 results/log-$M-$S.txt
+          case "$JOB" in
+            cp:*) L=${JOB##*:}; python tools/paired.py opm5-cp work/t13f.py work/tempo13.py mirror4 --offset 0 --pairs 136 --lanes 17 --lane $L --until 2026-12-16T15:20:00+00:00 --execute > "$RUNNER_TEMP/run.log" 2>&1 || { tail -30 "$RUNNER_TEMP/run.log"; exit 1; } ;;
+            val) python -m pip install -q psutil; CSHA=2240ad3790594d5f9f1dd5d612c197e3b1a9f63dabeae5d007a1e9daf9a14b15 python work/validate5.py > results/val.txt 2>&1; tail -5 results/val.txt ;;
+            ctl:*) python work/control5.py ${JOB#ctl:} 4 > results/ctl.log 2>&1 || { tail -30 results/ctl.log; exit 1; } ;;
+          esac
       - if: always()
         env:
-          OUT_KEY: ${{ secrets.OPO_OPFIT3 }}
+          OUT_KEY: ${{ secrets.OPO_OPM5 }}
         run: tar -czf - results | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -out report.enc
       - uses: actions/upload-artifact@v4
         if: always()
