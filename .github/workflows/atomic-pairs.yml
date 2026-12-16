@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [0,1]
+        lane: [0]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,11 +31,11 @@ jobs:
       - run: python -m pip install chess==1.11.2
       - name: Verify regression input
         env:
-          BUILD: ${{ secrets.OINPUT_PSQ13 }}
+          BUILD: ${{ secrets.OINPUT_F1B13 }}
         run: |
           umask 077
           printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
-          echo "60c6ae6b5bd4586580d3e6238bf121f700ca8b2029831cd3af9d9bddc77286fc  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          echo "a7cb9f2b93278f1ec002cc2dd63b2d542c781bcd1c86753c6862d93c92a25285  $RUNNER_TEMP/check.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/check.zip"
       - name: Matched search diagnostic
         run: |
@@ -43,13 +43,13 @@ jobs:
           patch -s work/parent.py < parent.patch
           cp work/parent.py work/tempo13.py
           patch -s work/tempo13.py < candidate.patch
-          echo "a6c722858a73537dd7984cad43b84a32a9bbe0e12731929a274f53bfaa0ab1e9  work/tempo13.py" | sha256sum -c - > /dev/null
-          echo "f0e377a7a29132d50f9719fee34522be3456cb6e2974fc82cd4b887d39b90131  work/parent.py" | sha256sum -c - > /dev/null
+          echo "9ba5ca2fef6ce47eee002e60c74ef3ec3073640cd692f8137e7dc4e32bc112bc  work/tempo13.py" | sha256sum -c - > /dev/null
+          echo "2aaa883937c1026caa8e565885a326f4b65f814a8ca3d348a8c7a8bda581a469  work/parent.py" | sha256sum -c - > /dev/null
           mkdir -p results
-          python work/control_ci.py ${{ matrix.lane }} 2 > "$RUNNER_TEMP/d1.log" 2>&1 || { cp "$RUNNER_TEMP/d1.log" results/control-error.log; exit 1; }
+          python work/control_ci.py ${{ matrix.lane }} 1 > "$RUNNER_TEMP/d1.log" 2>&1 || { cp "$RUNNER_TEMP/d1.log" results/control-error.log; exit 1; }
       - if: always()
         env:
-          OUT_KEY: ${{ secrets.OOUTPUT_PSQ13 }}
+          OUT_KEY: ${{ secrets.OOUTPUT_F1B13 }}
         run: tar -czf - results | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -out report.enc
       - uses: actions/upload-artifact@v4
         if: always()
