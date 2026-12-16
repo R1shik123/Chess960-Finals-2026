@@ -9,12 +9,11 @@ jobs:
   pair:
     if: github.event.repository.private == false && github.repository == 'R1shik123/Chess960-Finals-2026'
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        match: [cp, ct, pt]
-        lane: [0,1,2,3,4,5,6,7,8,9,10]
+        lane: [0,1,2,3,4]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,33 +31,29 @@ jobs:
       - run: python -m pip install chess==1.11.2
       - name: Verify regression input
         env:
-          BUILD: ${{ secrets.OINPUT_BMX }}
+          BUILD: ${{ secrets.OINPUT_TMP11 }}
         run: |
           umask 077
           printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
-          echo "85ccafd6125ce0f8fb4f86cdc546e47bc7784f6830ecded4e5711e500485bf36  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          echo "4176a28b421f8cd190d74e4428cdc99a265a6248b809da13df9bee30b7ad1b0f  $RUNNER_TEMP/check.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/check.zip"
-      - name: Paired one-second regression
+      - name: Matched search diagnostic
         run: |
-          cp work/finals/time10.py work/time10.py
-          cp work/parent.py work/candidate.py
-          patch -s work/candidate.py < candidate.patch
-          echo "661f7e0191541beedfa3e66d1713fc97c08dec14fe5b1db6bc7e4269075374cf  work/candidate.py" | sha256sum -c - > /dev/null
+          cp work/finals/time10.py work/parent.py
+          patch -s work/parent.py < parent.patch
+          cp work/parent.py work/tempo11.py
+          patch -s work/tempo11.py < candidate.patch
+          echo "b493e8cf5c3ca8cda3a07bf3c78e566e5e5357dc49c4f54fa1cdb36adfa2e375  work/tempo11.py" | sha256sum -c - > /dev/null
           echo "09fcaace22704127ef0428ff96b99fdca8f58c0f7de11b884439d199883468cc  work/parent.py" | sha256sum -c - > /dev/null
-          case "${{ matrix.match }}" in
-            cp) A=work/candidate.py; B=work/parent.py ;;
-            ct) A=work/candidate.py; B=work/time10.py ;;
-            pt) A=work/parent.py; B=work/time10.py ;;
-          esac
           mkdir -p results
-          python tools/paired.py opusbundle-${{ matrix.match }} "$A" "$B" unused --offset 0 --pairs 77 --lanes 11 --lane ${{ matrix.lane }} --until 2026-12-16T15:25:00+00:00 --execute > "$RUNNER_TEMP/run.log" 2>&1
+          python work/control_ci.py ${{ matrix.lane }} 5 > "$RUNNER_TEMP/d1.log" 2>&1 || { cp "$RUNNER_TEMP/d1.log" results/control-error.log; exit 1; }
       - if: always()
         env:
-          OUT_KEY: ${{ secrets.OOUTPUT_BMX }}
+          OUT_KEY: ${{ secrets.OOUTPUT_TMP11 }}
         run: tar -czf - results | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -out report.enc
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: report-${{ matrix.match }}-${{ matrix.lane }}
+          name: report-${{ matrix.lane }}
           path: report.enc
           retention-days: 1
