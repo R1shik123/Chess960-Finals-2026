@@ -1,0 +1,59 @@
+name: Opus evaluation study
+on:
+  push:
+    branches: [test/opus-fit]
+    paths: [.github/workflows/opus-fit.yml]
+permissions:
+  contents: read
+jobs:
+  study:
+    if: github.event.repository.private == false && github.repository == 'R1shik123/Chess960-Finals-2026'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ["2025-05:0", "2025-05:1", "2025-06:0", "2025-06:1", "2025-07:0", "2025-07:1"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: work/finals
+      - uses: actions/checkout@v4
+        with:
+          repository: amritas191106/chessbot-league-finals
+          ref: f7d98de48890b5412172a1eb212e1f668ab33b6f
+          path: finals-kit
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14.11'
+      - run: python -m pip install -q chess==1.11.2
+      - name: Verify input
+        env:
+          BUILD: ${{ secrets.OPI_OPFIT1 }}
+        run: |
+          umask 077
+          printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
+          echo "2c66ce47593573c8e7fbd674b41e8004a3cc665af9faffebd919acbcf7590def  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          python -c "import zipfile,sys;zipfile.ZipFile(sys.argv[1]).extractall('.')" "$RUNNER_TEMP/check.zip"
+      - name: Study
+        env:
+          JOB: ${{ matrix.job }}
+        run: |
+          cp work/finals/time10.py work/parent.py && patch -s work/parent.py < parent.patch
+          echo "09fcaace22704127ef0428ff96b99fdca8f58c0f7de11b884439d199883468cc  work/parent.py" | sha256sum -c - > /dev/null
+          mkdir -p results
+          M=${JOB%%:*}; S=${JOB##*:}
+          MAXGAMES=20000 python work/fit_ci.py $M $S 2 > results/log-$M-$S.txt 2>&1 || { tail -40 results/log-$M-$S.txt; exit 1; }
+          tail -3 results/log-$M-$S.txt
+      - if: always()
+        env:
+          OUT_KEY: ${{ secrets.OPO_OPFIT1 }}
+        run: tar -czf - results | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -out report.enc
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report-${{ strategy.job-index }}
+          path: report.enc
+          retention-days: 1
