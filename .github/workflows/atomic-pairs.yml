@@ -9,11 +9,11 @@ jobs:
   pair:
     if: github.event.repository.private == false && github.repository == 'R1shik123/Chess960-Finals-2026'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        lane: [0]
+        lane: [0,1,2,3,4]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,20 +28,28 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14.11'
-      - run: python -m pip install chess==1.11.2 psutil
+      - run: python -m pip install chess==1.11.2
       - name: Verify regression input
         env:
-          BUILD: ${{ secrets.OINPUT_B2V }}
+          BUILD: ${{ secrets.OINPUT_CT2 }}
         run: |
           umask 077
           printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
-          echo "d5dc59b4ef2abb6c739cc73cae25a65951c691bc5d5beccf206e00937f2bf2b8  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          echo "15090eb304614b5cf4aefafb1de022fb7403146da244a9e207e9a9bd930d09ec  $RUNNER_TEMP/check.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/check.zip"
-      - name: Package and validate under finals conditions
-        run: python work/validate_ci.py > "$RUNNER_TEMP/validate" 2>&1
+      - name: Matched search diagnostic
+        run: |
+          cp work/finals/time10.py work/parent.py
+          patch -s work/parent.py < parent.patch
+          cp work/parent.py work/bundle02.py
+          patch -s work/bundle02.py < candidate.patch
+          echo "661f7e0191541beedfa3e66d1713fc97c08dec14fe5b1db6bc7e4269075374cf  work/bundle02.py" | sha256sum -c - > /dev/null
+          echo "09fcaace22704127ef0428ff96b99fdca8f58c0f7de11b884439d199883468cc  work/parent.py" | sha256sum -c - > /dev/null
+          mkdir -p results
+          python work/control_ci.py ${{ matrix.lane }} 5 > "$RUNNER_TEMP/d1.log" 2>&1 || { cp "$RUNNER_TEMP/d1.log" results/control-error.log; exit 1; }
       - if: always()
         env:
-          OUT_KEY: ${{ secrets.OOUTPUT_B2V }}
+          OUT_KEY: ${{ secrets.OOUTPUT_CT2 }}
         run: tar -czf - results | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -out report.enc
       - uses: actions/upload-artifact@v4
         if: always()
