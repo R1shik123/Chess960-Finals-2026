@@ -31,23 +31,23 @@ jobs:
       - run: python -m pip install chess==1.11.2
       - name: Verify regression input
         env:
-          BUILD: ${{ secrets.OINPUT_D2X }}
+          BUILD: ${{ secrets.OINPUT_D4X }}
         run: |
           umask 077
           printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
-          echo "1649930df853262b3f2dfbc5cc7da35465ac82eab0fc886375989b5c2539bb53  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          echo "b3b52b10a422fa0b0b8428ff4a954e8fb48d6cf86706916fb1cbf5f67b1a8f87  $RUNNER_TEMP/check.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/check.zip"
       - name: Matched search diagnostic
         run: |
-          cp work/parent.py work/stage01.py
-          patch -s work/stage01.py < candidate.patch
-          echo "030079ce0d222c34ffdcf2404e1a5ae1e8b6e12d6683406395ab6c3361a2d902  work/stage01.py" | sha256sum -c - > /dev/null
+          cp work/parent.py work/root01.py
+          patch -s work/root01.py < candidate.patch
+          echo "71f25388603a6efe2bebd769e31ccd4ec3543533cebfe56ef88556db9bd53d49  work/root01.py" | sha256sum -c - > /dev/null
           echo "09fcaace22704127ef0428ff96b99fdca8f58c0f7de11b884439d199883468cc  work/parent.py" | sha256sum -c - > /dev/null
           mkdir -p results
-          python work/d2_ci.py ${{ matrix.lane }} 10 > "$RUNNER_TEMP/d1.log" 2>&1 || { cp "$RUNNER_TEMP/d1.log" results/d2-error.log; exit 1; }
+          python work/d4_ci.py ${{ matrix.lane }} 10 > "$RUNNER_TEMP/d1.log" 2>&1 || { cp "$RUNNER_TEMP/d1.log" results/d4-error.log; exit 1; }
       - if: always()
         env:
-          OUT_KEY: ${{ secrets.OOUTPUT_D2X }}
+          OUT_KEY: ${{ secrets.OOUTPUT_D4X }}
         run: tar -czf - results | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -out report.enc
       - uses: actions/upload-artifact@v4
         if: always()
