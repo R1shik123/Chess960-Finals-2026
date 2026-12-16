@@ -9,11 +9,11 @@ jobs:
   study:
     if: github.event.repository.private == false && github.repository == 'R1shik123/Chess960-Finals-2026'
     runs-on: ubuntu-24.04
-    timeout-minutes: 50
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        job: ["val", "ctl:0", "ctl:1", "ctl:2", "ctl:3"]
+        job: ["cp:0", "cp:1", "cp:2", "cp:3", "cp:4", "cp:5", "cp:6", "cp:7", "cp:8", "cp:9", "cp:10", "cp:11", "cp:12", "cp:13", "cp:14", "cp:15"]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,32 +31,31 @@ jobs:
       - run: python -m pip install -q chess==1.11.2
       - name: Verify input
         env:
-          BUILD: ${{ secrets.OPI_OPVAL4 }}
+          BUILD: ${{ secrets.OPI_OPH2H }}
         run: |
           umask 077
           printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
-          echo "fa7bdfc702fdb35ce54e0326bc02269dd4ce5ae043adb9c5576aad4f533366ad  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          echo "cc0f77ebb4b87c6e2439317e900b7839cf7f4468c6e7eb9dd931d32fa6154d4f  $RUNNER_TEMP/check.zip" | sha256sum -c -
           python -c "import zipfile,sys;zipfile.ZipFile(sys.argv[1]).extractall('.')" "$RUNNER_TEMP/check.zip"
       - name: Study
         env:
           JOB: ${{ matrix.job }}
         run: |
           cp work/finals/time10.py work/parent.py && patch -s work/parent.py < parent.patch
+          cp work/parent.py work/tempo13.py && patch -s work/tempo13.py < tempo13.patch
           cp work/parent.py work/bundle02.py && patch -s work/bundle02.py < bundle02.patch
           cp work/bundle02.py work/bundle03.py && patch -s work/bundle03.py < bundle03.patch
-          cp work/bundle03.py work/bundle04.py && patch -s work/bundle04.py < bundle04.patch
           echo "09fcaace22704127ef0428ff96b99fdca8f58c0f7de11b884439d199883468cc  work/parent.py" | sha256sum -c - > /dev/null
+          echo "1ce069a09c84520d010dba66a72fa5068a812f23d7f48891e3dac8ae0d7ad521  work/tempo13.py" | sha256sum -c - > /dev/null
           echo "661f7e0191541beedfa3e66d1713fc97c08dec14fe5b1db6bc7e4269075374cf  work/bundle02.py" | sha256sum -c - > /dev/null
           echo "a250d7f1d962705bf7b07b3c35adf75572f5574a75ff8187d9b87e244f82aa5b  work/bundle03.py" | sha256sum -c - > /dev/null
-          echo "958b56a5375cc2b2ac1aef920e192bda1d945e540e214178bd7e75fac74bafec  work/bundle04.py" | sha256sum -c - > /dev/null
           mkdir -p results
-          case "$JOB" in
-            val) python -m pip install -q psutil; CSHA=958b56a5375cc2b2ac1aef920e192bda1d945e540e214178bd7e75fac74bafec python work/validate4.py > results/val.txt 2>&1; tail -5 results/val.txt ;;
-            ctl:*) python work/control4.py ${JOB#ctl:} 4 > results/ctl.log 2>&1 || { tail -30 results/ctl.log; exit 1; } ;;
-          esac
+          L=${JOB##*:}
+          python tools/paired.py oph2h-cp work/bundle03.py work/tempo13.py mirror --offset 0 --pairs 127 --lanes 16 --lane $L --until 2026-12-16T15:20:00+00:00 --execute > "$RUNNER_TEMP/run.log" 2>&1 || { tail -30 "$RUNNER_TEMP/run.log"; exit 1; }
+          tail -3 "$RUNNER_TEMP/run.log"
       - if: always()
         env:
-          OUT_KEY: ${{ secrets.OPO_OPVAL4 }}
+          OUT_KEY: ${{ secrets.OPO_OPH2H }}
         run: tar -czf - results | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -out report.enc
       - uses: actions/upload-artifact@v4
         if: always()
