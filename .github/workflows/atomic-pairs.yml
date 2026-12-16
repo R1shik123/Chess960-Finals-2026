@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [0,1,2,3,4,5,6,7,8,9]
+        lane: [0,1,2,3,4]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,25 +31,25 @@ jobs:
       - run: python -m pip install chess==1.11.2
       - name: Verify regression input
         env:
-          BUILD: ${{ secrets.OINPUT_DUEL13 }}
+          BUILD: ${{ secrets.OINPUT_GEO13 }}
         run: |
           umask 077
           printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
-          echo "33bfde9c9dd77a030ddd4c5c4dc8437d1bca9dc93491c012d95eb7d54ebf9ac8  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          echo "5b738ce035537bce1e46b9e2a3b3df97ed79dbc3dce3c0c22fc11c078b8e47bd  $RUNNER_TEMP/check.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/check.zip"
-      - name: Matched opening regression
+      - name: Matched search diagnostic
         run: |
           cp work/finals/time10.py work/parent.py
           patch -s work/parent.py < parent.patch
           cp work/parent.py work/tempo13.py
           patch -s work/tempo13.py < candidate.patch
-          echo "1ce069a09c84520d010dba66a72fa5068a812f23d7f48891e3dac8ae0d7ad521  work/tempo13.py" | sha256sum -c - > /dev/null
-          echo "55abd78cf72d0a3949fbafb1f37b82202493967cae33f0da906d494b914fd86a  work/parent.py" | sha256sum -c - > /dev/null
+          echo "b1de191932b1af940f66f9e942026a4b395e2a48b6a7eb3e591398ba6b2a6797  work/tempo13.py" | sha256sum -c - > /dev/null
+          echo "1ce069a09c84520d010dba66a72fa5068a812f23d7f48891e3dac8ae0d7ad521  work/parent.py" | sha256sum -c - > /dev/null
           mkdir -p results
-          python work/control_ci.py ${{ matrix.lane }} 10 > "$RUNNER_TEMP/d1.log" 2>&1 || { cp "$RUNNER_TEMP/d1.log" results/control-error.log; exit 1; }
+          python work/control_ci.py ${{ matrix.lane }} 5 > "$RUNNER_TEMP/d1.log" 2>&1 || { cp "$RUNNER_TEMP/d1.log" results/control-error.log; exit 1; }
       - if: always()
         env:
-          OUT_KEY: ${{ secrets.OOUTPUT_DUEL13 }}
+          OUT_KEY: ${{ secrets.OOUTPUT_GEO13 }}
         run: tar -czf - results | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -out report.enc
       - uses: actions/upload-artifact@v4
         if: always()
