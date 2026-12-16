@@ -31,23 +31,23 @@ jobs:
       - run: python -m pip install chess==1.11.2
       - name: Verify regression input
         env:
-          BUILD: ${{ secrets.OINPUT_D6X }}
+          BUILD: ${{ secrets.OINPUT_D7X }}
         run: |
           umask 077
           printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
-          echo "9f6049697d9e4d9b28f2016714330f928d31148cdcc50a2d6f7986b7dc41686c  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          echo "01140963fa9fe5233f634894b5b1225d0e08b47e354adf230ac2f8115cc79e37  $RUNNER_TEMP/check.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/check.zip"
       - name: Matched search diagnostic
         run: |
-          cp work/parent.py work/fastchk01.py
-          patch -s work/fastchk01.py < candidate.patch
-          echo "73b8d55d766967e1e1bb637ff90c212124355ca8134be1e24be835432d406314  work/fastchk01.py" | sha256sum -c - > /dev/null
+          cp work/parent.py work/bundle01.py
+          patch -s work/bundle01.py < candidate.patch
+          echo "f994d0fbfe55c28a59cdde0f52f388632bd40fb502e2c6bb0f268c8d07aac7fb  work/bundle01.py" | sha256sum -c - > /dev/null
           echo "09fcaace22704127ef0428ff96b99fdca8f58c0f7de11b884439d199883468cc  work/parent.py" | sha256sum -c - > /dev/null
           mkdir -p results
-          python work/d6_ci.py ${{ matrix.lane }} 10 > "$RUNNER_TEMP/d1.log" 2>&1 || { cp "$RUNNER_TEMP/d1.log" results/d6-error.log; exit 1; }
+          python work/d7_ci.py ${{ matrix.lane }} 10 > "$RUNNER_TEMP/d1.log" 2>&1 || { cp "$RUNNER_TEMP/d1.log" results/d7-error.log; exit 1; }
       - if: always()
         env:
-          OUT_KEY: ${{ secrets.OOUTPUT_D6X }}
+          OUT_KEY: ${{ secrets.OOUTPUT_D7X }}
         run: tar -czf - results | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -out report.enc
       - uses: actions/upload-artifact@v4
         if: always()
