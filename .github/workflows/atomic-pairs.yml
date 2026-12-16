@@ -31,11 +31,11 @@ jobs:
       - run: python -m pip install chess==1.11.2
       - name: Verify regression input
         env:
-          BUILD: ${{ secrets.OINPUT_GEO13 }}
+          BUILD: ${{ secrets.OINPUT_ORD13 }}
         run: |
           umask 077
           printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
-          echo "5b738ce035537bce1e46b9e2a3b3df97ed79dbc3dce3c0c22fc11c078b8e47bd  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          echo "247d08cf810e5e5c012ca9c4fae02c9a7f858398275f27df80b90dd55dc25ba2  $RUNNER_TEMP/check.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/check.zip"
       - name: Matched search diagnostic
         run: |
@@ -43,13 +43,13 @@ jobs:
           patch -s work/parent.py < parent.patch
           cp work/parent.py work/tempo13.py
           patch -s work/tempo13.py < candidate.patch
-          echo "b1de191932b1af940f66f9e942026a4b395e2a48b6a7eb3e591398ba6b2a6797  work/tempo13.py" | sha256sum -c - > /dev/null
-          echo "1ce069a09c84520d010dba66a72fa5068a812f23d7f48891e3dac8ae0d7ad521  work/parent.py" | sha256sum -c - > /dev/null
+          echo "1edea8b891399e442778e6f01d8000de68b54a9180de1be9c7ca1f12e9757e0d  work/tempo13.py" | sha256sum -c - > /dev/null
+          echo "2240ad3790594d5f9f1dd5d612c197e3b1a9f63dabeae5d007a1e9daf9a14b15  work/parent.py" | sha256sum -c - > /dev/null
           mkdir -p results
           python work/control_ci.py ${{ matrix.lane }} 5 > "$RUNNER_TEMP/d1.log" 2>&1 || { cp "$RUNNER_TEMP/d1.log" results/control-error.log; exit 1; }
       - if: always()
         env:
-          OUT_KEY: ${{ secrets.OOUTPUT_GEO13 }}
+          OUT_KEY: ${{ secrets.OOUTPUT_ORD13 }}
         run: tar -czf - results | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -out report.enc
       - uses: actions/upload-artifact@v4
         if: always()
