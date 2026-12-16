@@ -77,3 +77,7 @@ Everything on the laptop was stopped on request at about 15:38 GMT. Each match f
 - **Ladder:** stopped at 118 of 120 against sf2600, 40 W / 30 D / 48 L, 0 flags. The 68-win gate is out of reach, so Pilot fails this rung either way.
 - `audit.py`, `dashboard.py` and `cycle.py` were stopped with `AUDIT-HOLD`, `DASH-HOLD` and `RND-HOLD`. The HOLD markers are not in the repo; remove them on the laptop before restarting anything.
 - **Before any submission change:** get the full kit (this copy lacks `examples/random_bot.py`, so validator steps 6 and 7 cannot run), rerun `validate.py --round 3` on the exact package, and check the surprise variant rule once announced. Nothing was packaged or submitted.
+
+## calvar candidate (branch calvar-variant-search, 2026-12-16)
+
+The finals rule is a board subclass, so finals moves run on the python-chess path, where calconv never prunes. calvar is calconv plus per-variant pruning on that path, an atomic quiescence bug fix (king-exploding captures were being dropped), and tests. Standard Chess960 play is identical to calconv. Searches about 1 to 1.5 plies deeper at 1 s. Screening at 0.2 s: no-castling 76.8% (28 games) and atomic 67.3% (81 games) against calconv. Not packaged or submitted. Needs a 1 s confirmation under the real rule. Read `laptop/work/finals/CALVAR.md`. Prepared with Claude (AI assistant).
