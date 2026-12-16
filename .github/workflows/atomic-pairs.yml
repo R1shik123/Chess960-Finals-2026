@@ -9,11 +9,11 @@ jobs:
   pair:
     if: github.event.repository.private == false && github.repository == 'R1shik123/Chess960-Finals-2026'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        lane: [0]
+        lane: [0,1,2,3,4,5,6,7,8,9]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,20 +28,28 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.14.11'
-      - run: python -m pip install chess==1.11.2 psutil
+      - run: python -m pip install chess==1.11.2
       - name: Verify regression input
         env:
-          BUILD: ${{ secrets.OINPUT_TM11V }}
+          BUILD: ${{ secrets.OINPUT_GAME11 }}
         run: |
           umask 077
           printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
-          echo "013853e074bd0d237f4c46f8e477aeb234e3656f5c936443322ecae95af474f1  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          echo "a5ce169e0f28c8c27102c53bb1435ff8bd09e4f7ce1741560aac40990d22850c  $RUNNER_TEMP/check.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/check.zip"
-      - name: Package and validate under finals conditions
-        run: python work/validate_ci.py > "$RUNNER_TEMP/validate" 2>&1
+      - name: Matched opening regression
+        run: |
+          cp work/finals/time10.py work/parent.py
+          patch -s work/parent.py < parent.patch
+          cp work/parent.py work/tempo11.py
+          patch -s work/tempo11.py < candidate.patch
+          echo "b493e8cf5c3ca8cda3a07bf3c78e566e5e5357dc49c4f54fa1cdb36adfa2e375  work/tempo11.py" | sha256sum -c - > /dev/null
+          echo "09fcaace22704127ef0428ff96b99fdca8f58c0f7de11b884439d199883468cc  work/parent.py" | sha256sum -c - > /dev/null
+          mkdir -p results
+          python work/control_ci.py ${{ matrix.lane }} 10 > "$RUNNER_TEMP/d1.log" 2>&1 || { cp "$RUNNER_TEMP/d1.log" results/control-error.log; exit 1; }
       - if: always()
         env:
-          OUT_KEY: ${{ secrets.OOUTPUT_TM11V }}
+          OUT_KEY: ${{ secrets.OOUTPUT_GAME11 }}
         run: tar -czf - results | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -out report.enc
       - uses: actions/upload-artifact@v4
         if: always()
