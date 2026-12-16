@@ -9,11 +9,10 @@ jobs:
   pair:
     if: github.event.repository.private == false && github.repository == 'R1shik123/Chess960-Finals-2026'
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        match: [cp, ct, pt]
         lane: [0,1,2,3,4,5,6,7,8,9]
     steps:
       - uses: actions/checkout@v4
@@ -32,33 +31,27 @@ jobs:
       - run: python -m pip install chess==1.11.2
       - name: Verify regression input
         env:
-          BUILD: ${{ secrets.OINPUT_C1F }}
+          BUILD: ${{ secrets.OINPUT_D1X }}
         run: |
           umask 077
           printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
-          echo "6c3b6ee94460225a52f745bff802f8e4f2899bf3e9165510fe88ef0b6b830cf8  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          echo "c8352cc6b3c4aba04950a548e7f1558b122938384c50e218983dba5b97a2cb94  $RUNNER_TEMP/check.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/check.zip"
-      - name: Paired one-second regression
+      - name: Matched search diagnostic
         run: |
-          cp work/finals/time10.py work/time10.py
-          cp work/parent.py work/candidate.py
-          patch -s work/candidate.py < candidate.patch
-          echo "d5a425ed50bbfa82e7c63076485f3c449fcbbccd1a9fd5002dffb58ddcbd3921  work/candidate.py" | sha256sum -c - > /dev/null
+          cp work/parent.py work/blast01.py
+          patch -s work/blast01.py < candidate.patch
+          echo "03ac43e0d8e5bd93f419c64b46b93a06a718beac7e01400be7d97e701934ab6d  work/blast01.py" | sha256sum -c - > /dev/null
           echo "09fcaace22704127ef0428ff96b99fdca8f58c0f7de11b884439d199883468cc  work/parent.py" | sha256sum -c - > /dev/null
-          case "${{ matrix.match }}" in
-            cp) A=work/candidate.py; B=work/parent.py ;;
-            ct) A=work/candidate.py; B=work/time10.py ;;
-            pt) A=work/parent.py; B=work/time10.py ;;
-          esac
           mkdir -p results
-          python tools/paired.py opusconfirm-${{ matrix.match }} "$A" "$B" unused --offset 0 --pairs 50 --lanes 10 --lane ${{ matrix.lane }} --until 2026-12-16T15:25:00+00:00 --execute > "$RUNNER_TEMP/run.log" 2>&1
+          python work/d1_ci.py ${{ matrix.lane }} 10 > "$RUNNER_TEMP/d1.log" 2>&1 || { cp "$RUNNER_TEMP/d1.log" results/d1-error.log; exit 1; }
       - if: always()
         env:
-          OUT_KEY: ${{ secrets.OOUTPUT_C1F }}
+          OUT_KEY: ${{ secrets.OOUTPUT_D1X }}
         run: tar -czf - results | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -out report.enc
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: report-${{ matrix.match }}-${{ matrix.lane }}
+          name: report-${{ matrix.lane }}
           path: report.enc
           retention-days: 1
