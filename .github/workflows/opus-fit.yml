@@ -9,11 +9,11 @@ jobs:
   study:
     if: github.event.repository.private == false && github.repository == 'R1shik123/Chess960-Finals-2026'
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        job: ["cp:0", "cp:1", "cp:2", "cp:3", "cp:4", "cp:5", "cp:6", "cp:7", "cp:8", "cp:9", "cp:10", "cp:11", "cp:12"]
+        job: ["val:t13n"]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,11 +31,11 @@ jobs:
       - run: python -m pip install -q chess==1.11.2
       - name: Verify input
         env:
-          BUILD: ${{ secrets.OPI_OPM10 }}
+          BUILD: ${{ secrets.OPI_OPM11 }}
         run: |
           umask 077
           printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
-          echo "2d00c1d4e9b1980b2e4482d8baecb3ea486a7f54d87397db548e4b2384d14723  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          echo "5d3138719e0c0e76bedd4967f3c21ebb1d18451bb9e46ecba876f3a4a3d2a4e6  $RUNNER_TEMP/check.zip" | sha256sum -c -
           python -c "import zipfile,sys;zipfile.ZipFile(sys.argv[1]).extractall('.')" "$RUNNER_TEMP/check.zip"
       - name: Study
         env:
@@ -52,16 +52,10 @@ jobs:
           echo "95c70309f04e9d77b85c9e1dd28b204d86ed87f08f890a95b46697618241d954  work/t13s.py" | sha256sum -c - > /dev/null
           echo "72bdee21ae45b4ed37a66f78fc61bb431c8bbfc26faa8eefc80eee67409ce585  work/t13n.py" | sha256sum -c - > /dev/null
           mkdir -p results
-          case "$JOB" in
-            cp:*) L=${JOB##*:}; python tools/paired.py opm10-cp work/t13n.py work/t13s.py mirror --offset 0 --pairs 127 --lanes 13 --lane $L --until 2026-12-16T15:20:00+00:00 --execute > "$RUNNER_TEMP/run.log" 2>&1 || { tail -30 "$RUNNER_TEMP/run.log"; exit 1; } ;;
-            val:t13s) python -m pip install -q psutil; NAME=t13s CSHA=95c70309f04e9d77b85c9e1dd28b204d86ed87f08f890a95b46697618241d954 python work/validateN.py > results/val-t13s.txt 2>&1; tail -3 results/val-t13s.txt ;;
-            val:t13sp) python -m pip install -q psutil; NAME=t13sp CSHA=3c463cedc6024796f674587b9ea800bd036d327df8c731cffeca6fbedd30fbdb python work/validateN.py > results/val-t13sp.txt 2>&1; tail -3 results/val-t13sp.txt ;;
-            ctl:*) python work/control_s.py ${JOB#ctl:} 4 > results/ctl.log 2>&1 || { tail -30 results/ctl.log; exit 1; } ;;
-            mates) python work/mates_ci.py t13sp,t13s > results/mates.log 2>&1 || { tail -30 results/mates.log; exit 1; } ;;
-          esac
+          python -m pip install -q psutil; NAME=t13n CSHA=72bdee21ae45b4ed37a66f78fc61bb431c8bbfc26faa8eefc80eee67409ce585 python work/validateN.py > results/val-t13n.txt 2>&1; tail -3 results/val-t13n.txt
       - if: always()
         env:
-          OUT_KEY: ${{ secrets.OPO_OPM10 }}
+          OUT_KEY: ${{ secrets.OPO_OPM11 }}
         run: tar -czf - results | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -out report.enc
       - uses: actions/upload-artifact@v4
         if: always()
