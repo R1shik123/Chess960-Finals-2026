@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [0,1,2,3,4,5,6,7,8,9]
+        lane: [0,1]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,23 +31,23 @@ jobs:
       - run: python -m pip install chess==1.11.2
       - name: Verify regression input
         env:
-          BUILD: ${{ secrets.OINPUT_D3X }}
+          BUILD: ${{ secrets.OINPUT_PFX }}
         run: |
           umask 077
           printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
-          echo "681361653cb9b46db9da7410e73d97d457745d86d98faeb76041c132e06ced74  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          echo "24de55b0aa6733852dbbebc8e532ba760b92013839a6e82d5cfd15eeada64dcd  $RUNNER_TEMP/check.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/check.zip"
       - name: Matched search diagnostic
         run: |
-          cp work/parent.py work/counter01.py
-          patch -s work/counter01.py < candidate.patch
-          echo "30fe0d70b74a7a2939a8f2d8e668e8f88f8fa881b4958585782441ffd12ba72d  work/counter01.py" | sha256sum -c - > /dev/null
+          cp work/parent.py work/root01.py
+          patch -s work/root01.py < candidate.patch
+          echo "71f25388603a6efe2bebd769e31ccd4ec3543533cebfe56ef88556db9bd53d49  work/root01.py" | sha256sum -c - > /dev/null
           echo "09fcaace22704127ef0428ff96b99fdca8f58c0f7de11b884439d199883468cc  work/parent.py" | sha256sum -c - > /dev/null
           mkdir -p results
-          python work/d3_ci.py ${{ matrix.lane }} 10 > "$RUNNER_TEMP/d1.log" 2>&1 || { cp "$RUNNER_TEMP/d1.log" results/d3-error.log; exit 1; }
+          python work/prof_ci.py ${{ matrix.lane }} 2 > "$RUNNER_TEMP/d1.log" 2>&1 || { cp "$RUNNER_TEMP/d1.log" results/prof-error.log; exit 1; }
       - if: always()
         env:
-          OUT_KEY: ${{ secrets.OOUTPUT_D3X }}
+          OUT_KEY: ${{ secrets.OOUTPUT_PFX }}
         run: tar -czf - results | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -out report.enc
       - uses: actions/upload-artifact@v4
         if: always()
