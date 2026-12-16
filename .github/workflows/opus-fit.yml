@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: ["cp:0", "cp:1", "cp:2", "cp:3", "cp:4", "cp:5", "cp:6", "cp:7", "cp:8", "cp:9", "cp:10", "cp:11", "cp:12", "cp:13", "cp:14", "cp:15"]
+        job: ["cp:0", "cp:1", "cp:2", "cp:3", "cp:4", "cp:5", "cp:6", "cp:7", "cp:8", "cp:9", "cp:10", "cp:11", "cp:12", "cp:13", "cp:14", "cp:15", "cp:16"]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,11 +31,11 @@ jobs:
       - run: python -m pip install -q chess==1.11.2
       - name: Verify input
         env:
-          BUILD: ${{ secrets.OPI_OPH2 }}
+          BUILD: ${{ secrets.OPI_OPANC }}
         run: |
           umask 077
           printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
-          echo "19bc73685428c30abdb6b8c47f59585e6dc172d020835374d84ba3527a986cd7  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          echo "46c102623ac94791704644f114568611d79ec6aba74d68cf455ef13c0f759dc3  $RUNNER_TEMP/check.zip" | sha256sum -c -
           python -c "import zipfile,sys;zipfile.ZipFile(sys.argv[1]).extractall('.')" "$RUNNER_TEMP/check.zip"
       - name: Study
         env:
@@ -53,11 +53,11 @@ jobs:
           echo "2240ad3790594d5f9f1dd5d612c197e3b1a9f63dabeae5d007a1e9daf9a14b15  work/t13f.py" | sha256sum -c - > /dev/null
           mkdir -p results
           L=${JOB##*:}
-          python tools/paired.py oph2-cp work/t13f.py work/bundle03.py mirror --offset 0 --pairs 127 --lanes 16 --lane $L --until 2026-12-16T15:20:00+00:00 --execute > "$RUNNER_TEMP/run.log" 2>&1 || { tail -30 "$RUNNER_TEMP/run.log"; exit 1; }
+          python tools/paired.py opanc-cp work/t13f.py work/parent.py mirror4 --offset 0 --pairs 136 --lanes 17 --lane $L --until 2026-12-16T15:20:00+00:00 --execute > "$RUNNER_TEMP/run.log" 2>&1 || { tail -30 "$RUNNER_TEMP/run.log"; exit 1; }
           tail -3 "$RUNNER_TEMP/run.log"
       - if: always()
         env:
-          OUT_KEY: ${{ secrets.OPO_OPH2 }}
+          OUT_KEY: ${{ secrets.OPO_OPANC }}
         run: tar -czf - results | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -out report.enc
       - uses: actions/upload-artifact@v4
         if: always()
