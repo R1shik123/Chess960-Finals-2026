@@ -9,11 +9,11 @@ jobs:
   study:
     if: github.event.repository.private == false && github.repository == 'R1shik123/Chess960-Finals-2026'
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
-        job: ["cp:0", "cp:1", "cp:2", "cp:3", "cp:4", "cp:5", "cp:6", "cp:7", "cp:8", "cp:9", "cp:10", "cp:11", "cp:12", "cp:13", "cp:14", "cp:15", "cp:16", "ct:0", "ct:1", "ct:2", "ct:3", "ct:4", "pt:0", "pt:1", "pt:2", "pt:3", "pt:4"]
+        job: ["val", "ctl:0", "ctl:1", "ctl:2", "ctl:3"]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,11 +31,11 @@ jobs:
       - run: python -m pip install -q chess==1.11.2
       - name: Verify input
         env:
-          BUILD: ${{ secrets.OPI_OPM4 }}
+          BUILD: ${{ secrets.OPI_OPVAL4 }}
         run: |
           umask 077
           printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
-          echo "73c353cd455b030ce276e35f6dff5d188f09905b8b86155aaa92dcbee4baaaeb  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          echo "fa7bdfc702fdb35ce54e0326bc02269dd4ce5ae043adb9c5576aad4f533366ad  $RUNNER_TEMP/check.zip" | sha256sum -c -
           python -c "import zipfile,sys;zipfile.ZipFile(sys.argv[1]).extractall('.')" "$RUNNER_TEMP/check.zip"
       - name: Study
         env:
@@ -50,18 +50,13 @@ jobs:
           echo "a250d7f1d962705bf7b07b3c35adf75572f5574a75ff8187d9b87e244f82aa5b  work/bundle03.py" | sha256sum -c - > /dev/null
           echo "958b56a5375cc2b2ac1aef920e192bda1d945e540e214178bd7e75fac74bafec  work/bundle04.py" | sha256sum -c - > /dev/null
           mkdir -p results
-          cp work/finals/time10.py work/time10.py
-          K=${JOB%%:*}; L=${JOB##*:}
-          case "$K" in
-            cp) A=work/bundle04.py; B=work/bundle03.py; N=136; LN=17 ;;
-            ct) A=work/bundle04.py; B=work/time10.py; N=40; LN=5 ;;
-            pt) A=work/bundle03.py; B=work/time10.py; N=40; LN=5 ;;
+          case "$JOB" in
+            val) python -m pip install -q psutil; CSHA=958b56a5375cc2b2ac1aef920e192bda1d945e540e214178bd7e75fac74bafec python work/validate4.py > results/val.txt 2>&1; tail -5 results/val.txt ;;
+            ctl:*) python work/control4.py ${JOB#ctl:} 4 > results/ctl.log 2>&1 || { tail -30 results/ctl.log; exit 1; } ;;
           esac
-          python tools/paired.py opm4-$K "$A" "$B" mirror4 --offset 0 --pairs $N --lanes $LN --lane $L --until 2026-12-16T15:20:00+00:00 --execute > "$RUNNER_TEMP/run.log" 2>&1 || { tail -30 "$RUNNER_TEMP/run.log"; exit 1; }
-          tail -3 "$RUNNER_TEMP/run.log"
       - if: always()
         env:
-          OUT_KEY: ${{ secrets.OPO_OPM4 }}
+          OUT_KEY: ${{ secrets.OPO_OPVAL4 }}
         run: tar -czf - results | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -out report.enc
       - uses: actions/upload-artifact@v4
         if: always()
