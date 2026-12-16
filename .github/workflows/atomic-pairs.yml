@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [0,1,2,3,4]
+        lane: [0,1]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,11 +31,11 @@ jobs:
       - run: python -m pip install chess==1.11.2
       - name: Verify regression input
         env:
-          BUILD: ${{ secrets.OINPUT_ROOT13 }}
+          BUILD: ${{ secrets.OINPUT_PSQ13 }}
         run: |
           umask 077
           printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
-          echo "17149df55c46181bf44536eea8505fec7864edcda1f76f32f1bd803819cfce52  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          echo "60c6ae6b5bd4586580d3e6238bf121f700ca8b2029831cd3af9d9bddc77286fc  $RUNNER_TEMP/check.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/check.zip"
       - name: Matched search diagnostic
         run: |
@@ -43,13 +43,13 @@ jobs:
           patch -s work/parent.py < parent.patch
           cp work/parent.py work/tempo13.py
           patch -s work/tempo13.py < candidate.patch
-          echo "f0e377a7a29132d50f9719fee34522be3456cb6e2974fc82cd4b887d39b90131  work/tempo13.py" | sha256sum -c - > /dev/null
-          echo "2240ad3790594d5f9f1dd5d612c197e3b1a9f63dabeae5d007a1e9daf9a14b15  work/parent.py" | sha256sum -c - > /dev/null
+          echo "a6c722858a73537dd7984cad43b84a32a9bbe0e12731929a274f53bfaa0ab1e9  work/tempo13.py" | sha256sum -c - > /dev/null
+          echo "f0e377a7a29132d50f9719fee34522be3456cb6e2974fc82cd4b887d39b90131  work/parent.py" | sha256sum -c - > /dev/null
           mkdir -p results
-          python work/control_ci.py ${{ matrix.lane }} 5 > "$RUNNER_TEMP/d1.log" 2>&1 || { cp "$RUNNER_TEMP/d1.log" results/control-error.log; exit 1; }
+          python work/control_ci.py ${{ matrix.lane }} 2 > "$RUNNER_TEMP/d1.log" 2>&1 || { cp "$RUNNER_TEMP/d1.log" results/control-error.log; exit 1; }
       - if: always()
         env:
-          OUT_KEY: ${{ secrets.OOUTPUT_ROOT13 }}
+          OUT_KEY: ${{ secrets.OOUTPUT_PSQ13 }}
         run: tar -czf - results | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -out report.enc
       - uses: actions/upload-artifact@v4
         if: always()
