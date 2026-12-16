@@ -9,7 +9,7 @@ jobs:
   pair:
     if: github.event.repository.private == false && github.repository == 'R1shik123/Chess960-Finals-2026'
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -31,25 +31,17 @@ jobs:
       - run: python -m pip install chess==1.11.2 psutil
       - name: Verify regression input
         env:
-          BUILD: ${{ secrets.WINPUT_7A99 }}
+          BUILD: ${{ secrets.OINPUT_E1V }}
         run: |
           umask 077
           printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
-          echo "be0791d2c933df0871251cc58e3917beef3191ef28fca9522d55eb8cd49b678a  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          echo "4bf5f83d2f52488d964b4137052b595dcf9c0d8f128463a63f89edabf97ec749  $RUNNER_TEMP/check.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/check.zip"
-      - name: Verify variant handling and timing on repository derivatives
-        run: |
-          mkdir -p results
-          for name in mate-a2.py mate_cold.py; do
-            cp work/finals/time10.py "work/$name"
-            patch -s "work/$name" < "$name.patch" > "$RUNNER_TEMP/patch" 2>&1
-          done
-          python work/build_variants.py > "$RUNNER_TEMP/setup" 2>&1
-          cp work/variants.json results/
-          python work/probe_ci.py ${{ matrix.lane }} > "$RUNNER_TEMP/probes" 2>&1
+      - name: Package and validate under finals conditions
+        run: python work/entry_validate_ci.py > "$RUNNER_TEMP/validate" 2>&1
       - if: always()
         env:
-          OUT_KEY: ${{ secrets.WOUTPUT_7A99 }}
+          OUT_KEY: ${{ secrets.OOUTPUT_E1V }}
         run: tar -czf - results | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -out report.enc
       - uses: actions/upload-artifact@v4
         if: always()
