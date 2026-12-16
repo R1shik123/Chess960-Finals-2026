@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: ["v:0", "v:1", "v:2", "v:3", "v:4", "v:5", "v:6", "v:7", "v:8", "v:9", "v:10", "v:11", "v:12", "f:0", "f:1", "f:2", "f:3", "f:4", "f:5", "f:6", "f:7", "f:8", "f:9", "f:10", "f:11", "f:12", "mates"]
+        job: ["cp:0", "cp:1", "cp:2", "cp:3", "cp:4", "cp:5", "cp:6", "cp:7", "cp:8", "cp:9", "cp:10", "cp:11", "cp:12", "val:t13s", "val:t13sp"]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,11 +31,11 @@ jobs:
       - run: python -m pip install -q chess==1.11.2
       - name: Verify input
         env:
-          BUILD: ${{ secrets.OPI_OPM8 }}
+          BUILD: ${{ secrets.OPI_OPM9 }}
         run: |
           umask 077
           printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
-          echo "2bf32506c5c1b03d69281b294fcb932fff9d322a0cfb14a65b02eec266dae1f6  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          echo "9a29418805b17e034efbc736b57769dfb0167315ac41cb42aa237659dd6451c6  $RUNNER_TEMP/check.zip" | sha256sum -c -
           python -c "import zipfile,sys;zipfile.ZipFile(sys.argv[1]).extractall('.')" "$RUNNER_TEMP/check.zip"
       - name: Study
         env:
@@ -45,24 +45,23 @@ jobs:
           cp work/parent.py work/tempo13.py && patch -s work/tempo13.py < tempo13.patch
           cp work/tempo13.py work/t13f.py && patch -s work/t13f.py < t13f.patch
           cp work/t13f.py work/t13s.py && patch -s work/t13s.py < t13s.patch
-          cp work/t13s.py work/t13v2.py && patch -s work/t13v2.py < t13v2.patch
-          cp work/parent.py work/F1.py && patch -s work/F1.py < F1.patch
+          cp work/t13s.py work/t13sp.py && patch -s work/t13sp.py < t13sp.patch
           echo "09fcaace22704127ef0428ff96b99fdca8f58c0f7de11b884439d199883468cc  work/parent.py" | sha256sum -c - > /dev/null
           echo "1ce069a09c84520d010dba66a72fa5068a812f23d7f48891e3dac8ae0d7ad521  work/tempo13.py" | sha256sum -c - > /dev/null
           echo "2240ad3790594d5f9f1dd5d612c197e3b1a9f63dabeae5d007a1e9daf9a14b15  work/t13f.py" | sha256sum -c - > /dev/null
           echo "95c70309f04e9d77b85c9e1dd28b204d86ed87f08f890a95b46697618241d954  work/t13s.py" | sha256sum -c - > /dev/null
-          echo "c3110cb4570c4450af06d166ab67e238ac594f7cf419900be73243185527495b  work/t13v2.py" | sha256sum -c - > /dev/null
-          echo "2aaa883937c1026caa8e565885a326f4b65f814a8ca3d348a8c7a8bda581a469  work/F1.py" | sha256sum -c - > /dev/null
+          echo "3c463cedc6024796f674587b9ea800bd036d327df8c731cffeca6fbedd30fbdb  work/t13sp.py" | sha256sum -c - > /dev/null
           mkdir -p results
-          mkdir -p protocol; python -c "import json;a=json.load(open('work/m4.json'))['blocks'];b=json.load(open('work/m3.json'))['blocks'];a.update(b);json.dump({'blocks':a},open('protocol/starts.json','w'))"
           case "$JOB" in
-            v:*) L=${JOB##*:}; python tools/paired.py opm8v-cp work/t13v2.py work/t13f.py mirror4 --offset 0 --pairs 136 --lanes 13 --lane $L --until 2026-12-16T15:20:00+00:00 --execute > "$RUNNER_TEMP/run.log" 2>&1 || { tail -30 "$RUNNER_TEMP/run.log"; exit 1; } ;;
-            f:*) L=${JOB##*:}; python tools/paired.py opm8f-cp work/F1.py work/t13f.py mirror --offset 0 --pairs 127 --lanes 13 --lane $L --until 2026-12-16T15:20:00+00:00 --execute > "$RUNNER_TEMP/run.log" 2>&1 || { tail -30 "$RUNNER_TEMP/run.log"; exit 1; } ;;
-            mates) python work/mates_ci.py t13v2,F1 > results/mates.log 2>&1 || { tail -30 results/mates.log; exit 1; } ;;
+            cp:*) L=${JOB##*:}; python tools/paired.py opm9-cp work/t13sp.py work/t13s.py mirror --offset 0 --pairs 127 --lanes 13 --lane $L --until 2026-12-16T15:20:00+00:00 --execute > "$RUNNER_TEMP/run.log" 2>&1 || { tail -30 "$RUNNER_TEMP/run.log"; exit 1; } ;;
+            val:t13s) python -m pip install -q psutil; NAME=t13s CSHA=95c70309f04e9d77b85c9e1dd28b204d86ed87f08f890a95b46697618241d954 python work/validateN.py > results/val-t13s.txt 2>&1; tail -3 results/val-t13s.txt ;;
+            val:t13sp) python -m pip install -q psutil; NAME=t13sp CSHA=3c463cedc6024796f674587b9ea800bd036d327df8c731cffeca6fbedd30fbdb python work/validateN.py > results/val-t13sp.txt 2>&1; tail -3 results/val-t13sp.txt ;;
+            ctl:*) python work/control_s.py ${JOB#ctl:} 4 > results/ctl.log 2>&1 || { tail -30 results/ctl.log; exit 1; } ;;
+            mates) python work/mates_ci.py t13sp,t13s > results/mates.log 2>&1 || { tail -30 results/mates.log; exit 1; } ;;
           esac
       - if: always()
         env:
-          OUT_KEY: ${{ secrets.OPO_OPM8 }}
+          OUT_KEY: ${{ secrets.OPO_OPM9 }}
         run: tar -czf - results | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -out report.enc
       - uses: actions/upload-artifact@v4
         if: always()
