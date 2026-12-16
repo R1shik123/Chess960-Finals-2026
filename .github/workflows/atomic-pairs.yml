@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        lane: [0,1,2,3,4,5,6,7,8,9]
+        lane: [0,1,2,3,4]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,25 +31,25 @@ jobs:
       - run: python -m pip install chess==1.11.2
       - name: Verify regression input
         env:
-          BUILD: ${{ secrets.OINPUT_GAME11 }}
+          BUILD: ${{ secrets.OINPUT_TMP12 }}
         run: |
           umask 077
           printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
-          echo "a5ce169e0f28c8c27102c53bb1435ff8bd09e4f7ce1741560aac40990d22850c  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          echo "807ae2a3bc6adc89dea62fa11bbd062da04cf46c11ae10ab961cf5e9ffa0600a  $RUNNER_TEMP/check.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/check.zip"
-      - name: Matched opening regression
+      - name: Matched search diagnostic
         run: |
           cp work/finals/time10.py work/parent.py
           patch -s work/parent.py < parent.patch
-          cp work/parent.py work/tempo11.py
-          patch -s work/tempo11.py < candidate.patch
-          echo "b493e8cf5c3ca8cda3a07bf3c78e566e5e5357dc49c4f54fa1cdb36adfa2e375  work/tempo11.py" | sha256sum -c - > /dev/null
+          cp work/parent.py work/tempo12.py
+          patch -s work/tempo12.py < candidate.patch
+          echo "55abd78cf72d0a3949fbafb1f37b82202493967cae33f0da906d494b914fd86a  work/tempo12.py" | sha256sum -c - > /dev/null
           echo "09fcaace22704127ef0428ff96b99fdca8f58c0f7de11b884439d199883468cc  work/parent.py" | sha256sum -c - > /dev/null
           mkdir -p results
-          python work/control_ci.py ${{ matrix.lane }} 10 > "$RUNNER_TEMP/d1.log" 2>&1 || { cp "$RUNNER_TEMP/d1.log" results/control-error.log; exit 1; }
+          python work/control_ci.py ${{ matrix.lane }} 5 > "$RUNNER_TEMP/d1.log" 2>&1 || { cp "$RUNNER_TEMP/d1.log" results/control-error.log; exit 1; }
       - if: always()
         env:
-          OUT_KEY: ${{ secrets.OOUTPUT_GAME11 }}
+          OUT_KEY: ${{ secrets.OOUTPUT_TMP12 }}
         run: tar -czf - results | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -out report.enc
       - uses: actions/upload-artifact@v4
         if: always()
