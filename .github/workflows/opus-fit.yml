@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: ["cp:0", "cp:1", "cp:2", "cp:3", "cp:4", "cp:5", "cp:6", "cp:7", "cp:8", "cp:9", "cp:10", "cp:11", "cp:12", "mates"]
+        job: ["cp:0", "cp:1", "cp:2", "cp:3", "cp:4", "cp:5", "cp:6", "cp:7", "cp:8", "cp:9", "cp:10", "cp:11", "cp:12"]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,11 +31,11 @@ jobs:
       - run: python -m pip install -q chess==1.11.2
       - name: Verify input
         env:
-          BUILD: ${{ secrets.OPI_OPM6S }}
+          BUILD: ${{ secrets.OPI_OPM6E }}
         run: |
           umask 077
           printf '%s' "$BUILD" | base64 -d > "$RUNNER_TEMP/check.zip"
-          echo "1d34bb69e0f99b92d1a5df41e8ab2a9b077e03a86d4ee7de007c7c52a3f6ff65  $RUNNER_TEMP/check.zip" | sha256sum -c -
+          echo "e28c682d7c461211ba0804159191e08ae34ced9ab5be2e1ac395a0b0c0375e7c  $RUNNER_TEMP/check.zip" | sha256sum -c -
           python -c "import zipfile,sys;zipfile.ZipFile(sys.argv[1]).extractall('.')" "$RUNNER_TEMP/check.zip"
       - name: Study
         env:
@@ -44,19 +44,19 @@ jobs:
           cp work/finals/time10.py work/parent.py && patch -s work/parent.py < parent.patch
           cp work/parent.py work/tempo13.py && patch -s work/tempo13.py < tempo13.patch
           cp work/tempo13.py work/t13f.py && patch -s work/t13f.py < t13f.patch
-          cp work/t13f.py work/t13s.py && patch -s work/t13s.py < t13s.patch
+          cp work/t13f.py work/t13e.py && patch -s work/t13e.py < t13e.patch
           echo "09fcaace22704127ef0428ff96b99fdca8f58c0f7de11b884439d199883468cc  work/parent.py" | sha256sum -c - > /dev/null
           echo "1ce069a09c84520d010dba66a72fa5068a812f23d7f48891e3dac8ae0d7ad521  work/tempo13.py" | sha256sum -c - > /dev/null
           echo "2240ad3790594d5f9f1dd5d612c197e3b1a9f63dabeae5d007a1e9daf9a14b15  work/t13f.py" | sha256sum -c - > /dev/null
-          echo "95c70309f04e9d77b85c9e1dd28b204d86ed87f08f890a95b46697618241d954  work/t13s.py" | sha256sum -c - > /dev/null
+          echo "c5dc35dc72cb5b43f722cc0e4c13c3e3a043bb972e7ce96823e91f8a5e57f221  work/t13e.py" | sha256sum -c - > /dev/null
           mkdir -p results
           case "$JOB" in
-            cp:*) L=${JOB##*:}; python tools/paired.py opm6s-cp work/t13s.py work/t13f.py mirror --offset 0 --pairs 127 --lanes 13 --lane $L --until 2026-12-16T15:20:00+00:00 --execute > "$RUNNER_TEMP/run.log" 2>&1 || { tail -30 "$RUNNER_TEMP/run.log"; exit 1; } ;;
+            cp:*) L=${JOB##*:}; python tools/paired.py opm6e-cp work/t13e.py work/t13f.py mirror --offset 0 --pairs 127 --lanes 13 --lane $L --until 2026-12-16T15:20:00+00:00 --execute > "$RUNNER_TEMP/run.log" 2>&1 || { tail -30 "$RUNNER_TEMP/run.log"; exit 1; } ;;
             mates) python work/mates_ci.py t13s,t13f > results/mates.log 2>&1 || { tail -30 results/mates.log; exit 1; } ;;
           esac
       - if: always()
         env:
-          OUT_KEY: ${{ secrets.OPO_OPM6S }}
+          OUT_KEY: ${{ secrets.OPO_OPM6E }}
         run: tar -czf - results | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:OUT_KEY -out report.enc
       - uses: actions/upload-artifact@v4
         if: always()
